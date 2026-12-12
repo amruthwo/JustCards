@@ -181,11 +181,9 @@ The spike's HTTPS test page (`docs/pages-test/`) checks each of these points on 
 
 1. **Join addresses:** offer the IP address and `justcards.local` (or a suffixed name) in every QR code and link. Home screen icons should be saved from the name.
 2. **Hotspot:** use the Wi-Fi Direct hotspot (fixed name and password, `192.168.49.1`) as the app's own hotspot. Support the phone's regular hotspot. Treat the local-only hotspot as a fallback.
-3. **6-digit code that carries the address** on `192.168.a.b` networks (`a*256+b` plus a check digit):
-   - Works with the Pages launcher and with any page already loaded from a host.
-   - Needs your decision, because it fixes the code format.
+3. **6-digit code that carries the address** on `192.168.a.b` networks (`a*256+b` plus a check digit). **Decided: yes.**
 4. **GitHub Pages app:**
-   - Move a small Pages launcher earlier (Phase 2 or 5): install once, enter a code, open the game.
+   - A small Pages launcher in **Phase 2 (decided)**: install once, enter a code, open the game.
    - Keep offline solo play on Pages for Phase 9 as planned.
 5. **Protocol rules from round 1:**
    - The host resends full state on every reconnect.

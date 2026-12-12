@@ -1,6 +1,6 @@
 # Progress
 
-## Phase 0: Foundations and risk tests (done, pending your sign-off)
+## Phase 0: Foundations and risk tests (signed off 2026-12-11)
 
 ### Done
 - Repository: GPL-3.0-or-later (SPDX headers, LICENSE from GitHub), `.gitignore`, local-only `CLAUDE.md`,
