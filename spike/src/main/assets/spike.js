@@ -85,13 +85,17 @@
 
   // ------------------------------------------------------------------ WebSocket with fast reconnect
   var ws = null, attempt = 0, retryTimer = null, pingTimer = null, pingId = 0, lastPong = 0, lastSeq = 0;
+  var takenOver = false;
+  $("conn").addEventListener("click", function () { if (takenOver) { takenOver = false; reconnectNow("taken back"); } });
   var lastCloseAt = 0, visibleAt = 0, hiddenAt = 0, rttSum = 0, rttN = 0, connectStartedAt = 0;
 
   function setConn(text, cls) { var c = $("conn"); c.textContent = text; c.className = "pill " + (cls || ""); }
 
   function connect(why) {
     clearTimeout(retryTimer);
-    if (ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+    if (ws && ws.readyState === 1) return;
+    if (ws && ws.readyState === 0 && now() - connectStartedAt < 3000) return;
+    if (ws && ws.readyState === 0) { log("abandoning a socket stuck connecting for " + (now() - connectStartedAt) + " ms"); var stuck = ws; ws = null; try { stuck.close(); } catch (e) {} }
     connectStartedAt = now();
     setConn("connecting…");
     var proto = location.protocol === "https:" ? "wss://" : "ws://";
@@ -100,6 +104,8 @@
       sock = new WebSocket(proto + location.host + "/ws?client=" + encodeURIComponent(clientId) + "&name=" + encodeURIComponent(name));
     } catch (e) { log("WebSocket failed to open: " + e.message); scheduleRetry(); return; }
     ws = sock;
+    // Give up on a connection attempt that hasn't opened in 3 s and try again.
+    setTimeout(function () { if (ws === sock && sock.readyState === 0) { log("connect timed out"); ws = null; try { sock.close(); } catch (e) {} scheduleRetry(); } }, 3000);
     sock.onopen = function () {
       if (ws !== sock) return;
       attempt = 0; lastPong = now();
@@ -140,6 +146,12 @@
       ws = null; clearInterval(pingTimer);
       lastCloseAt = now(); report.connection.disconnects++;
       log("disconnected (code " + e.code + ")");
+      if (e.code === 4000) {
+        lastCloseAt = 0; takenOver = true;
+        setConn("open in another tab or window. Tap to use it here", "bad");
+        log("this seat was opened in another tab or window; not reconnecting");
+        render(); return;
+      }
       setConn("offline, retrying…", "bad");
       scheduleRetry();
       render();
@@ -156,6 +168,7 @@
   function ping() {
     if (!ws || ws.readyState !== 1) return;
     // A socket that stopped answering (common right after unlocking an iPhone) is dropped and replaced.
+    if (document.hidden) return;
     if (now() - lastPong > 4000) { log("no answer for 4 s, replacing socket"); reconnectNow("dead socket"); return; }
     ws.send(JSON.stringify({ t: "ping", id: ++pingId, ts: performance.now() }));
   }
@@ -173,7 +186,8 @@
   function onVisible(src) {
     if (hiddenAt) { var span = now() - hiddenAt; report.connection.hiddenSpansMs.push(span); log("visible again after " + (span / 1000).toFixed(1) + " s (" + src + ")"); hiddenAt = 0; }
     visibleAt = now();
-    if (!ws || ws.readyState !== 1) { attempt = 0; connect("became visible"); return; }
+    if (takenOver) return;
+    if (!ws || ws.readyState !== 1) { attempt = 0; if (ws) { try { ws.close(); } catch (e) {} ws = null; } connect("became visible"); return; }
     // The socket may look open but be dead: ping now and give it 1.5 s.
     var before = lastPong;
     ws.send(JSON.stringify({ t: "ping", id: ++pingId, ts: performance.now() }));

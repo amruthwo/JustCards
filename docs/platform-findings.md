@@ -4,49 +4,101 @@ What the Phase 0 spike and desk research found about the platform limits in the 
 established: **measured** (the spike on a real device), **desk** (documentation or existing code), or
 **pending** (needs the device tests in `docs/PROGRESS.md`).
 
-Last updated: 2026-12-11. Device results so far are from a smoke test with the Galaxy S24 Ultra as host and this
-Linux laptop as guest. The iPhone, hotspot and second-Android results are still to come.
+Last updated: 2026-12-11, after the first round of device tests.
+
+**Round 1 devices:**
+- Host: Galaxy S24 Ultra (Android 17).
+- Guests:
+  - iPhone 15 Pro (iOS 27.2; Safari's user agent still says "iPhone OS 18_7")
+  - this Linux laptop (Chrome 158)
+  - a Samsung tablet in Chrome 159, almost certainly the Tab S9 Ultra (2960 x 1848 screen, touch)
+- Data: 214 reports from the host's `results.jsonl`, plus four HTTPS-page reports.
+
+**Not covered yet** (see "Round 2" in `docs/PROGRESS.md`):
+- discovery between two Android phones
+- the host with its screen off
+- local-only and phone hotspots
+- what happens when the local network permission is denied
+- the by-hand sound, haptics and wake checks (no Worked / Didn't answers were recorded)
 
 ## Summary
 
-| Question | Status | Answer so far |
+| Question | Answer | How established |
 |---|---|---|
-| Can an Android phone serve the web app and a WebSocket? | measured (S24 Ultra, Android 17) | Yes. Ktor 3.6 CIO in a foreground service. Laptop round trip 14 to 30 ms. |
-| Android 17 local network permission | measured + desk | Required to **accept** connections and to advertise with NSD. Without it, NSD registration fails with "Missing local network permission" and incoming requests time out. |
-| Foreground service type for hosting | measured | `connectedDevice` is accepted on Android 17. It has no daily time limit, unlike `dataSync`. |
-| Stable host name (`justcards.local`) | measured on Linux; iPhone pending | The spike's own mDNS responder answers, and the laptop resolves and loads `http://justcards.local:8080`. |
-| iPhone joins over Wi-Fi | pending | |
-| iPhone joins over a hotspot (no internet) | pending | Three hotspot types to compare: Wi-Fi Direct, local-only, and the phone's own. |
-| WebSocket after lock/unlock and backgrounding | pending | The page measures offline gaps, time back online after unlock, and dead sockets. |
-| Home screen icon | pending | Manifest, `apple-touch-icon` and standalone meta tags are served. |
-| Sound, haptics, motion, wake lock over plain HTTP | pending | The page detects each feature and records results by hand. |
-| Discovery between two Android phones | pending | NSD and UDP broadcast are compared side by side, with time to first sighting. |
-| HTTPS (GitHub Pages) version | desk; device tests pending | See below. Safari blocks a secure page from talking to the phone; Chrome may allow it after a prompt. |
+| Android serves the web app and a WebSocket | **Yes.** Ktor 3.6 CIO in a foreground service. Round trip 9 to 50 ms on home Wi-Fi. | measured |
+| Android 17 local network permission | **Required** to accept connections and to advertise with NSD. Without it, NSD fails ("Missing local network permission") and requests time out. | measured + docs |
+| Foreground service type | `connectedDevice` accepted on Android 17. No daily time limit. | measured |
+| iPhone joins over home Wi-Fi | **Yes**, by QR and by link. Code check works. | measured |
+| iPhone joins the host's Wi-Fi Direct hotspot (no internet) | **Yes**, at the fixed address `192.168.49.1`. | measured |
+| iPhone opens `http://justcards.local:8080` | **Yes.** The spike's mDNS answer works on iPhone, Linux and Chrome. | measured |
+| WebSocket after lock or app switch (iPhone) | **Always dies while hidden.** Back online **36 to 181 ms** after the page is visible again, once the page detects it. Messages sent while away are lost. | measured |
+| Stuck connection after long background (iPhone) | **Bug found and fixed in the spike.** Two returns took 75 to 77 s to reconnect. | measured |
+| Same browser, two windows | **Bug found and fixed.** The two windows kept kicking each other off (about 200 reconnects in a minute). | measured |
+| "Your turn" buzz | Arrives instantly while the page is visible. Lost while locked, because the socket is dead. | measured |
+| iPhone home screen icon | **Works**, opens standalone. Has **its own storage**, separate from Safari and from other icons. | measured |
+| iPhone over plain HTTP | No wake lock, **no motion events at all**, no vibration, no service worker, no `crypto.randomUUID`, no share sheet, no clipboard. Web Audio and `audioSession` exist. | measured |
+| Android tablet Chrome | Sends a **desktop Linux user agent**. Vibration and full screen available. | measured |
+| HTTPS page (GitHub Pages) on iPhone | Installs, **opens offline**. **Cannot** fetch, WebSocket or even load an image from the phone. **Can** navigate to the phone, and the page **stays inside the home screen app**. | measured |
+| HTTPS page in desktop Chrome | After the local network prompt, plain `fetch`, **WebSocket** and images to the phone **all work**. | measured |
 
-## Measured so far
+## Round 1 details
 
-**Host: Galaxy S24 Ultra (SM-S928U1), Android 17, API 37. Guest: Linux laptop on the same home Wi-Fi.**
+### Connections on iPhone
+- **What happens on lock or app switch:** every time (four times in Safari, five from the home screen icon), the socket was dead when the page came back. iOS doesn't close it cleanly; it just stops answering.
+- **Recovery:** the page notices within 4 s (no reply to a ping) or straight away on `visibilitychange`, then reconnects in 36 to 181 ms. That was true after 4.5 s, 9 s, 55 s and 57 s away. Reconnecting quickly on return works.
+- **Lost messages:** 38 host messages were missed during one home-screen session. **The host must resend the full game state on every reconnect**; it can't rely on a message stream.
+- **The 75-second bug:**
+  - iOS ran the page's timer for a moment while it was hidden. The page started a new connection, and iOS then froze that connection half-open.
+  - On return, the page waited on it until iOS gave up, 75 to 77 s later.
+  - Fix in the spike: abandon any attempt not open within 3 s, never start reconnecting while hidden, and always start fresh when the page becomes visible. **Rule for the real client:** reconnect only while visible, with a short connect timeout.
+- **Buzz while locked:** never arrives. The host showed the buzz on screen when the page came back only because the test sent it again by hand.
+- **Plan impact:** for a "your turn" alert while the phone is locked, iPhones need something outside the web page. Nothing in a plain-HTTP page can do it. Realistically, it's the host phone's sound and the table saying "your turn". Web notifications exist only in the home-screen app (`Notification` present), and only over HTTPS with a service worker. That doesn't apply to the phone-served page.
 
-- **Spike app:** builds with AGP 9.5.3, Kotlin 2.5.0, Compose BOM 2026.12.00 and Ktor 3.6.2, with min SDK 29 and target SDK 37.
-- **Foreground service:** starts with type `connectedDevice` (`types=0x10`). The app declares `CHANGE_WIFI_STATE` and `CHANGE_NETWORK_STATE` as prerequisites.
-- **Before the local network permission was granted:**
-  - The server bound port 8080.
-  - NSD registration failed with "Missing local network permission".
-  - A request from the laptop returned nothing within 5 s.
-- **After granting:**
-  - `/info` answered in 15 to 35 ms.
-  - The page loaded.
-  - The WebSocket upgraded and three app-level pings came back in 14, 29 and 15 ms.
-  - Reports were stored and `/results.json` downloaded.
-  - This matches Android's documentation: accepting an incoming TCP connection needs the permission, and a blocked connection looks like a timeout, not an error.
-- **mDNS host name:**
-  - The spike's own responder shares UDP 5353 with the system and answers `justcards.local`.
-  - `getent hosts`, `avahi-resolve` and `curl http://justcards.local:8080/info` on the laptop all reached the phone.
-- **Browser:** headless Chromium loaded the test page with no script errors and connected in about 1 s.
-- **APK sizes:**
-  - Release app with the bundled web placeholder: 2.3 MB (R8 on).
-  - Spike debug APK with Ktor: 42 MB (no shrinking, so not representative).
-  - The Ktor size cost in a minified release is still to be measured; see "Server library" below.
+### Two windows of one browser
+- On the tablet, the installed Chrome app and a Chrome tab shared one browser ID (on Android they share storage). Each new connection replaced the other, the replaced one reconnected, and so on.
+- Fix in the spike: the server closes the replaced socket with code 4000 ("replaced"). That window then stops and shows "open in another tab or window, tap to use it here".
+- **Rule for the protocol:** a seat belongs to one connection. Taking it over is explicit, and the loser doesn't retry.
+
+### Home screen
+- **iPhone:** the icon opens standalone (no browser bars). The icon, name and theme colour come from the served `apple-touch-icon` and meta tags.
+- **Storage:** each home-screen icon has **its own storage**. The Safari page, the first icon and a re-added icon all got different browser IDs. A profile (name, emoji) made in Safari won't be there in the icon.
+  - Fix for the real client: put the profile in the link the icon is saved from, or ask once on first launch.
+- **Address changes:** the saved address is fixed. Whether an icon still works after the host's address changes wasn't recorded (H3). The `justcards.local` name works on iPhone, so an icon saved from `http://justcards.local:8080/` should keep working on any network where the host runs. Round 2 confirms this.
+
+### Hotspots and names
+- **Wi-Fi Direct:** the iPhone joined the hotspot by its QR code and loaded the page from `192.168.49.1`. That address is always the same, and the name and password are ours to choose. This is better than the local-only hotspot's random name.
+- **mDNS name:** `justcards.local` loaded on the iPhone. Of three loads, the first didn't get a WebSocket connection within its first minute; the later two connected in 40 to 64 ms. Round 2 checks this again.
+- **Limit:** only one host per network can use the name. The real app should use the plain name when it's free, a suffixed name (`justcards-2.local`) when not, and always offer the numeric address as well.
+
+### Plain-HTTP abilities (iPhone vs. Android tablet vs. laptop)
+
+| Feature | iPhone Safari | iPhone home screen | Tablet Chrome | Laptop Chrome |
+|---|---|---|---|---|
+| Secure context | no | no | no | no |
+| Wake Lock | no | no | no | no |
+| Motion events (`DeviceMotionEvent`) | **absent** | **absent** | absent | absent |
+| Vibrate | no | no | yes | yes |
+| Web Audio / `audioSession` | yes / yes | yes / yes | yes / no | yes / no |
+| Full screen | no | (already) | yes | yes |
+| Service worker | no | no | no | no |
+| `crypto.randomUUID` / `crypto.subtle` | no / no | no / no | no / no | no / no |
+| Notifications API | no | yes | yes | yes |
+
+- **Shake to shuffle on iPhone web is impossible** over plain HTTP: the motion API isn't there at all. Buttons are required, as the plan already says.
+- **IDs:** use `crypto.getRandomValues` for IDs (available without HTTPS), not `randomUUID`.
+- **Unknown:** one iPhone page logged an opaque "Script error." I couldn't tell its cause from the data.
+
+### HTTPS page (GitHub Pages)
+- **iPhone:**
+  - Added to the home screen and opened in airplane mode.
+  - Every way of reaching the phone was blocked: `fetch`, `fetch` with `targetAddressSpace`, `ws://`, and an image.
+  - "Open the game" loaded the phone's page **inside the home-screen app**, and "Send results" worked the same way.
+- **Laptop Chrome 158:** after the local network permission, everything worked: plain fetch, fetch with `targetAddressSpace`, WebSocket and the image. It installed but didn't open offline on the first try; the service worker wasn't controlling the page yet on that visit.
+- **Tablet Chrome 159:** installed and opened offline. The connection tests weren't run there.
+- **Conclusion for note 13.3:**
+  - A GitHub Pages app can be installed and work offline on every device, so solo games are possible everywhere.
+  - On iPhone it can't talk to the host, but it can act as a **launcher**: enter a code or pick a recent game, and it opens the host's page inside the same app window.
+  - In Chrome (Android, desktop, Chromebooks), the Pages app could talk to the host directly after the permission prompt. That's a possible later improvement, not a requirement.
 
 ## Desk research
 
@@ -93,57 +145,22 @@ What a page at `https://amruthwo.github.io/JustCards/` can and cannot do:
 
 The spike's HTTPS test page (`docs/pages-test/`) checks each of these points on real devices.
 
-## Proposals waiting on the device tests
+## Decisions for the plan (proposed, see the plan's Phase 0 notes)
 
-1. **A stable address for home screen icons.**
-   - Problem: an icon saved from `http://192.168.1.24:8080` stops working when the host's address changes.
-   - Option A: the `justcards.local` name. Works if iPhones resolve the spike's mDNS answer (checklist item W4). It only works when one game is hosted on the network; two hosts would both claim the name, so the real app would use `justcards-<word>.local` or fall back to the address.
-   - Option B: a Wi-Fi Direct hotspot is always `192.168.49.1`. An icon saved on the host's own hotspot keeps working on that hotspot.
-   - Option C: a Pages launcher (see above).
-2. **A 6-digit code that also finds the host (plan note 13.1).**
-   - Problem: on a typical network the code can't help a home screen app find the host. A browser can't search the network, and a dead saved address goes nowhere.
-   - Proposal: if the host is on a `192.168.a.b` network (home routers, Samsung and Pixel hotspots, Wi-Fi Direct), the code can carry `a` and `b`: `a*256+b` is at most 65535, which leaves one digit for a checksum. A launcher page, or the spike page on another host, can turn the code into the address and open it.
-   - Other address ranges (`10.x`, `172.20.10.x` on iPhone hotspots) would still need the QR code or link.
-   - This affects the join protocol, so it's a decision for you after testing.
-3. **Server library.**
-   - Ktor works and is pleasant to use.
-   - Slackr's own small HTTP and WebSocket server (`core/net/HttpServer.kt`, about 280 lines, no dependencies) is already proven on these phones.
-   - Next step: measure Ktor's size in a minified release in Phase 2, and keep Ktor unless it adds more than about 2 MB or misbehaves.
-
-## Device results
-
-Filled in from `/results.json` downloads and the checklist in `docs/PROGRESS.md`.
-
-| Test | S24 Ultra | Pixel 8 | S23 | Tab S9 Ultra | SM-P200 | iPhone 15 Pro | Laptop |
-|---|---|---|---|---|---|---|---|
-| Joins over home Wi-Fi (QR / link) | host | | | | | | yes |
-| Joins over Wi-Fi Direct hotspot | host | | | | | | |
-| Joins over local-only hotspot | host | | | | | | |
-| Joins over the phone's own hotspot | host | | | | | | |
-| `justcards.local` resolves | host | | | | | | yes (Linux) |
-| Back online after unlock (10 s / 2 min) | | | | | | | |
-| Back online after background (30 s / 5 min) | | | | | | | |
-| Dead sockets after unlock | | | | | | | |
-| Buzz received while locked, shown on unlock | | | | | | | |
-| Web Audio beep / with silent switch / audioSession | | | | | | | |
-| Vibrate / switch haptic | | | | | | | |
-| Motion events / shake | | | | | | | |
-| Wake Lock API / video fallback | | | | | | | |
-| Home screen icon, standalone, after address change | | | | | | | |
-| NSD discovery time | | | | | | | n/a |
-| UDP broadcast discovery time | | | | | | | n/a |
-| Server stays up with host screen off (locks on / off) | | | | | | | n/a |
-| HTTPS page: fetch / LNA fetch / ws / img / navigation | | | | | | | |
-| HTTPS page: installs, opens offline | | | | | | | |
-
-## Plan adjustments
-
-To be written after the device tests. Expected candidates:
-
-- Target SDK 37 from the start, with a local network permission screen (already in the spike).
-- Use `connectedDevice` for the foreground service type.
-- Decide on a stable address (`.local` name, Wi-Fi Direct `192.168.49.1`, address-encoding code).
-- Reshape the plan's "hosted HTTPS solo version" (Phase 9) depending on the HTTPS results.
+1. **Join addresses:** offer the IP address and `justcards.local` (or a suffixed name) in every QR code and link. Home screen icons should be saved from the name.
+2. **Hotspot:** use the Wi-Fi Direct hotspot (fixed name and password, `192.168.49.1`) as the app's own hotspot. Support the phone's regular hotspot. Treat the local-only hotspot as a fallback.
+3. **6-digit code that carries the address** on `192.168.a.b` networks (`a*256+b` plus a check digit):
+   - Works with the Pages launcher and with any page already loaded from a host.
+   - Needs your decision, because it fixes the code format.
+4. **GitHub Pages app:**
+   - Move a small Pages launcher earlier (Phase 2 or 5): install once, enter a code, open the game.
+   - Keep offline solo play on Pages for Phase 9 as planned.
+5. **Protocol rules from round 1:**
+   - The host resends full state on every reconnect.
+   - The client reconnects only while visible, with a 3 s connect timeout.
+   - A seat has one connection; taking it over is explicit and the old one doesn't retry.
+   - IDs come from `getRandomValues`.
+6. **Server library:** keep Ktor for now. Measure its size in a minified release in Phase 2. Slackr's small server is the fallback.
 
 ## Sources
 

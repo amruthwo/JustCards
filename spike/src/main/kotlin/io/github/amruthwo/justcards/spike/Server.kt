@@ -167,7 +167,8 @@ class SpikeServer(private val context: Context) {
                 val ua = call.request.userAgent().orEmpty()
                 val remote = call.request.local.remoteAddress
                 val now = System.currentTimeMillis()
-                sessions.put(id, this)?.let { old -> runCatching { old.close() } }
+                // Same browser id from another tab or window: it takes the seat; the old one is told not to reconnect.
+                sessions.put(id, this)?.let { old -> runCatching { old.close(io.ktor.websocket.CloseReason(4000, "replaced")) } }
                 SpikeState.updateClient(id) { c ->
                     val gap = c?.disconnectedAt?.let { now - it }
                     Client(id, name, ua, remote, true, (c?.connects ?: 0) + 1, gap, maxOf(c?.longestGapMs ?: 0, gap ?: 0), c?.rttMs, now, null)
