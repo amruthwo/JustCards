@@ -26,7 +26,7 @@ export class Connection {
   private build = "";
   you = "";
 
-  constructor(private client: string, private who: () => { name: string; emoji: string }, private on: ConnEvents) {
+  constructor(private client: string, private who: () => { name: string; emoji: string; color?: number }, private on: ConnEvents) {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this.onVisible(); });
     window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) this.onVisible(); });
     window.addEventListener("online", () => this.reconnectNow());

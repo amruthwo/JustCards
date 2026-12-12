@@ -23,7 +23,16 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.SupervisorJob
+import io.github.amruthwo.justcards.play.LocalTable
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
+import io.github.amruthwo.justcards.core.JoinCode
+import io.github.amruthwo.justcards.play.HostTable
 
 /**
  * Keeps the game server running while the app is in the background or the screen is off: a connectedDevice
@@ -33,12 +42,13 @@ class HostService : Service() {
     private var wake: PowerManager.WakeLock? = null
     private var wifi: WifiManager.WifiLock? = null
     private var lockWatcher: Job? = null
+    private var advertiser: Job? = null
     private val scope = CoroutineScope(Dispatchers.Main)
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) { Settings.setWasHosting(false); stopSelf(); return START_NOT_STICKY }
         if (Hosting.running.value) return START_STICKY
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("host", getString(R.string.hosting_channel), NotificationManager.IMPORTANCE_LOW))
@@ -63,6 +73,17 @@ class HostService : Service() {
             return START_NOT_STICKY
         }
         lockWatcher = scope.launch { Settings.holdLocks.collect { applyLocks(it) } }
+        Settings.setWasHosting(true)
+        Mdns.start()
+        // Tell the network about the game; the join list on other phones shows who is playing.
+        advertiser = scope.launch {
+            combine(HostTable.table, Hosting.server(this@HostService).guests) { t, _ -> t.state.players.map { it.name } }
+                .distinctUntilChanged()
+                .collect { names ->
+                    val code = Net.addresses().firstNotNullOfOrNull { JoinCode.encode(it.ip) }.orEmpty()
+                    Discovery.advertise(GameInfo(HostTable.hostPlayer().name, "Free play", names, code))
+                }
+        }
         return START_STICKY
     }
 
@@ -82,6 +103,9 @@ class HostService : Service() {
 
     override fun onDestroy() {
         lockWatcher?.cancel()
+        advertiser?.cancel()
+        Discovery.stopAdvertising()
+        Mdns.stop()
         Hosting.server(this).stop()
         releaseLocks()
         Hosting.setRunning(false, null)
@@ -91,7 +115,11 @@ class HostService : Service() {
     companion object {
         const val ACTION_STOP = "stop"
         fun start(c: Context) = c.startForegroundService(Intent(c, HostService::class.java))
-        fun stop(c: Context) = c.startService(Intent(c, HostService::class.java).setAction(ACTION_STOP))
+        /** Stops hosting on purpose (unlike being killed, after which the app offers to resume). */
+        fun stop(c: Context) {
+            Settings.setWasHosting(false)
+            c.startService(Intent(c, HostService::class.java).setAction(ACTION_STOP))
+        }
     }
 }
 
@@ -104,5 +132,13 @@ object Hosting {
     val error: StateFlow<String?> = _error.asStateFlow()
 
     fun server(c: Context) = srv ?: HostServer(c.applicationContext).also { srv = it }
+    private var localTable: LocalTable? = null
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The host's own seat, as a [io.github.amruthwo.justcards.play.TableSource] for the table screen. */
+    fun local(c: Context): LocalTable = localTable ?: LocalTable(
+        server(c).guests.map { g -> setOf(HostTable.HOST) + g.values.filter { it.connected }.map { it.player } }
+            .stateIn(appScope, SharingStarted.Eagerly, setOf(HostTable.HOST)),
+    ).also { localTable = it }
     fun setRunning(r: Boolean, e: String?) { _running.value = r; _error.value = e }
 }

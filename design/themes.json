@@ -48,5 +48,7 @@
     "lift": { "damping": 0.62, "stiffness": 900 },
     "dealStaggerMs": 55
   },
-  "layout": { "cardAspect": 1.4, "handOverlapMin": 0.28, "handMaxRotate": 10, "liftFraction": 0.16 }
+  "layout": { "cardAspect": 1.4, "handOverlapMin": 0.28, "handMaxRotate": 10, "liftFraction": 0.16 },
+  "avatarColors": ["#9E9E9E", "#D84315", "#F9A825", "#2E7D32", "#00838F", "#1565C0", "#6A1B9A", "#AD1457", "#4E342E", "#37474F"],
+  "avatarEmoji": ["🙂", "😎", "🤠", "🦊", "🐻", "🐼", "🐸", "🐙", "🦄", "🐲", "🌵", "🍀", "🔥", "⭐", "🌙", "⚡", "🎩", "👑", "🎲", "🃏", "🍕", "🍩", "🚀", "🎸", "🏄", "🧙", "🤖", "👻", "🐝", "🦉"]
 }

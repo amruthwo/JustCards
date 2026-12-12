@@ -31,7 +31,21 @@ header button { background: transparent; color: var(--on-table); padding: 6px 10
 #cards, #seats { position: absolute; inset: 0; }
 .outline { position: absolute; left: 0; top: 0; border: 1.5px solid var(--line); border-radius: 6.4%/4.6%; }
 .label { position: absolute; top: calc(100% + 6px); left: 0; font-size: 13px; opacity: .85; white-space: nowrap; }
-.seat { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seat { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  display: flex; align-items: center; gap: 5px; padding: 1px 6px 1px 2px; border-radius: 999px; transition: background .15s; }
+.seat span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.seat.away { opacity: .6; }
+.seat.target { background: color-mix(in srgb, var(--on-table) 22%, transparent); }
+.avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 1; }
+.you { display: inline-flex; align-items: center; gap: 6px; }
+.banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20000; background: rgba(32,32,32,.9); color: #fff;
+  padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.banner[hidden] { display: none; }
+.swatch { width: 30px; height: 30px; border-radius: 50%; padding: 0; border: 3px solid transparent; }
+.swatch[aria-pressed="true"] { border-color: var(--on-surface); }
+.emojis { gap: 2px; }
+.emoji { width: 38px; height: 38px; padding: 0; font-size: 20px; border-radius: 50%; background: transparent; border: none; }
+.emoji[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 25%, transparent); }
 .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; perspective: 900px; will-change: transform; }
 .card .inner { position: absolute; inset: 0; transform-style: preserve-3d; }
 .card .front, .card .back { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.35)); }

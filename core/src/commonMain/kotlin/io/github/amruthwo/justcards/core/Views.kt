@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package io.github.amruthwo.justcards.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /**
@@ -26,7 +30,11 @@ data class ZoneView(
     val cards: List<CardView>,
 )
 
-/** Everything one seat is allowed to know. [you] is null for a spectator. [last] says what just happened. */
+/**
+ * Everything one seat is allowed to know. [you] is null for a spectator. [last] says what just happened.
+ * [online] lists the players connected right now (the host fills it in; null when unknown). [paused] is true while the
+ * host has paused the game: actions are refused until it resumes.
+ */
 @Serializable
 data class PlayerView(
     val seq: Long,
@@ -34,6 +42,8 @@ data class PlayerView(
     val players: List<Player>,
     val zones: List<ZoneView>,
     val last: Summary? = null,
+    val online: List<String>? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val paused: Boolean = false,
 )
 
 object Views {

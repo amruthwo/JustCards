@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#355624">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Just Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="description" content="Join a Just Cards game: type the 6-digit code from the host's phone.">
+<title>Just Cards: join a game</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { color-scheme: dark; --felt: #355624; --felt-2: #4A7233; --cream: #FBF6EA; --ink: #1B1A15; --gold: #D29F3F; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    font: 17px/1.45 system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif; color: var(--cream);
+    background: radial-gradient(circle at 50% 35%, var(--felt-2), var(--felt) 70%); min-height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: max(24px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+  }
+  main { width: 100%; max-width: 420px; text-align: center; }
+  img.logo { width: 132px; height: auto; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+  h1 { font-size: 30px; margin: 8px 0 4px; letter-spacing: .3px; }
+  p { margin: 6px 0; opacity: .9; }
+  form { margin: 22px 0 8px; display: flex; gap: 10px; }
+  input {
+    flex: 1; min-width: 0; font: 600 30px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 4px; text-align: center;
+    padding: 14px 10px; border-radius: 16px; border: 2px solid transparent; background: var(--cream); color: var(--ink);
+  }
+  input:focus { outline: none; border-color: var(--gold); }
+  button { font: 600 17px system-ui, sans-serif; border-radius: 16px; border: none; padding: 0 20px; cursor: pointer; }
+  button.go { background: var(--gold); color: var(--ink); }
+  button.link { background: transparent; color: var(--cream); text-decoration: underline; padding: 8px; opacity: .85; }
+  #error { color: #FFD7CF; min-height: 1.5em; font-size: 15px; }
+  #going { font-size: 15px; min-height: 1.4em; }
+  details { margin-top: 26px; text-align: left; background: rgba(0,0,0,.18); border-radius: 14px; padding: 10px 16px; font-size: 15px; }
+  summary { cursor: pointer; font-weight: 600; }
+  a { color: var(--cream); }
+</style>
+</head>
+<body>
+<main>
+  <img class="logo" src="icons/logo.png" alt="">
+  <h1>Just Cards</h1>
+  <p>Type the code shown on the host's phone.</p>
+  <form id="form" autocomplete="off">
+    <input id="code" inputmode="numeric" pattern="[0-9 ]*" maxlength="7" placeholder="000 000" aria-label="6-digit join code" autofocus>
+    <button class="go" type="submit">Join</button>
+  </form>
+  <div id="error" role="alert"></div>
+  <div id="going" role="status"></div>
+  <button id="last" class="link" type="button" hidden></button>
+  <button id="local" class="link" type="button">Or open justcards.local</button>
+  <details>
+    <summary>How this works</summary>
+    <p>Just Cards games run on an Android phone in the same room. Everyone else joins on that phone's Wi-Fi (or the Wi-Fi it makes for the game), with nothing to install.</p>
+    <p>The code tells this page where the host phone is, and the game opens right here. Add this page to your home screen to keep it handy: it works without internet.</p>
+    <p>Hosting a game needs the Android app. <a href="https://github.com/amruthwo/JustCards">Get it on GitHub</a>.</p>
+  </details>
+</main>
+<script src="launcher.js"></script>
+</body>
+</html>

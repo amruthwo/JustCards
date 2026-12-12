@@ -138,3 +138,50 @@ Tested on the S24 Ultra, the Tab S9 Ultra, the SM-P200 and a laptop; the iPhone 
 - **Look and feel:** the general UI pass is scheduled for Phase 5.
 
 **Retest:** court cards on Android and in a browser, in all three themes and with four-colour suits.
+
+## Phase 2: Multiplayer and a freestyle table (built 2026-12-12, not yet device tested)
+
+Built while the user was away, together with Phases 3 to 5; none of it has been on a real device yet.
+
+### Done
+- **Home screen** (Android): your profile, your own table, games found nearby, and joining by code or address. If the
+  app was killed while hosting, it offers to resume the saved table.
+- **Profiles**: name, an emoji and a colour, on Android and in the browser. Seats show them as a coloured circle.
+- **Android guests**: an Android phone can sit at another phone's table, using the same protocol as browsers
+  (`GuestTable`). Hidden cards arrive without faces; `core`'s `Masker` gives them stand-in ids that stay steady, so
+  a card drawn by someone else still flies across, and turns the guest's moves on hidden cards into positions.
+- **Discovery**: the host advertises with NSD and a UDP beacon (Phase 0: both work, NSD is faster). The join list shows
+  the host, the game, how many players and their names, and marks hosts running another protocol version.
+- **`justcards.local`**: the host answers mDNS for that name, or `justcards-2.local` and so on if another host
+  already has it. The invite page suggests it for iPhone home screen icons.
+- **The game's own Wi-Fi**: a Wi-Fi Direct group with our own name and password at `192.168.49.1`; the invite page
+  shows a Wi-Fi QR first, then the game QR. A basic (local-only) hotspot is the fallback, and the phone's regular
+  hotspot works without anything special.
+- **GitHub Pages launcher** (`docs/index.html`): type the code, and the game opens in the same window. Works offline
+  once visited, can be added to the home screen, and `?code=123456` links open straight away.
+- **Freestyle table additions**: drag a card onto another player's seat to give it to them face down (the seat label
+  says "Give to …" while you hold it; screen readers get a "Give to" action too).
+- **Rejoin and pause**: a guest who drops out keeps their seat for 10 minutes (2, 5, 10, 30 or always, in settings);
+  after that their cards go to the discard pile. The host can pause the game; everyone sees a banner and moves are
+  refused until it resumes. The table is saved after every change, as before.
+- **Protocol**: still version 1, with optional additions only: `online` and `paused` in views, `color` in hello.
+- **Desktop test host** (`devhost`, not shipped): the same engine and protocol on a laptop, serving the web client,
+  with test hooks under `/dev/`. `tools/webtest/cdp.py` drives headless Chromium guests against it.
+- Checked here, against the desktop host with two headless browser guests: profiles and avatars, deal, giving a card
+  by dragging it to a seat, the pause banner and refused moves, "away" when a guest leaves. The launcher's code
+  decoder round-trips all 66,304 addresses and rejects every single-digit typo.
+
+### Device test checklist (Phase 2)
+1. Open the app: the home screen asks for your name, emoji and colour.
+2. On the S24 Ultra, open your table, then Invite, then Start hosting. On a second Android phone (Tab S9 Ultra,
+   Pixel 8 or S23) with this build, the game shows up under "Join a game nearby" with your name. Join it.
+3. Play for a while across both phones and a browser: deal, draw, play, give a card by dragging it onto someone's seat.
+4. On the guest phone, join with the 6-digit code instead (Home, Join with a code).
+5. On an iPhone, open `amruthwo.github.io/JustCards`, type the code: the game opens. Add the launcher to the home
+   screen, turn on airplane mode with Wi-Fi on, open it again: it still loads.
+6. On the iPhone, open `http://justcards.local:8080/` and add it to the home screen.
+7. Invite page, "Make a Wi-Fi for the game": scan the Wi-Fi QR with the iPhone, then step 2's game QR.
+8. Lock a guest phone for a minute and unlock it: it reconnects to the same seat. Settings on the host: set "Keep a
+   seat" to 2 minutes, close a guest's browser, wait: their cards go to the discard pile.
+9. Host Settings: Pause the game; guests see "Paused by …" and can't move cards. Resume.
+10. Force-stop the host app while hosting (Settings > Apps), open it: it offers to resume; guests reconnect.

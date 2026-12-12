@@ -54,7 +54,9 @@ import io.github.amruthwo.justcards.host.HostService
 import io.github.amruthwo.justcards.host.Hosting
 import io.github.amruthwo.justcards.host.LocalAddress
 import io.github.amruthwo.justcards.host.Net
-import io.github.amruthwo.justcards.sandbox.Sandbox
+import io.github.amruthwo.justcards.play.HostTable
+import io.github.amruthwo.justcards.host.Hotspot
+import io.github.amruthwo.justcards.host.Mdns
 import kotlinx.coroutines.delay
 
 private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
@@ -67,7 +69,7 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
     val error by Hosting.error.collectAsState()
     val guests by Hosting.server(ctx).guests.collectAsState()
     val holdLocks by Settings.holdLocks.collectAsState()
-    val table by Sandbox.table.collectAsState()
+    val table by HostTable.table.collectAsState()
     var addresses by remember { mutableStateOf(Net.addresses()) }
     var permTick by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { while (true) { addresses = Net.addresses(); delay(2000) } }
@@ -96,11 +98,11 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Open on another device", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text(if (running) "Invite players" else "Open on another device", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
                 TextButton(onClick = onDismiss) { Text("Done") }
             }
             if (!running) {
-                Text("Other phones, tablets and computers on the same Wi-Fi (or on this phone's hotspot) can join this table in their browser. Nothing to install.")
+                Text("Other phones, tablets and computers on the same Wi-Fi (or on this phone's hotspot) can join this table: in their browser, or in Just Cards on Android. Nothing else to install.")
                 if (localDenied && permTick > 0) {
                     Text("Just Cards needs the Local network permission so other devices can connect.", color = MaterialTheme.colorScheme.error)
                     OutlinedButton(onClick = {
@@ -113,22 +115,63 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
                     if (missing.isEmpty()) HostService.start(ctx) else ask.launch(missing.toTypedArray())
                 }) { Text("Start hosting") }
             } else {
-                val primary: LocalAddress? = addresses.firstOrNull()
-                if (primary == null) {
-                    Text("This device isn't on Wi-Fi or sharing a hotspot, so nobody can reach it yet.", color = MaterialTheme.colorScheme.error)
+                val hotspot by Hotspot.state.collectAsState()
+                val mdnsName by Mdns.name.collectAsState()
+                var showGame by remember { mutableStateOf(false) }
+                val askNearby = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+                    if (ok) Hotspot.startWifiDirect(ctx)
+                }
+                val on = hotspot as? Hotspot.State.On
+                // On our own hotspot, guests reach us at its address; otherwise at the first Wi-Fi or hotspot address.
+                val primaryIp = on?.address ?: addresses.firstOrNull()?.ip
+                if (on != null && !showGame) {
+                    Text("Step 1: join this phone's Wi-Fi", style = MaterialTheme.typography.titleMedium)
+                    Text("Scan with the other device's camera to join the Wi-Fi \"${on.creds.ssid}\". It has no internet; that's expected.")
+                    QrCode(on.creds.qr(), "Wi-Fi QR code for ${on.creds.ssid}", Modifier.align(Alignment.CenterHorizontally))
+                    Text("Network: ${on.creds.ssid}\nPassword: ${on.creds.pass}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                    Button(onClick = { showGame = true }) { Text("Step 2: open the game") }
+                } else if (primaryIp == null) {
+                    Text("This phone isn't on Wi-Fi or sharing a hotspot, so nobody can reach it yet.", color = MaterialTheme.colorScheme.error)
                 } else {
-                    val url = "http://${primary.ip}:$HOST_PORT/"
-                    Text("Scan with the other device's camera, or type the address into its browser.")
+                    val url = "http://$primaryIp:$HOST_PORT/"
+                    if (on != null) Text("Step 2: open the game", style = MaterialTheme.typography.titleMedium)
+                    Text("Scan with the other device's camera, or type the address into its browser. Android phones with Just Cards find this game by themselves.")
                     QrCode(url, "QR code for $url", Modifier.align(Alignment.CenterHorizontally))
                     Text(url, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.CenterHorizontally))
-                    JoinCode.encode(primary.ip)?.let {
-                        Text("Join code ${JoinCode.pretty(it)} (the join page that takes codes arrives in a later version)", style = MaterialTheme.typography.bodySmall)
+                    JoinCode.encode(primaryIp)?.let {
+                        Text("Join code: ${JoinCode.pretty(it)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
+                        Text("Type it into Just Cards on Android, or at amruthwo.github.io/JustCards on any phone or computer.",
+                            style = MaterialTheme.typography.bodySmall)
                     }
-                    for (a in addresses.drop(1)) Text("Also on ${a.label}: http://${a.ip}:$HOST_PORT/", style = MaterialTheme.typography.bodySmall)
+                    mdnsName?.let {
+                        Text("For an iPhone home screen icon that keeps working, add it from http://$it:$HOST_PORT/", style = MaterialTheme.typography.bodySmall)
+                    }
+                    for (a in addresses.filter { it.ip != primaryIp }) Text("Also on ${a.label}: http://${a.ip}:$HOST_PORT/", style = MaterialTheme.typography.bodySmall)
+                    if (on != null) TextButton(onClick = { showGame = false }) { Text("Back to the Wi-Fi code") }
+                }
+                HorizontalDivider()
+                Text("No shared Wi-Fi?", style = MaterialTheme.typography.titleMedium)
+                when (val h = hotspot) {
+                    is Hotspot.State.Off -> {
+                        Text("This phone can make its own Wi-Fi for the game. Your phone's regular hotspot works too: turn it on in system settings and guests can join through it.",
+                            style = MaterialTheme.typography.bodySmall)
+                        OutlinedButton(onClick = {
+                            if (granted(Hotspot.permission())) Hotspot.startWifiDirect(ctx) else askNearby.launch(Hotspot.permission())
+                        }) { Text("Make a Wi-Fi for the game") }
+                    }
+                    is Hotspot.State.Starting -> Text("Starting the Wi-Fi…")
+                    is Hotspot.State.On -> OutlinedButton(onClick = { Hotspot.stop(); showGame = false }) { Text("Turn off the game Wi-Fi") }
+                    is Hotspot.State.Error -> {
+                        Text(h.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { Hotspot.startWifiDirect(ctx) }) { Text("Try again") }
+                            OutlinedButton(onClick = { Hotspot.startLocalOnly(ctx) }) { Text("Try a basic hotspot") }
+                        }
+                    }
                 }
                 HorizontalDivider()
                 Text("Guests", style = MaterialTheme.typography.titleMedium)
-                val seated = table.state.players.filter { it.id != Sandbox.HOST }
+                val seated = table.state.players.filter { it.id != HostTable.HOST }
                 if (seated.isEmpty()) Text("Nobody yet.", style = MaterialTheme.typography.bodyMedium)
                 for (p in seated) {
                     val on = guests[p.id]?.connected == true
@@ -158,7 +201,7 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
                     }) { Text("Let Just Cards run in the background without limits") }
                 }
                 Spacer(Modifier.height(4.dp))
-                OutlinedButton(onClick = stop) { Text("Stop hosting") }
+                OutlinedButton(onClick = { Hotspot.stop(); stop() }) { Text("Stop hosting") }
             }
         }
     }

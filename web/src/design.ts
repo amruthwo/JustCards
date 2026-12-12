@@ -35,7 +35,16 @@ export const tokens = themesJson as unknown as {
   fourColorDark: Record<SuitCode, string>;
   motion: { move: Spring; lift: Spring; dealStaggerMs: number };
   layout: { cardAspect: number; handOverlapMin: number; handMaxRotate: number; liftFraction: number };
+  avatarColors: string[];
+  avatarEmoji: string[];
 };
+
+/** The circle colour for a player's colour index; 0 and unknown values get a stable pick from [fallback]. */
+export function avatarColor(color: number, fallback = 0): string {
+  const n = tokens.avatarColors.length - 1;
+  const i = color >= 1 && color <= n ? color : 1 + (((fallback % n) + n) % n);
+  return tokens.avatarColors[i];
+}
 
 export function theme(id: string): Theme {
   return tokens.themes.find((t) => t.id === id) ?? tokens.themes[0];

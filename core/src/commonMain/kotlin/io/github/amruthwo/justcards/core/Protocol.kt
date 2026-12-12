@@ -37,6 +37,8 @@ sealed interface ClientMessage {
         val name: String,
         val emoji: String = "🙂",
         @EncodeDefault(EncodeDefault.Mode.NEVER) val rejoin: Boolean = false,
+        /** Index into the shared profile colours (design/themes.json "avatarColors"); 0 lets the host choose. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val color: Int = 0,
     ) : ClientMessage
 
     /** Do something. [action]'s `by` must be the player id from [ServerMessage.Welcome]. [id] echoes in a rejection. */

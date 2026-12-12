@@ -54,6 +54,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.amruthwo.justcards.ui.Avatar
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.background
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.zIndex
 import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.Engine
@@ -114,6 +120,8 @@ fun TableView(
         // Over the hand, the hand opens a gap that follows the finger; elsewhere the preview shows where the card goes.
         val handGap = held?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
         val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
+        // While a card is held over another player's seat, their label says it will be given to them.
+        val passTarget = (pending as? Action.Move)?.to?.takeIf { it.startsWith("hand:") && it != GameState.handId(me) }?.removePrefix("hand:")
         val latestSlots by rememberUpdatedState(baseSlots)
         val latestAreas by rememberUpdatedState(areas)
         val latestState by rememberUpdatedState(state)
@@ -136,14 +144,23 @@ fun TableView(
             val p = state.players.firstOrNull { it.id == pid } ?: continue
             val n = state.handOf(pid)?.cards?.size ?: 0
             val online = pid in connected
-            val text = "${p.emoji} ${p.name} · $n${if (!online) " · away" else ""}"
-            Text(
-                text, color = onTable.copy(alpha = if (online) 1f else 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .offset { IntOffset((r.left + 8.dp.toPx()).roundToInt(), (r.top + 4.dp.toPx()).roundToInt()) }
-                    .width(with(density) { r.width.toDp() } - 16.dp),
-            )
+            val text = "${p.name} · $n${if (!online) " · away" else ""}"
+            val target = passTarget == pid
+            Row(
+                Modifier
+                    .offset { IntOffset((r.left + 6.dp.toPx()).roundToInt(), (r.top + 2.dp.toPx()).roundToInt()) }
+                    .width(with(density) { r.width.toDp() } - 12.dp)
+                    .background(if (target) onTable.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(50))
+                    .padding(horizontal = 2.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Avatar(p.emoji, p.color, 20.dp, Modifier.graphicsLayer { alpha = if (online) 1f else 0.6f }, fallback = state.players.indexOf(p))
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    if (target) "Give to ${p.name}" else text, color = onTable.copy(alpha = if (online) 1f else 0.6f), fontSize = 13.sp,
+                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         val moveSpec: AnimationSpec<Offset> = if (reducedMotion) snap() else spring(Design.tokens.motion.move.damping, Design.tokens.motion.move.stiffness)
@@ -226,6 +243,9 @@ fun TableView(
                         if (mine) {
                             acts += CustomAccessibilityAction("Play to the table") { actions.act(Action.Move(me, listOf(id), GameState.TABLE)); true }
                             acts += CustomAccessibilityAction("Discard") { actions.act(Action.Move(me, listOf(id), GameState.DISCARD)); true }
+                            for (p in state.players) if (p.id != me) {
+                                acts += CustomAccessibilityAction("Give to ${p.name}") { actions.act(Action.Move(me, listOf(id), GameState.handId(p.id), up = false)); true }
+                            }
                         }
                         if (zone.kind == ZoneKind.TABLE || zone.id == GameState.DISCARD) {
                             acts += CustomAccessibilityAction("Take into your hand") { actions.act(Action.Move(me, listOf(id), GameState.handId(me))); true }
@@ -304,6 +324,12 @@ private fun inHandArea(centre: Offset, a: TableAreas) = centre.y > a.hand.top + 
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
     val hand = GameState.handId(me)
     val margin = a.cardWidth * 0.35f
+    // Onto another player's seat: give it to them, face down. Only cards from your own hand or the table.
+    if (from.zone == hand || from.zone == GameState.TABLE) {
+        a.seats.entries.firstOrNull { (pid, r) -> pid != me && r.inflate(margin * 0.5f).contains(centre) }?.let { (pid, _) ->
+            return Action.Move(me, listOf(id), GameState.handId(pid), up = false)
+        }
+    }
     val target = when {
         TableLayout.near(centre, a.discard, margin) -> GameState.DISCARD
         centre.y > a.hand.top + a.handWidth * 0.25f -> hand

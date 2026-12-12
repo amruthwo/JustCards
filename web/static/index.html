@@ -26,6 +26,7 @@
   <div id="discardOutline" class="outline"><span id="discardLabel" class="label"></span></div>
   <div id="seats"></div>
   <div id="cards"></div>
+  <div id="banner" class="banner" role="status" hidden></div>
 </main>
 <nav id="bar" aria-label="Actions"></nav>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -42,6 +43,10 @@
 <dialog id="settings">
   <h2>Settings</h2>
   <label>Your name <input id="nameInput" maxlength="24" autocomplete="nickname"></label>
+  <p class="small">Colour</p>
+  <div id="colors" class="row"></div>
+  <p class="small">Emoji</p>
+  <div id="emojis" class="row emojis"></div>
   <p class="small">Theme</p>
   <div id="themes" class="row"></div>
   <label class="check"><input id="fourColor" type="checkbox"> Four-colour suits (clubs green, diamonds blue)</label>

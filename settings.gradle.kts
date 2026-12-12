@@ -23,4 +23,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "JustCards"
-include(":core", ":app", ":web")
+include(":core", ":app", ":web", ":devhost")

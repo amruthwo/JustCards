@@ -2,7 +2,8 @@
 package io.github.amruthwo.justcards
 
 import android.app.Application
-import io.github.amruthwo.justcards.sandbox.Sandbox
+import io.github.amruthwo.justcards.play.HostTable
+import io.github.amruthwo.justcards.host.Discovery
 import io.github.amruthwo.justcards.ui.Design
 
 class JustCardsApp : Application() {
@@ -11,6 +12,7 @@ class JustCardsApp : Application() {
         Design.load(this)
         io.github.amruthwo.justcards.ui.cards.Courts.init(this)
         Settings.init(this)
-        Sandbox.init(this)
+        HostTable.init(this)
+        Discovery.init(this)
     }
 }

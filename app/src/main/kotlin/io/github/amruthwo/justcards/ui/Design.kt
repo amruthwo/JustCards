@@ -32,7 +32,17 @@ data class DesignTokens(
     val fourColorDark: Map<String, String>,
     val motion: Motion,
     val layout: Layout,
+    /** Profile circle colours; index 0 means "let the host pick". */
+    val avatarColors: List<String>,
+    val avatarEmoji: List<String>,
 ) {
+    /** The circle colour for a player's [color] index (wraps; 0 and unknown get a stable pick from [fallback]). */
+    fun avatar(color: Int, fallback: Int = 0): String {
+        val n = avatarColors.size - 1
+        val i = if (color in 1..n) color else 1 + Math.floorMod(fallback, n)
+        return avatarColors[i]
+    }
+
     @Serializable data class Motion(val move: SpringSpec, val lift: SpringSpec, val dealStaggerMs: Int)
     @Serializable data class SpringSpec(val damping: Float, val stiffness: Float)
     @Serializable data class Layout(val cardAspect: Float, val handOverlapMin: Float, val handMaxRotate: Float, val liftFraction: Float)

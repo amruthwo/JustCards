@@ -2,6 +2,7 @@
 package io.github.amruthwo.justcards.host
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.CLOSE_REMOVED
@@ -14,8 +15,9 @@ import io.github.amruthwo.justcards.core.Reason
 import io.github.amruthwo.justcards.core.ServerMessage
 import io.github.amruthwo.justcards.core.Views
 import io.github.amruthwo.justcards.core.Wire
-import io.github.amruthwo.justcards.sandbox.Sandbox
-import io.github.amruthwo.justcards.sandbox.Table
+import io.github.amruthwo.justcards.Settings
+import io.github.amruthwo.justcards.play.HostTable
+import io.github.amruthwo.justcards.play.Table
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.defaultForFilePath
@@ -46,14 +48,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.seconds
 
-/** A guest the host knows about. */
-data class Guest(val player: String, val name: String, val connected: Boolean)
+/** A guest the host knows about. [awaySince] is when they disconnected (ms since boot), or 0 while connected. */
+data class Guest(val player: String, val name: String, val connected: Boolean, val awaySince: Long = 0)
 
 /**
  * Serves the web client (assets/web/) and the game protocol at /ws on [HOST_PORT]. Every guest gets their own
@@ -63,6 +67,7 @@ class HostServer(private val context: Context) {
     private var server: EmbeddedServer<*, *>? = null
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var watcher: Job? = null
+    private var reaper: Job? = null
 
     private class Session(val client: String, val player: String, val ws: DefaultWebSocketServerSession) {
         val sendLock = Mutex()
@@ -84,11 +89,28 @@ class HostServer(private val context: Context) {
         val s = embeddedServer(CIO, port = HOST_PORT, host = "0.0.0.0") { module() }
         s.start(wait = false)
         server = s
-        watcher = scope.launch { Sandbox.table.collect { broadcast(it) } }
+        watcher = scope.launch {
+            combine(HostTable.table, _guests, HostTable.paused) { t, _, _ -> t }.collect { broadcast(it) }
+        }
+        // Seats of guests who have been away too long go back, so a game isn't held up by someone who left.
+        reaper = scope.launch {
+            while (true) {
+                delay(15.seconds)
+                val limit = Settings.awayMinutes.value
+                if (limit <= 0) continue
+                val now = SystemClock.elapsedRealtime()
+                for (g in _guests.value.values) if (!g.connected && g.awaySince > 0 && now - g.awaySince > limit * 60_000L) {
+                    Log.i(TAG, "${g.name} was away for over $limit minutes; seat freed")
+                    HostTable.act(Action.Leave(HostTable.HOST, g.player))
+                    _guests.update { it - g.player }
+                }
+            }
+        }
     }
 
     fun stop() {
         watcher?.cancel()
+        reaper?.cancel()
         sessions.clear()
         _guests.value = emptyMap()
         server?.stop(200, 800)
@@ -101,7 +123,7 @@ class HostServer(private val context: Context) {
      */
     fun remove(player: String) {
         removed += player
-        Sandbox.act(Action.Leave(Sandbox.HOST, player))
+        HostTable.act(Action.Leave(HostTable.HOST, player))
         _guests.update { it - player }
         for ((client, s) in sessions) if (s.player == player) {
             sessions.remove(client)
@@ -109,9 +131,15 @@ class HostServer(private val context: Context) {
         }
     }
 
+    /** Who is connected right now: the host and every guest with a live connection. */
+    fun online(): List<String> = listOf(HostTable.HOST) + _guests.value.values.filter { it.connected }.map { it.player }
+
+    private fun viewFor(t: Table, player: String, last: Boolean = true) =
+        Views.of(t.state, player, if (last) t.last else null).copy(online = online(), paused = HostTable.paused.value)
+
     private suspend fun broadcast(t: Table) {
         for (s in sessions.values) {
-            runCatching { s.send(ServerMessage.View(Views.of(t.state, s.player, t.last))) }
+            runCatching { s.send(ServerMessage.View(viewFor(t, s.player))) }
                 .onFailure { Log.d(TAG, "send to ${s.player} failed: ${it.message}") }
         }
     }
@@ -166,7 +194,7 @@ class HostServer(private val context: Context) {
                             }
                             removed -= id
                         }
-                        val player = Sandbox.seat(id, name, msg.emoji.take(8))
+                        val player = HostTable.seat(id, name, msg.emoji.take(8), msg.color.coerceIn(0, 9))
                         val s = Session(msg.client, player, ws)
                         me = s
                         // Same browser in another tab or window: the newer one takes the seat, the old one must not reconnect.
@@ -174,8 +202,8 @@ class HostServer(private val context: Context) {
                             if (old.ws !== ws) runCatching { old.ws.close(CloseReason(CLOSE_REPLACED, "replaced")) }
                         }
                         _guests.update { it + (player to Guest(player, name, true)) }
-                        val t = Sandbox.table.value
-                        s.send(ServerMessage.Welcome(PROTOCOL_VERSION, player, Views.of(t.state, player, null), build))
+                        val t = HostTable.table.value
+                        s.send(ServerMessage.Welcome(PROTOCOL_VERSION, player, viewFor(t, player, last = false), build))
                     }
                     is ClientMessage.Act -> {
                         val s = me ?: continue
@@ -184,7 +212,7 @@ class HostServer(private val context: Context) {
                             s.send(ServerMessage.Rejected(msg.id, Reason("not_you", "That isn't your seat.")))
                             continue
                         }
-                        val o = Sandbox.act(msg.action)
+                        val o = HostTable.act(msg.action)
                         if (o is Outcome.Rejected) s.send(ServerMessage.Rejected(msg.id, o.reason))
                     }
                     is ClientMessage.Ping -> {
@@ -197,7 +225,7 @@ class HostServer(private val context: Context) {
             val s = me
             if (s != null && sessions[s.client] === s) {
                 sessions.remove(s.client)
-                _guests.update { g -> g[s.player]?.let { g + (s.player to it.copy(connected = false)) } ?: g }
+                _guests.update { g -> g[s.player]?.let { g + (s.player to it.copy(connected = false, awaySince = SystemClock.elapsedRealtime())) } ?: g }
             }
         }
     }

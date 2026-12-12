@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The browser client: shows what the host sends and sends back what the player does. No game rules here.
 import { Connection, ConnState, randomId } from "./connection";
-import { theme as themeById, tokens, Theme } from "./design";
+import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { Action, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
 
@@ -15,6 +15,11 @@ const prefs = {
   set name(v: string) { store.jcName = v; },
   get theme() { return store.jcTheme || "classic"; },
   set theme(v: string) { store.jcTheme = v; },
+  get emoji() { return store.jcEmoji || "🙂"; },
+  set emoji(v: string) { store.jcEmoji = v; },
+  /** Index into tokens.avatarColors; 0 lets the host pick. */
+  get color() { return Number(store.jcColor || 0); },
+  set color(v: number) { store.jcColor = String(v); },
   get fourColor() { return store.jcFour === "1"; },
   set fourColor(v: boolean) { store.jcFour = v ? "1" : "0"; },
 };
@@ -28,7 +33,7 @@ let areas: Areas | null = null;
 let theme: Theme = themeById(prefs.theme);
 const renderer = new Renderer($("cards"));
 
-const conn = new Connection(prefs.client, () => ({ name: prefs.name || "Guest", emoji: "🙂" }), {
+const conn = new Connection(prefs.client, () => ({ name: prefs.name || "Guest", emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}) }), {
   view(v, you) {
     const prev = view;
     view = v; me = you;
@@ -87,6 +92,8 @@ function describe(s: Slot): string {
 }
 
 let dragKey: string | undefined;
+/** The player a held card would be given to if dropped now (their seat label lights up). */
+let passTo: string | undefined;
 
 function draw(last: PlayerView["last"] | null = null) {
   if (!view) return;
@@ -112,19 +119,37 @@ function drawLabels() {
   $("discardLabel").textContent = `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
   const seats = $("seats");
   seats.innerHTML = "";
-  for (const p of view.players) {
-    const r = areas.seats.get(p.id);
-    if (!r) continue;
+  const online = view.online ? new Set(view.online) : null;
+  view.players.forEach((p, i) => {
+    const r = areas!.seats.get(p.id);
+    if (!r) return;
     const n = z(handId(p.id))?.cards.length ?? 0;
+    const away = online !== null && !online.has(p.id);
     const el = document.createElement("div");
-    el.className = "seat";
-    el.textContent = `${p.emoji} ${p.name} · ${n}`;
-    el.style.transform = `translate(${r.x + 8}px, ${r.y + 4}px)`;
-    el.style.maxWidth = `${r.w - 16}px`;
+    el.className = "seat" + (away ? " away" : "") + (passTo === p.id ? " target" : "");
+    el.append(avatar(p.emoji, p.color, i));
+    const t = document.createElement("span");
+    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${p.name} · ${n}${away ? " · away" : ""}`;
+    el.append(t);
+    el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
+    el.style.maxWidth = `${r.w - 12}px`;
     seats.appendChild(el);
-  }
+  });
   const mine = view.players.find((p) => p.id === me);
-  $("youLabel").textContent = mine ? `${mine.emoji} ${mine.name}` : "";
+  const you = $("youLabel");
+  you.innerHTML = "";
+  if (mine) { you.append(avatar(mine.emoji, mine.color, view.players.indexOf(mine)), document.createTextNode(mine.name)); }
+  const banner = $("banner");
+  banner.textContent = view.paused ? `Paused by ${view.players.find((p) => p.id === "host")?.name ?? "the host"}` : "";
+  banner.hidden = !view.paused;
+}
+
+function avatar(emoji: string, color: number, fallback: number): HTMLElement {
+  const a = document.createElement("span");
+  a.className = "avatar";
+  a.textContent = emoji;
+  a.style.background = avatarColor(color, fallback);
+  return a;
 }
 
 // ---------------------------------------------------------------- actions
@@ -238,14 +263,27 @@ $("cards").addEventListener("pointermove", (e) => {
   press.moved = true;
   dragKey = press.key;
   const box = $("table").getBoundingClientRect();
-  renderer.drag(press.key, e.clientX - box.left - press.dx, e.clientY - box.top - press.dy, press.slot.w);
+  const x = e.clientX - box.left - press.dx, y = e.clientY - box.top - press.dy;
+  renderer.drag(press.key, x, y, press.slot.w);
+  const w = press.slot.w;
+  const next = seatAt(press.slot, x + w / 2, y + w * 0.7);
+  if (next !== passTo) { passTo = next; if (next) tick(); drawLabels(); }
 });
+
+/** The other player whose seat a card from [s] would be given to if dropped with its centre at (cx, cy). */
+function seatAt(s: Slot, cx: number, cy: number): string | undefined {
+  if (!areas || (s.zone !== handId(me) && s.zone !== TABLE)) return undefined;
+  const m = areas.cardW * 0.18;
+  for (const [pid, r] of areas.seats) if (pid !== me && near(cx, cy, r, m)) return pid;
+  return undefined;
+}
 
 function endPress(e: PointerEvent, cancelled: boolean) {
   if (!press || e.pointerId !== press.id) return;
   const p = press;
   press = null;
   dragKey = undefined;
+  passTo = undefined;
   if (cancelled) { draw(); return; }
   if (!p.moved) { tap(p.slot); return; }
   const box = $("table").getBoundingClientRect();
@@ -264,6 +302,8 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (!areas) return null;
   const hand = handId(me);
   const m = areas.cardW * 0.35;
+  const give = seatAt(s, cx, cy);
+  if (give) return { type: "move", by: me, ...ref([s.key]), to: handId(give), up: false };
   let to: string;
   if (near(cx, cy, areas.discard, m)) to = DISCARD;
   else if (cy > areas.hand.y + areas.handW * 0.25) to = hand;
@@ -322,6 +362,30 @@ $("status").onclick = () => {
 // ---------------------------------------------------------------- settings and name
 function openSettings() {
   $<HTMLInputElement>("nameInput").value = prefs.name;
+  const colors = $("colors");
+  colors.innerHTML = "";
+  tokens.avatarColors.forEach((c, i) => {
+    if (i === 0) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "swatch";
+    b.style.background = c;
+    b.setAttribute("aria-label", `Colour ${i}`);
+    b.setAttribute("aria-pressed", String(prefs.color === i));
+    b.onclick = () => { prefs.color = i; openSettings(); };
+    colors.appendChild(b);
+  });
+  const emoji = $("emojis");
+  emoji.innerHTML = "";
+  for (const e of tokens.avatarEmoji) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "emoji";
+    b.textContent = e;
+    b.setAttribute("aria-pressed", String(prefs.emoji === e));
+    b.onclick = () => { prefs.emoji = e; openSettings(); };
+    emoji.appendChild(b);
+  }
   $<HTMLInputElement>("fourColor").checked = prefs.fourColor;
   const themes = $("themes");
   themes.innerHTML = "";
@@ -337,7 +401,8 @@ $("settingsBtn").onclick = openSettings;
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
 $("settingsDone").onclick = () => {
   const n = $<HTMLInputElement>("nameInput").value.trim().slice(0, 24);
-  if (n && n !== prefs.name) { prefs.name = n; conn.hello(); }
+  if (n) prefs.name = n;
+  conn.hello(); // the host updates name and emoji from every hello
   ($("settings") as HTMLDialogElement).close();
 };
 $("dealCancel").onclick = () => ($("dealDialog") as HTMLDialogElement).close();

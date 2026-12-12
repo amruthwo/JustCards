@@ -14,7 +14,7 @@ export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCo
 export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
 export interface Player { id: string; name: string; emoji: string; color: number }
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
-export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary }
+export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean }
 export interface Reason { code: string; message: string }
 
 export type Action =
@@ -27,7 +27,7 @@ export type Action =
   | { type: "gather"; by: string; into?: string };
 
 export type ClientMessage =
-  | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean }
+  | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean; color?: number }
   | { t: "act"; id: number; action: Action }
   | { t: "ping"; ts: number };
 
