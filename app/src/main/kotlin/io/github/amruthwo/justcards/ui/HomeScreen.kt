@@ -61,6 +61,19 @@ import io.github.amruthwo.justcards.host.FoundGame
 import io.github.amruthwo.justcards.host.HostService
 import io.github.amruthwo.justcards.host.Hosting
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.material3.toShape
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.sp
+import io.github.amruthwo.justcards.core.Rank
+import io.github.amruthwo.justcards.core.Suit
 
 private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
@@ -111,48 +124,44 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
     }
 
     JustCardsTheme(Design.theme(Settings.theme.collectAsState().value)) {
+        // Wide screens (a phone on its side, a tablet): the hero on the left, everything you do on the right,
+        // so nothing important is below the fold.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val wide = maxWidth > maxHeight && maxWidth >= 600.dp
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally)) {
+        if (wide) Column(Modifier.weight(1f).widthIn(max = 520.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(start = 20.dp, top = 20.dp, bottom = 20.dp)) {
+            Hero(name, emoji, color, onProfile = { editProfile = true }, onTour = { Nav.welcome.value = true })
+        }
         Column(
-            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).windowInsetsPadding(WindowInsets.safeDrawing)
-                .verticalScroll(rememberScrollState()).padding(20.dp),
+            Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Just Cards", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                    Row(
-                        Modifier.clickable { editProfile = true }.padding(4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(name.ifBlank { "Set your name" }, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 160.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Avatar(emoji, color, 40.dp)
-                    }
-                }
-                TextButton(onClick = { Nav.welcome.value = true }, Modifier.padding(0.dp)) { Text("How Just Cards works") }
+                if (!wide) Hero(name, emoji, color, onProfile = { editProfile = true }, onTour = { Nav.welcome.value = true })
 
                 if (Settings.wasHosting && !running) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Your game stopped unexpectedly", style = MaterialTheme.typography.titleMedium)
                         Text("The table was saved. Resume hosting and your guests will reconnect to it.")
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { HostService.start(ctx); play() }) { Text("Resume hosting") }
+                            Button(onClick = { HostService.start(ctx); play() }, shapes = androidx.compose.material3.ButtonDefaults.shapes()) { Text("Resume hosting") }
                             TextButton(onClick = { Settings.setWasHosting(false); permTick++ }) { Text("Not now") }
                         }
                     }
                 }
 
-                Card(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Your table", style = MaterialTheme.typography.titleMedium)
-                        Text("Free play with one deck: deal, draw, play and pass, with no rules enforced. Invite others from the table.",
-                            style = MaterialTheme.typography.bodyMedium)
-                        Button(onClick = play) { Text(if (running) "Back to your table" else "Open your table") }
+                Button(
+                    onClick = play, shapes = squish(), modifier = Modifier.fillMaxWidth().heightIn(min = 72.dp),
+                    colors = androidx.compose.material3.ButtonDefaults.buttonColors(MaterialTheme.colorScheme.primary),
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(if (running) "Back to your table" else "Open your table", style = MaterialTheme.typography.titleLarge)
+                        Text("Free play, or pick a game once you're there", style = MaterialTheme.typography.labelMedium)
                     }
                 }
 
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Join a game nearby", style = MaterialTheme.typography.titleMedium)
                         if (!allowed) {
@@ -160,8 +169,8 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
                             OutlinedButton(onClick = { ask.launch(LOCAL_NETWORK) }) { Text("Allow") }
                         } else if (found.isEmpty()) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                                Spacer(Modifier.width(10.dp))
+                                androidx.compose.material3.LoadingIndicator(Modifier.size(40.dp))
+                                Spacer(Modifier.width(8.dp))
                                 Text("Looking for games on this network…", style = MaterialTheme.typography.bodyMedium)
                             }
                         }
@@ -169,7 +178,7 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
                     }
                 }
 
-                Card(Modifier.fillMaxWidth()) {
+                Card(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text("Join with a code", style = MaterialTheme.typography.titleMedium)
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +190,7 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
                                 isError = codeError != null,
                             )
                             Spacer(Modifier.width(8.dp))
-                            FilledTonalButton(onClick = ::joinCode, enabled = code.count { it.isDigit() } == 6) { Text("Join") }
+                            FilledTonalButton(onClick = ::joinCode, shapes = androidx.compose.material3.ButtonDefaults.shapes(), enabled = code.count { it.isDigit() } == 6) { Text("Join") }
                         }
                         codeError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                         if (!showAddress) TextButton(onClick = { showAddress = true }) { Text("Use an address instead") }
@@ -193,11 +202,13 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
                                 keyboardActions = KeyboardActions(onGo = { joinAddress() }),
                             )
                             Spacer(Modifier.width(8.dp))
-                            FilledTonalButton(onClick = ::joinAddress, enabled = address.isNotBlank()) { Text("Join") }
+                            FilledTonalButton(onClick = ::joinAddress, shapes = androidx.compose.material3.ButtonDefaults.shapes(), enabled = address.isNotBlank()) { Text("Join") }
                         }
                     }
                 }
             }
+        }
+        }
         }
         if (editProfile) ProfileDialog { editProfile = false }
     }
@@ -220,6 +231,89 @@ private fun FoundRow(g: FoundGame, join: () -> Unit) {
             )
         }
         Spacer(Modifier.width(8.dp))
-        Button(onClick = join, enabled = compatible) { Text("Join") }
+        Button(onClick = join, enabled = compatible, shapes = androidx.compose.material3.ButtonDefaults.shapes()) { Text("Join") }
+    }
+}
+
+/**
+ * The top of the home screen: a slab of felt with the name in big round type, three cards that fan out with a
+ * spring (tap them to shuffle), and your avatar in a cookie-cutter shape.
+ */
+@Composable
+private fun Hero(name: String, emoji: String, color: Int, onProfile: () -> Unit, onTour: () -> Unit) {
+    val themeId by Settings.theme.collectAsState()
+    val theme = Design.theme(themeId)
+    val onFelt = hex(theme.ui.onTable)
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val painter = remember(theme) { io.github.amruthwo.justcards.ui.cards.CardPainter(theme, false, measurer) }
+    val fan = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var hand by remember { mutableIntStateOf(0) }
+    val hands = remember {
+        listOf(
+            listOf(Rank.ACE to Suit.SPADES, Rank.KING to Suit.HEARTS, Rank.QUEEN to Suit.CLUBS),
+            listOf(Rank.JACK to Suit.DIAMONDS, Rank.ACE to Suit.HEARTS, Rank.KING to Suit.SPADES),
+            listOf(Rank.QUEEN to Suit.HEARTS, Rank.JACK to Suit.CLUBS, Rank.ACE to Suit.DIAMONDS),
+        )
+    }
+    LaunchedEffect(Unit) { fan.animateTo(1f, androidx.compose.animation.core.spring(0.45f, 120f)) }
+    androidx.compose.material3.Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(40.dp), color = hex(theme.table.base), contentColor = onFelt) {
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+            // Scales with the width; grows with the text size instead of overlapping.
+            val k = (maxWidth.value / 400f).coerceIn(0.72f, 1.15f)
+            val w = maxWidth
+            Column(Modifier.fillMaxWidth().padding(14.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.clip(RoundedCornerShape(50)).clickable(onClick = onProfile).background(onFelt.copy(alpha = 0.14f)).padding(start = 4.dp, end = 14.dp, top = 4.dp, bottom = 4.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(36.dp).clip(androidx.compose.material3.MaterialShapes.Cookie9Sided.toShape()).background(hex(Design.tokens.avatar(color, 0))), contentAlignment = Alignment.Center) {
+                                Text(emoji, fontSize = 19.sp)
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Text(name.ifBlank { "Set your name" }, style = MaterialTheme.typography.labelLarge, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 160.dp))
+                        }
+                    }
+                    Spacer(Modifier.weight(1f))
+                    androidx.compose.material3.FilledTonalIconButton(
+                        onClick = onTour, shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = onFelt.copy(alpha = 0.16f), contentColor = onFelt),
+                    ) { Text("?", style = MaterialTheme.typography.titleLarge) }
+                }
+                Row(verticalAlignment = Alignment.Bottom) {
+                    val big = MaterialTheme.typography.displayMedium.copy(fontSize = (45 * k).sp, lineHeight = (46 * k).sp)
+                    Column(Modifier.weight(1f).padding(start = 8.dp, bottom = 6.dp)) {
+                        Text("Just", style = big, color = onFelt, maxLines = 1)
+                        Text("Cards", style = big, color = hex(theme.ui.tertiary), maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                        Text("One deck, every phone at the table.", style = MaterialTheme.typography.bodyMedium, color = onFelt.copy(alpha = 0.85f))
+                    }
+                    // The fan. Tap it to shuffle.
+                    Box(
+                        Modifier.padding(end = (6 * k).dp, bottom = 4.dp).size((w.value * 0.36f).coerceAtMost(170f).dp, (w.value * 0.40f).coerceAtMost(190f).dp)
+                            .clickable(remember { androidx.compose.foundation.interaction.MutableInteractionSource() }, null) {
+                                scope.launch {
+                                    fan.animateTo(0f, androidx.compose.animation.core.tween(140))
+                                    hand = (hand + 1) % hands.size
+                                    io.github.amruthwo.justcards.ui.Feel.play(io.github.amruthwo.justcards.ui.Feel.Sound.SHUFFLE, 0.6f)
+                                    fan.animateTo(1f, androidx.compose.animation.core.spring(0.4f, 160f))
+                                }
+                            },
+                    ) {
+                        hands[hand].forEachIndexed { i, (r, su) ->
+                            val angle = (i - 1) * 16f
+                            io.github.amruthwo.justcards.ui.cards.PlayingCard(
+                                io.github.amruthwo.justcards.ui.cards.Face(r, su, su == Suit.HEARTS || su == Suit.DIAMONDS),
+                                painter,
+                                Modifier.align(Alignment.BottomCenter).fillMaxWidth(0.56f).aspectRatio(1f / Design.tokens.layout.cardAspect).graphicsLayer {
+                                    transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1.15f)
+                                    rotationZ = angle * fan.value
+                                    translationY = -(1 - kotlin.math.abs(i - 1)) * 10.dp.toPx() * fan.value
+                                },
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 }

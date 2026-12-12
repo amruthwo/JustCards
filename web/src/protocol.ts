@@ -22,6 +22,8 @@ export interface Hint { text: string; cards?: number[] }
 export interface GameView {
   id: string; name: string; turn?: string | null; status: string; scores: Record<string, number>; scoreLabel: string;
   vars: Record<string, string>; over: boolean; winners: string[]; options: Option[]; hint?: Hint | null;
+  /** A short word for each seat (a blackjack total and result). */
+  badges?: Record<string, string>;
 }
 export interface GuideSection { title: string; text: string }
 /** GET /games on the host. */

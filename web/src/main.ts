@@ -70,7 +70,7 @@ const conn = new Connection(prefs.client, () => ({ name: prefs.name || (screenMo
     selected = new Set([...selected].filter((k) => keys.has(k)));
     draw(prev ? v.last ?? null : null);
   },
-  rejected(r) { toast(r.message); if (prefs.sound) play("nope"); },
+  rejected(r) { toast(r.message, "nope"); if (prefs.sound) play("nope"); },
   state(s) { setStatus(s); },
 });
 
@@ -89,6 +89,15 @@ function applyTheme() {
   r.setProperty("--surface", theme.ui.surface);
   r.setProperty("--on-surface", theme.ui.onSurface);
   r.setProperty("--selected", theme.card.selected);
+  const u = theme.ui as typeof theme.ui & Record<string, string | undefined>;
+  r.setProperty("--tertiary", theme.ui.tertiary);
+  r.setProperty("--secondary-container", u.secondaryContainer ?? theme.ui.surface);
+  r.setProperty("--on-secondary-container", u.onSecondaryContainer ?? theme.ui.onSurface);
+  r.setProperty("--tertiary-container", u.tertiaryContainer ?? theme.ui.surface);
+  r.setProperty("--on-tertiary-container", u.onTertiaryContainer ?? theme.ui.onSurface);
+  r.setProperty("--primary-container", u.primaryContainer ?? theme.ui.primary);
+  r.setProperty("--on-primary-container", u.onPrimaryContainer ?? theme.ui.onPrimary);
+  r.setProperty("--surface-high", u.surfaceContainerHigh ?? theme.ui.surface);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.table.base);
   renderer.clear();
 }
@@ -147,8 +156,13 @@ function drawGame() {
   if (!g) return;
   $("gameStatus").textContent = g.status;
   const hint = $("hint");
-  hint.textContent = prefs.hints && g.hint ? `Hint: ${g.hint.text}` : "";
-  hint.hidden = !hint.textContent;
+  const text = prefs.hints && g.hint ? g.hint.text : "";
+  hint.hidden = !text;
+  if (text && hint.dataset.text !== text) {
+    hint.dataset.text = text;
+    hint.innerHTML = "";
+    hint.append(badge("★", "hint"), Object.assign(document.createElement("span"), { textContent: text }));
+  }
 }
 
 // ---------------------------------------------------------------- rules, fetched once from the host
@@ -166,7 +180,8 @@ async function openGuide() {
   for (const sec of guide?.guide ?? []) {
     const h = document.createElement("h3"); h.textContent = sec.title;
     const t = document.createElement("p"); t.textContent = sec.text;
-    body.append(h, t);
+    const sec2 = document.createElement("section"); sec2.append(h, t);
+    body.append(sec2);
   }
   ($("guideDialog") as HTMLDialogElement).showModal();
 }
@@ -179,8 +194,17 @@ function drawLabels() {
   place($("discardOutline"), areas.discard);
   $("deckLabel").textContent = `Deck · ${z(DECK)?.cards.length ?? 0}`;
   $("discardLabel").textContent = `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
+  $("discardLabel").textContent = view.game?.id === "blackjack" ? `Used · ${z(DISCARD)?.cards.length ?? 0}` : $("discardLabel").textContent;
   const seats = $("seats");
   seats.innerHTML = "";
+  // Blackjack: the dealer's cards lie in the table area; label them with the total the dealer shows.
+  if (view.game?.id === "blackjack" && (z(TABLE)?.cards.length ?? 0) > 0) {
+    const d = document.createElement("div");
+    d.className = "seat dealer";
+    d.textContent = "Dealer" + (view.game.vars.dealer ? ` · ${view.game.vars.dealer}` : "");
+    d.style.transform = `translate(${areas.table.x + 6}px, ${areas.table.y - 24}px)`;
+    seats.appendChild(d);
+  }
   const online = view.online ? new Set(view.online) : null;
   view.players.forEach((p, i) => {
     const r = areas!.seats.get(p.id);
@@ -190,11 +214,13 @@ function drawLabels() {
     const el = document.createElement("div");
     const g = view!.game;
     const turn = g?.turn === p.id;
-    const score = g && g.scoreLabel !== "cards" && g.scores[p.id] !== undefined ? ` · ${g.scores[p.id]}${g.scoreLabel ? " " + g.scoreLabel : ""}` : "";
+    const word = g?.badges?.[p.id];
+    // With a badge the score is just the number ("Desk · 19 · +10 · 110"), to keep labels short.
+    const score = g && g.scoreLabel !== "cards" && g.scores[p.id] !== undefined ? ` · ${g.scores[p.id]}${g.scoreLabel && !word ? " " + g.scoreLabel : ""}` : "";
     el.className = "seat" + (away ? " away" : "") + (passTo === p.id || turn ? " target" : "");
     el.append(avatar(p.emoji, p.color, i));
     const t = document.createElement("span");
-    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name} · ${n}${score}${away ? " · away" : ""}`;
+    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name} · ${word ?? n}${score}${away ? " · away" : ""}`;
     el.append(t);
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
@@ -264,19 +290,39 @@ function drawBar() {
   if (!view) return;
   if (view.game) {
     const sel = [...selected].filter((k) => k.startsWith("c")).map((k) => Number(k.slice(1)));
-    for (const o of view.game.options.filter((x) => matches(x, sel))) {
+    const shown = view.game.options.filter((x) => matches(x, sel));
+    const isBet = (o: Option) => o.action.type === "choose" && o.action.choice === "bet";
+    const tap = (o: Option) => {
+      if (o.enabled === false) { toast(o.reason ?? "Not now.", "nope"); return; }
+      act(o.action); selected.clear(); draw();
+    };
+    // Bets are poker chips in one row.
+    const bets = shown.filter(isBet);
+    if (bets.length) {
+      const row = document.createElement("div"); row.className = "chips";
+      for (const o of bets) {
+        const c = document.createElement("button");
+        const amount = o.action.type === "choose" ? o.action.value ?? "" : "";
+        c.className = `chip v${amount}` + (o.primary ? " suggested" : "") + (o.enabled === false ? " off" : "");
+        c.textContent = amount;
+        c.setAttribute("aria-label", o.label);
+        c.onclick = () => { c.classList.remove("bounce"); void c.offsetWidth; c.classList.add("bounce"); tap(o); };
+        row.appendChild(c);
+      }
+      bar.appendChild(row);
+    }
+    for (const o of shown.filter((x) => !isBet(x))) {
       const off = o.enabled === false;
-      const b = button(o.label, () => {
-        if (off) { toast(o.reason ?? "Not now."); return; }
-        act(o.action); selected.clear(); draw();
-      }, !!o.primary && !off);
+      const b = button(o.label, () => tap(o), !!o.primary && !off);
       if (off) { b.classList.add("off"); b.setAttribute("aria-disabled", "true"); }
       bar.appendChild(b);
     }
     if (selected.size) bar.append(button("Clear", () => { selected.clear(); draw(); }));
     else if ((view.zones.find((z) => z.id === handId(me))?.cards.length ?? 0) > 1 && view.game.id !== "blackjack") {
-      bar.append(button("Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })),
-        button("Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })));
+      bar.append(more([
+        ["Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })],
+        ["Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
+      ], "Sort"));
     }
     if (!bar.childElementCount) {
       const w = document.createElement("span"); w.className = "waiting"; w.textContent = view.game.over ? "Waiting for the host to start the next game." : "Waiting…";
@@ -290,7 +336,7 @@ function drawBar() {
   if (hand.length) {
     bar.append(
       button("Play", () => { act({ type: "move", by: me, ...ref(hand), to: TABLE }); clear(); }, true),
-      button("Play face down", () => { act({ type: "move", by: me, ...ref(hand), to: TABLE, up: false }); clear(); }),
+      button("Face down", () => { act({ type: "move", by: me, ...ref(hand), to: TABLE, up: false }); clear(); }),
       button("Discard", () => { act({ type: "move", by: me, ...ref(hand), to: DISCARD }); clear(); }),
     );
     if (hand.length === 1) {
@@ -316,10 +362,12 @@ function drawBar() {
     bar.append(
       button("Deal", openDeal, true),
       button("Draw", () => act({ type: "draw", by: me, from: DECK, to: handId(me) })),
-      button("Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })),
-      button("Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })),
-      button("Shuffle", () => act({ type: "shuffle", by: me, zone: DECK })),
-      button("Collect all", () => { act({ type: "gather", by: me }); act({ type: "shuffle", by: me, zone: DECK }); }),
+      button("Shuffle", () => { act({ type: "shuffle", by: me, zone: DECK }); toast("Shuffled the deck"); }),
+      more([
+        ["Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })],
+        ["Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
+        ["Collect all cards and shuffle", () => { act({ type: "gather", by: me }); act({ type: "shuffle", by: me, zone: DECK }); }],
+      ]),
     );
   }
 }
@@ -437,27 +485,73 @@ function effects(prev: PlayerView, v: PlayerView) {
   if (!prefs.sound) return;
   const t = v.last?.type;
   if (v.seq !== prev.seq) {
-    if (t === "move" || t === "draw" || t === "deal" || t === "flip") play("card");
+    if (t === "draw" || t === "deal") play("draw");
+    if (t === "move" || t === "flip") play("card");
+    if (t === "bet") play("bet");
     if (t === "shuffle" || t === "gather") play("shuffle");
   }
   const g = v.game, pg = prev.game;
-  if (g && g.turn === me && pg?.turn !== me && !g.over) {
+  if (g && g.turn === me && pg?.turn !== me && !g.over && v.players.length > 1) {
     play("turn");
     try { navigator.vibrate?.([40, 80, 60]); } catch { /* not supported */ }
   }
-  if (g?.over && !pg?.over && g.winners.includes(me)) play("win");
+  if (g?.over && !pg?.over) {
+    const names = v.players.filter((p) => g.winners.includes(p.id)).map((p) => p.name);
+    if (g.winners.includes(me)) { play("win"); toast("You won!", "win"); }
+    else if (names.length) toast(`${names.join(" and ")} won this one`);
+  }
+  if (g?.id === "blackjack" && g.vars.phase === "done" && pg?.vars.phase !== "done") { play("chips"); toast(g.status, "chips"); }
 }
 document.addEventListener("pointerdown", unlockAudio, { capture: true });
 
 // ---------------------------------------------------------------- feedback
 let toastTimer = 0;
-function toast(msg: string) {
+type PopKind = "info" | "nope" | "hint" | "win" | "chips";
+const glyphs: Record<PopKind, string> = { info: "♣", nope: "×", hint: "★", win: "♥", chips: "♦" };
+
+/** A badge in a morphing, turning scalloped shape (CSS clip-path keyframes made by [shapes]). */
+function badge(glyph: string, kind: PopKind) {
+  const b = document.createElement("span");
+  b.className = `badge ${kind}`;
+  b.textContent = glyph;
+  return b;
+}
+
+/** Pop-ups that spring up with a morphing badge; "not allowed" ones shake. Tap to dismiss. */
+function toast(msg: string, kind: PopKind = "info") {
   const t = $("toast");
-  t.textContent = msg;
+  t.innerHTML = "";
+  t.className = `pop ${kind}`;
+  t.append(badge(glyphs[kind], kind), Object.assign(document.createElement("span"), { textContent: msg }));
+  void t.offsetWidth;
   t.classList.add("show");
   clearTimeout(toastTimer);
-  toastTimer = window.setTimeout(() => t.classList.remove("show"), 2600);
+  toastTimer = window.setTimeout(() => t.classList.remove("show"), msg.length > 60 ? 4200 : 2600);
 }
+$("toast").onclick = () => $("toast").classList.remove("show");
+
+/** Less common moves, one tap away in a little menu, so the dock stays one row. */
+function more(items: [string, () => void][], label = "More") {
+  const wrap = document.createElement("span"); wrap.className = "more";
+  const b = button(label, () => menu.classList.toggle("open"));
+  b.classList.add("quiet");
+  const menu = document.createElement("div"); menu.className = "menu";
+  for (const [text, run] of items) menu.append(button(text, () => { menu.classList.remove("open"); run(); }));
+  wrap.append(menu, b);
+  return wrap;
+}
+
+/** Scalloped "cookie" shapes as CSS polygons, and keyframes that morph between two of them while turning. */
+(function shapes() {
+  const wavy = (lobes: number, depth: number, turn = 0, n = 96) => "polygon(" + Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2 + turn;
+    const r = 0.5 - depth / 2 + (depth / 2) * Math.cos(lobes * (a - turn));
+    return `${(50 + Math.cos(a) * r * 100).toFixed(2)}% ${(50 + Math.sin(a) * r * 100).toFixed(2)}%`;
+  }).join(",") + ")";
+  const css = (Object.entries({ info: [6, 0.1, 2, 0.02], nope: [10, 0.22, 7, 0.3], hint: [5, 0.26, 8, 0.12], win: [12, 0.14, 16, 0.22], chips: [12, 0.08, 7, 0.14] }) as [string, number[]][])
+    .map(([k, [l1, d1, l2, d2]]) => `@keyframes m-${k}{0%{clip-path:${wavy(l1, d1, 0)}}50%{clip-path:${wavy(l2, d2, 1.2)}}100%{clip-path:${wavy(l1, d1, Math.PI * 2 / l1)}}}`).join("");
+  const st = document.createElement("style"); st.textContent = css + `:root{--cookie12:${wavy(16, 0.05, 0)}}`; document.head.appendChild(st);
+})();
 
 /** A light tap: vibrate where supported; on iPhone, toggling a switch input gives a haptic tick. */
 function tick() {

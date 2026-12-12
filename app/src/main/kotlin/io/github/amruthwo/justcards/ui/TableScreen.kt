@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -30,8 +31,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -44,11 +43,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
@@ -98,7 +101,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val reducedMotion = remember {
         SystemSettings.Global.getFloat(ctx.contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
-    val snackbar = remember { SnackbarHostState() }
+    val pops = remember { PopState() }
     val scope = rememberCoroutineScope()
     var selected by remember { mutableStateOf(emptySet<Int>()) }
     var showHost by remember { mutableStateOf(false) }
@@ -120,32 +123,51 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     androidx.activity.compose.BackHandler { if (source.isHost) onLeave() else confirmLeave = true }
     fun act(a: Action) = source.act(a) { reason ->
         Feel.play(Feel.Sound.NOPE, 0.5f); Feel.buzz(Feel.Buzz.NOPE)
-        scope.launch { snackbar.showSnackbar(reason.message) }
+        pops.show(reason.message, PopKind.NOPE)
     }
 
     // Sounds and buzzes for what just happened, and a little shake of the table when it becomes your turn.
     val shakeX = remember { androidx.compose.animation.core.Animatable(0f) }
     val shakeOn by Settings.shake.collectAsState()
-    var prevTurn by remember { mutableStateOf<String?>(null) }
-    var prevOver by remember { mutableStateOf(false) }
+    // Remembered across rotation (which rebuilds this screen), so turning the phone replays no sounds.
+    var lastSeq by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1L) }
+    var prevTurn by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
+    var prevOver by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var prevPhase by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(table) {
-        when (table.last?.type) {
-            "move", "draw", "deal", "flip" -> Feel.play(Feel.Sound.CARD, 0.7f)
-            "shuffle", "gather" -> Feel.play(Feel.Sound.SHUFFLE)
-        }
         val g = table.game
-        if (g?.turn == me && prevTurn != me && !g.over) {
-            Feel.play(Feel.Sound.TURN, 0.6f); Feel.buzz(Feel.Buzz.TURN)
-            if (shakeOn && !reducedMotion) for (x in listOf(10f, -8f, 6f, -4f, 2f, 0f)) shakeX.animateTo(x, androidx.compose.animation.core.tween(45))
+        val seq = table.state.seq
+        // Only something that actually happened makes a sound: not opening the screen, not rotating it.
+        if (lastSeq >= 0 && seq != lastSeq) {
+            when (table.last?.type) {
+                "draw", "deal" -> Feel.play(Feel.Sound.DRAW, 0.8f)
+                "move", "flip" -> Feel.play(Feel.Sound.CARD, 0.8f)
+                "shuffle", "gather" -> Feel.play(Feel.Sound.SHUFFLE)
+                "bet" -> Feel.play(Feel.Sound.BET)
+            }
+            if (g != null) {
+                // Your turn, in games with other people (in solitaire it is always your turn).
+                if (g.turn == me && prevTurn != me && !g.over && state.players.size > 1) {
+                    Feel.play(Feel.Sound.TURN, 0.7f); Feel.buzz(Feel.Buzz.TURN)
+                    if (shakeOn && !reducedMotion) for (x in listOf(10f, -8f, 6f, -4f, 2f, 0f)) shakeX.animateTo(x, androidx.compose.animation.core.tween(45))
+                }
+                if (g.over && !prevOver) {
+                    val names = state.players.filter { it.id in g.winners }.map { it.name }
+                    when {
+                        me in g.winners -> { Feel.play(Feel.Sound.WIN); pops.show(if (g.id == "klondike") "Solved! Every card is home." else "You won!", PopKind.WIN) }
+                        names.isNotEmpty() -> pops.show("${names.joinToString(" and ")} won this one", PopKind.INFO)
+                    }
+                }
+                if (g.id == "blackjack" && g.vars["phase"] == "done" && prevPhase != "done") { Feel.play(Feel.Sound.CHIPS); pops.show(g.status, PopKind.CHIPS) }
+            }
         }
-        if (g?.over == true && !prevOver && me in g.winners) Feel.play(Feel.Sound.WIN)
-        prevTurn = g?.turn; prevOver = g?.over == true
+        lastSeq = seq; prevTurn = g?.turn; prevOver = g?.over == true; prevPhase = g?.vars?.get("phase")
     }
     // Shake the phone to shuffle the deck at a free-play table.
     androidx.compose.runtime.DisposableEffect(shakeOn, table.game == null) {
         val d = if (shakeOn && table.game == null) Feel.ShakeDetector(ctx) {
             source.act(Action.Shuffle(me, GameState.DECK))
-            scope.launch { snackbar.showSnackbar("Shuffled the deck") }
+            pops.show("Shuffled the deck", PopKind.INFO)
         }.also { it.start() } else null
         onDispose { d?.stop() }
     }
@@ -166,51 +188,60 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         // Buttons that change with what is selected. [m] is applied to each (full width in the side rail).
         // In a game: the moves the game offers right now, for what is selected. A move that isn't allowed is still
         // shown, greyed, and tapping it says why.
-        val gameButtons: @Composable (Modifier) -> Unit = { m ->
+        val gameButtons: @Composable (Modifier, Boolean) -> Unit = { m, compact ->
             val g = game!!
-            for (o in g.options.filter { it.matches(selected) }) GameButton(o, m) {
+            fun tap(o: Option) {
                 if (o.enabled) { act(o.action); selected = emptySet() }
-                else scope.launch { snackbar.showSnackbar(o.reason ?: "Not now.") }
+                else { Feel.buzz(Feel.Buzz.NOPE); pops.show(o.reason ?: "Not now.", PopKind.NOPE) }
             }
-            if (selected.isNotEmpty()) TextButton(onClick = { selected = emptySet() }, m, colors = onTableText) { Text("Clear") }
+            val shown = g.options.filter { it.matches(selected) }
+            // Bets are poker chips, all in one row.
+            val bets = shown.filter { it.action is Action.Choose && (it.action as Action.Choose).choice == "bet" }
+            if (bets.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                for (o in bets) BetChip((o.action as Action.Choose).value!!.toInt(), o.enabled, o.primary) { tap(o) }
+            }
+            for (o in shown - bets.toSet()) JcButton(o.label, when { !o.enabled -> Look.OFF; o.primary -> Look.PRIMARY; else -> Look.TONAL }, m, compact) { tap(o) }
+            if (selected.isNotEmpty()) JcButton("Clear", Look.QUIET, m, compact) { selected = emptySet() }
             else if ((state.handOf(me)?.cards?.size ?: 0) > 1 && g.id != "blackjack") Box(m) {
-                TextButton(onClick = { sortMenu = true }, m, colors = onTableText) { Text("Sort") }
+                JcButton("Sort", Look.QUIET, m, compact) { sortMenu = true }
                 DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
                     DropdownMenuItem(text = { Text("By suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
                     DropdownMenuItem(text = { Text("By rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
                 }
             }
             if (source.isHost && (g.over || g.id == "klondike")) {
-                Button(onClick = { HostTable.newTable(); selected = emptySet() }, m) { Text(if (g.over) "Play again" else "New deal") }
+                JcButton(if (g.over) "Play again" else "New deal", if (g.over) Look.PRIMARY else Look.TONAL, m, compact) { HostTable.newTable(); selected = emptySet() }
             }
-            if (source.isHost && g.over) FilledTonalButton(onClick = { showGames = true }, m) { Text("Other game") }
+            if (source.isHost && g.over) JcButton("Other game", Look.TONAL, m, compact) { showGames = true }
         }
-        val actionButtons: @Composable (Modifier) -> Unit = { m ->
-            if (game != null) gameButtons(m) else when {
+        val actionButtons: @Composable (Modifier, Boolean) -> Unit = { m, c ->
+            if (game != null) gameButtons(m, c) else when {
                 inHand.isNotEmpty() -> {
-                    Button(onClick = { act(Action.Move(me, inHand, GameState.TABLE)); selected = emptySet() }, m) { Text("Play") }
-                    FilledTonalButton(onClick = { act(Action.Move(me, inHand, GameState.TABLE, up = false)); selected = emptySet() }, m) { Text("Play face down") }
-                    FilledTonalButton(onClick = { act(Action.Move(me, inHand, GameState.DISCARD)); selected = emptySet() }, m) { Text("Discard") }
-                    TextButton(onClick = { selected = emptySet() }, m, colors = onTableText) { Text("Clear") }
+                    JcButton("Play", Look.PRIMARY, m, c) { act(Action.Move(me, inHand, GameState.TABLE)); selected = emptySet() }
+                    JcButton("Face down", Look.TONAL, m, c) { act(Action.Move(me, inHand, GameState.TABLE, up = false)); selected = emptySet() }
+                    JcButton("Discard", Look.TONAL, m, c) { act(Action.Move(me, inHand, GameState.DISCARD)); selected = emptySet() }
+                    JcButton("Clear", Look.QUIET, m, c) { selected = emptySet() }
                 }
                 onTable.isNotEmpty() -> {
-                    Button(onClick = { act(Action.Move(me, onTable, GameState.handId(me))); selected = emptySet() }, m) { Text("Take") }
-                    FilledTonalButton(onClick = { act(Action.Flip(me, onTable)); selected = emptySet() }, m) { Text("Flip") }
-                    FilledTonalButton(onClick = { act(Action.Move(me, onTable, GameState.DISCARD)); selected = emptySet() }, m) { Text("Discard") }
-                    TextButton(onClick = { selected = emptySet() }, m, colors = onTableText) { Text("Clear") }
+                    JcButton("Take", Look.PRIMARY, m, c) { act(Action.Move(me, onTable, GameState.handId(me))); selected = emptySet() }
+                    JcButton("Flip", Look.TONAL, m, c) { act(Action.Flip(me, onTable)); selected = emptySet() }
+                    JcButton("Discard", Look.TONAL, m, c) { act(Action.Move(me, onTable, GameState.DISCARD)); selected = emptySet() }
+                    JcButton("Clear", Look.QUIET, m, c) { selected = emptySet() }
                 }
                 else -> {
-                    Button(onClick = { showDeal = true }, m) { Text("Deal") }
-                    FilledTonalButton(onClick = { act(Action.Draw(me, GameState.DECK, GameState.handId(me))) }, m) { Text("Draw") }
+                    JcButton("Deal", Look.PRIMARY, m, c) { showDeal = true }
+                    JcButton("Draw", Look.TONAL, m, c) { act(Action.Draw(me, GameState.DECK, GameState.handId(me))) }
+                    JcButton("Shuffle", Look.TONAL, m, c) { act(Action.Shuffle(me, GameState.DECK)); pops.show("Shuffled the deck") }
+                    // Less common: one tap away in a menu, so the dock stays one row.
                     Box(m) {
-                        FilledTonalButton(onClick = { sortMenu = true }, m) { Text("Sort") }
-                        DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
-                            DropdownMenuItem(text = { Text("By suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
-                            DropdownMenuItem(text = { Text("By rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
+                        if (c) JcButton("More", Look.QUIET, m, c) { sortMenu = true }
+                        else RoundButton("⋯", "More", MaterialTheme.colorScheme.onSurface) { sortMenu = true }
+                        DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }, shape = MaterialTheme.shapes.large) {
+                            DropdownMenuItem(text = { Text("Sort by suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
+                            DropdownMenuItem(text = { Text("Sort by rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
+                            DropdownMenuItem(text = { Text("Collect all cards and shuffle") }, onClick = { sortMenu = false; act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) })
                         }
                     }
-                    FilledTonalButton(onClick = { act(Action.Shuffle(me, GameState.DECK)) }, m) { Text("Shuffle") }
-                    FilledTonalButton(onClick = { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) }, m) { Text("Collect all") }
                 }
             }
         }
@@ -225,13 +256,25 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val statusLine: @Composable (Modifier) -> Unit = { m ->
             if (game != null) Column(m.padding(horizontal = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(game.status, Modifier.weight(1f), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    TextButton(onClick = { showGuide = Games.byId(game.id) }, colors = onTableText) { Text("How to play") }
+                    androidx.compose.animation.AnimatedContent(game.status, Modifier.weight(1f), transitionSpec = {
+                        (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(0.7f, 500f)) { it / 2 } + androidx.compose.animation.fadeIn()) togetherWith
+                            (androidx.compose.animation.slideOutVertically { -it / 2 } + androidx.compose.animation.fadeOut())
+                    }, label = "status") { st ->
+                        Text(st, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleMedium)
+                    }
+                    RoundButton("?", "How to play", hex(theme.ui.onTable)) { showGuide = Games.byId(game.id) }
                 }
-                if (hints) game.hint?.let { Text("Hint: ${it.text}", color = hex(theme.ui.onTable).copy(alpha = 0.8f), style = MaterialTheme.typography.bodySmall) }
+                if (hints) game.hint?.let { HintBubble(it.text, Modifier.padding(top = 4.dp, bottom = 2.dp)) }
             } else if (source.isHost && state.players.size >= 1 && table.last == null && state.seq == 0L) Row(m.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("No rules here. Want a real game?", Modifier.weight(1f), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Choose a game") }
+                Text("No rules here.", Modifier.weight(1f), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Pick a game") }
+            }
+        }
+        // The same, stacked, for the narrow side rail of a phone on its side.
+        val railStatus: @Composable () -> Unit = {
+            if (game != null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(game.status, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
+                if (hints) game.hint?.let { HintBubble(it.text) }
             }
         }
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
@@ -245,37 +288,64 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         BoxWithConstraints(Modifier.fillMaxSize().background(hex(theme.table.base))) {
             // A phone on its side: every bar moves into a column on the right, so the cards get the full height.
             val compact = maxWidth > maxHeight && maxHeight < 480.dp
+            val roomy = maxWidth >= 600.dp
             if (compact) {
                 Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     tableView(Modifier.weight(1f).fillMaxHeight())
                     Column(
-                        Modifier.width(168.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
+                        Modifier.width(196.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        TextButton(onClick = onLeave, Modifier.fillMaxWidth(), colors = onTableText) { Text("‹ Home") }
-                        TextButton(onClick = onHostButton, Modifier.fillMaxWidth(), colors = onTableText) { Text(hostLabel) }
-                        TextButton(onClick = { showSettings = true }, Modifier.fillMaxWidth(), colors = onTableText) { Text("Settings") }
-                        if (source.isHost) TextButton(onClick = { showGames = true }, Modifier.fillMaxWidth(), colors = onTableText) { Text("Games") }
-                        statusLine(Modifier)
-                        actionButtons(Modifier.fillMaxWidth())
+                        // One row of round buttons, so the moves sit right below without scrolling.
+                        var railMenu by remember { mutableStateOf(false) }
+                        val onFelt = hex(theme.ui.onTable)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RoundButton("‹", "Home", onFelt, onLeave)
+                            TextButton(onClick = onHostButton, Modifier.weight(1f), colors = onTableText, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
+                                Text(hostLabel, maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                            }
+                            Box {
+                                RoundButton("⋮", "Menu", onFelt) { railMenu = true }
+                                DropdownMenu(railMenu, onDismissRequest = { railMenu = false }, shape = MaterialTheme.shapes.large) {
+                                    if (source.isHost) DropdownMenuItem(text = { Text("Games") }, onClick = { railMenu = false; showGames = true })
+                                    DropdownMenuItem(text = { Text("Settings") }, onClick = { railMenu = false; showSettings = true })
+                                    game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { railMenu = false; showGuide = Games.byId(g.id) }) }
+                                }
+                            }
+                        }
+                        Text(gameName, style = MaterialTheme.typography.titleMedium, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        railStatus()
+                        if (state.players.any { it.id == me } || game == null) actionButtons(Modifier.fillMaxWidth(), true)
                     }
                 }
             } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onLeave, colors = onTableText) { Text("‹ Home") }
-                    Text(title, style = MaterialTheme.typography.titleLarge, color = hex(theme.ui.onTable), fontWeight = FontWeight.SemiBold,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                    if (source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
-                    TextButton(onClick = onHostButton, colors = onTableText) { Text(hostLabel) }
-                    TextButton(onClick = { showSettings = true }, colors = onTableText) { Text("Settings") }
+                // Narrow screens put Games and Settings in a menu, so the title keeps its room.
+                var menu by remember { mutableStateOf(false) }
+                val onFelt = hex(theme.ui.onTable)
+                Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RoundButton("‹", "Home", onFelt, onLeave)
+                    Spacer(Modifier.width(10.dp))
+                    Text(title, style = MaterialTheme.typography.titleLarge, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
+                        modifier = Modifier.weight(1f))
+                    if (roomy && source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
+                    TextButton(onClick = onHostButton, colors = onTableText, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) { Text(hostLabel, maxLines = 1) }
+                    if (roomy) TextButton(onClick = { showSettings = true }, colors = onTableText) { Text("Settings") }
+                    else Box {
+                        RoundButton("⋮", "Menu", onFelt) { menu = true }
+                        DropdownMenu(menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large) {
+                            if (source.isHost) DropdownMenuItem(text = { Text("Games") }, onClick = { menu = false; showGames = true })
+                            DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; showSettings = true })
+                            game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { menu = false; showGuide = Games.byId(g.id) }) }
+                        }
+                    }
                 }
                 statusLine(Modifier.fillMaxWidth())
                 tableView(Modifier.weight(1f).fillMaxWidth())
-                Row(
-                    Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) { actionButtons(Modifier) }
+                // The moves float in a rounded tray over the bottom of the felt; a crowded row wraps, never scrolls.
+                if (state.players.any { it.id == me } || game == null) ActionDock(Modifier.align(Alignment.CenterHorizontally).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                    actionButtons(Modifier, false)
+                }
             }
             // What stops play right now, if anything: shown over the table.
             val handover by io.github.amruthwo.justcards.play.Handover.status.collectAsState()
@@ -297,13 +367,16 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             val queueLine = listOfNotNull(watching, table.waiting.takeIf { it.isNotEmpty() }?.let { w -> "Waiting: ${w.joinToString { it.name }}" }).joinToString("  ·  ")
             if (queueLine.isNotEmpty()) Text(
                 queueLine, color = hex(theme.ui.onTable).copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = if (seatedHere) 64.dp else 12.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = if (seatedHere) 100.dp else 12.dp),
             )
             if (banner != null) Surface(
                 Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp),
-                shape = RoundedCornerShape(50), color = Color(0xE6202020), contentColor = Color.White,
+                shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface, shadowElevation = 8.dp,
             ) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    MorphBadge(if (paused) "‖" else "♠", MaterialTheme.colorScheme.tertiary, MaterialTheme.colorScheme.onTertiary, 30.dp,
+                        androidx.compose.material3.MaterialShapes.Cookie4Sided, androidx.compose.material3.MaterialShapes.Cookie9Sided)
+                    Spacer(Modifier.width(10.dp))
                     Text(banner, style = MaterialTheme.typography.labelLarge)
                     if (paused && source.isHost) TextButton(onClick = { HostTable.setPaused(false) }) { Text("Resume") }
                 }
@@ -323,7 +396,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     }
                 }
             }
-            SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
+            // Pop-ups drop in near the top, over the seats, so they never hide your hand.
+            PopHost(pops, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = if (compact) 8.dp else 60.dp))
             if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
         }
 
@@ -372,7 +446,7 @@ private fun DealDialog(state: GameState, onDismiss: () -> Unit, deal: (Int) -> U
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("$players ${if (players == 1) "player" else "players"}, $deck cards in the deck.")
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (k in listOf(1, 2, 3, 5, 7, 8, 10, 13)) {
                         FilterChip(selected = n == k, onClick = { n = k }, enabled = k * players <= deck, label = { Text("$k") })
                     }
@@ -400,76 +474,62 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
         else source.act(Action.Rename(source.me, source.me, Settings.name.value.ifBlank { "Guest" }, Settings.emoji.value))
     }
     if (editProfile) { ProfileDialog { editProfile = false; profileChanged() }; return }
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    // Wide but short (a phone on its side): two columns side by side in a wider dialog.
+    val twoCol = cfg.screenWidthDp >= 600 && cfg.screenHeightDp < 600
     AlertDialog(
         onDismissRequest = onDismiss,
+        modifier = if (twoCol) Modifier.widthIn(max = 760.dp).fillMaxWidth(0.92f) else Modifier,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !twoCol),
         title = { Text("Settings") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            androidx.compose.foundation.layout.FlowRow(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(20.dp), maxItemsInEachRow = if (twoCol) 2 else 1) {
+            Column(Modifier.fillMaxWidth(if (twoCol) 0.47f else 1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Avatar(emoji, color, 40.dp)
                     Spacer(Modifier.width(12.dp))
                     Text(name.ifBlank { "No name yet" }, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                     TextButton(onClick = { editProfile = true }) { Text("Edit") }
                 }
-                Text("Theme", style = MaterialTheme.typography.labelLarge)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    for (t in Design.tokens.themes) FilterChip(selected = t.id == themeId, onClick = { Settings.setTheme(t.id) }, label = { Text(t.name) })
+                if (!twoCol) {
+                    Text("Theme", style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (t in Design.tokens.themes) FilterChip(selected = t.id == themeId, onClick = { Settings.setTheme(t.id) }, label = { Text(t.name) })
+                    }
                 }
                 val hints by Settings.hints.collectAsState()
                 val sound by Settings.sound.collectAsState()
                 val haptics by Settings.haptics.collectAsState()
                 val shake by Settings.shake.collectAsState()
-                for ((label, sub, value, set) in listOf(
-                    Quad("Sound", "Cards, shuffles, your turn", sound, Settings::setSound),
-                    Quad("Vibration", "A buzz on your turn and for moves that aren't allowed", haptics, Settings::setHaptics),
-                    Quad("Shake", "Shake the phone to shuffle in free play; the table wiggles on your turn", shake, Settings::setShake),
-                )) Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(label)
-                        Text(sub, style = MaterialTheme.typography.bodySmall)
+                // Everything you switch on or off, as toggle buttons that wrap: no long list of switches to scroll.
+                Text("Options", style = MaterialTheme.typography.labelLarge)
+                Toggles(listOf(
+                    Triple("Sound", sound, Settings::setSound), Triple("Vibration", haptics, Settings::setHaptics), Triple("Shake", shake, Settings::setShake),
+                    Triple("Hints", hints, Settings::setHints), Triple("Four-colour suits", fourColor, Settings::setFourColor),
+                ))
+            }
+            Column(Modifier.fillMaxWidth(if (twoCol) 0.47f else 1f).padding(top = if (twoCol) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (twoCol) {
+                    Text("Theme", style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (t in Design.tokens.themes) FilterChip(selected = t.id == themeId, onClick = { Settings.setTheme(t.id) }, label = { Text(t.name) })
                     }
-                    Switch(value, { set(it) })
                 }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Beginner hints")
-                        Text("Suggest a move in games and highlight the cards", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(hints, { Settings.setHints(it) })
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Four-colour suits")
-                        Text("Clubs green, diamonds blue", style = MaterialTheme.typography.bodySmall)
-                    }
-                    Switch(fourColor, { Settings.setFourColor(it) })
-                }
+                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colours: clubs green, diamonds blue.",
+                    style = MaterialTheme.typography.bodySmall)
                 if (source.isHost) {
                     HorizontalDivider()
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Pause the game")
-                            Text("Nobody can move cards until you resume", style = MaterialTheme.typography.bodySmall)
-                        }
-                        Switch(paused, { HostTable.setPaused(it) })
+                    if (!confirmNew) Row {
+                        TextButton(onClick = { confirmNew = true }) { Text("Start over…") }
+                        TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Welcome tour") }
                     }
-                    Text("Keep a seat for a player who drops out", style = MaterialTheme.typography.labelLarge)
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for ((m, label) in listOf(2 to "2 min", 5 to "5 min", 10 to "10 min", 30 to "30 min", 0 to "Always")) {
-                            FilterChip(selected = away == m, onClick = { Settings.setAwayMinutes(m) }, label = { Text(label) })
-                        }
-                    }
-                    Text("After that their cards go to the discard pile and the seat is freed.", style = MaterialTheme.typography.bodySmall)
-                    HorizontalDivider()
-                    if (!confirmNew) TextButton(onClick = { confirmNew = true }) { Text("Start over…") }
                     else Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Shuffle a fresh deck and start ${HostTable.game.name} again? Everyone's cards go back.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
                         Spacer(Modifier.width(8.dp))
                         Button(onClick = onNewTable) { Text("Start over") }
                     }
                 }
-                HorizontalDivider()
-                TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Show the welcome tour") }
+                if (!source.isHost) TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Welcome tour") }
                 io.github.amruthwo.justcards.update.GitHubUpdates()
                 HorizontalDivider()
                 Text(
@@ -477,31 +537,27 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
+            }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
     )
-}
-
-/** A move the game offers: filled when it's the likely choice, outlined otherwise, greyed (but still tappable, to say why) when not allowed. */
-@Composable
-private fun GameButton(o: Option, m: Modifier, onClick: () -> Unit) {
-    when {
-        !o.enabled -> OutlinedButton(onClick = onClick, m, colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White.copy(alpha = 0.45f))) { Text(o.label) }
-        o.primary -> Button(onClick = onClick, m) { Text(o.label) }
-        else -> FilledTonalButton(onClick = onClick, m) { Text(o.label) }
-    }
 }
 
 /** The host picks what to play. Everyone seated takes part; a game with fewer seats seats the first players. */
 @Composable
 private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit, start: (Game) -> Unit) {
     val current = HostTable.game
+    val cfg = androidx.compose.ui.platform.LocalConfiguration.current
+    // Wide but short (a phone on its side): a wider dialog with the games in two columns.
+    val twoCol = cfg.screenWidthDp >= 600 && cfg.screenHeightDp < 600
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Choose a game") },
+        modifier = if (twoCol) Modifier.widthIn(max = 760.dp).fillMaxWidth(0.92f) else Modifier,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !twoCol),
+        title = { Text(if (twoCol) "Choose a game · $seated at the table" else "Choose a game") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("$seated at the table.", style = MaterialTheme.typography.bodySmall)
+            androidx.compose.foundation.layout.FlowRow(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (twoCol) 2 else 1) {
+                if (!twoCol) Text("$seated at the table.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
                 for (g in Games.all) {
                     val r = g.players
                     val count = if (r.first == r.last) (if (r.first == 1) "Solo" else "${r.first} players") else "${r.first}–${r.last} players"
@@ -511,18 +567,19 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
                         seated > r.last -> "The first ${r.last} play; the others watch."
                         else -> null
                     }
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(12.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(g.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                Text(count, style = MaterialTheme.typography.labelMedium)
+                    // One compact row per game, so all five fit on a phone without scrolling.
+                    Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.large, color = if (g === current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+                        Row(Modifier.padding(start = 14.dp, end = 6.dp, top = if (twoCol) 2.dp else 8.dp, bottom = if (twoCol) 2.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
+                                Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                                    color = if (note != null && seated < r.first) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            Text(g.blurb, style = MaterialTheme.typography.bodySmall)
-                            note?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                                if (g !== Freestyle) TextButton(onClick = { guide(g) }) { Text("How to play") }
-                                Button(onClick = { start(g) }, enabled = seated >= r.first) { Text(if (g === current) "Restart" else "Play") }
-                            }
+                            if (g !== Freestyle) RoundButton("?", "How to play ${g.name}", MaterialTheme.colorScheme.onSurface) { guide(g) }
+                            Spacer(Modifier.width(4.dp))
+                            Button(onClick = { start(g) }, enabled = seated >= r.first, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text(if (g === current) "Restart" else "Play", maxLines = 1) }
                         }
                     }
                 }
@@ -551,3 +608,24 @@ fun GuideDialog(g: Game, onDismiss: () -> Unit) {
 }
 
 private data class Quad(val a: String, val b: String, val c: Boolean, val d: (Boolean) -> Unit)
+
+/** A small round tonal button with one symbol on it ("‹", "?", "⋮"); [label] is what screen readers say. */
+@Composable
+fun RoundButton(symbol: String, label: String, onFelt: Color, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalIconButton(
+        onClick = onClick, shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+        modifier = Modifier.semantics { contentDescription = label },
+        colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(containerColor = onFelt.copy(alpha = 0.16f), contentColor = onFelt),
+    ) { Text(symbol, style = MaterialTheme.typography.titleLarge) }
+}
+
+/** On/off settings as a wrapping group of toggle buttons that change shape when switched (Material 3 Expressive). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun Toggles(items: List<Triple<String, Boolean, (Boolean) -> Unit>>) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((label, on, set) in items) androidx.compose.material3.ToggleButton(
+            checked = on, onCheckedChange = { set(it) },
+        ) { Text((if (on) "✓ " else "") + label, maxLines = 1) }
+    }
+}

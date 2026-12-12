@@ -116,8 +116,8 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
      */
     private fun solitaire(state: GameState): Pair<Map<Int, Slot>, TableAreas> {
         val slots = HashMap<Int, Slot>(64)
-        val gap = dp(6f)
-        val cw = min((w - pad * 2 - gap * 6) / 7, if (landscape) (h - pad * 3) / 3.4f / aspect else dp(96f))
+        val gap = dp(4f)
+        val cw = min((w - dp(8f) - gap * 6) / 7, if (landscape) (h - pad * 3) / 3.4f / aspect else dp(96f))
         val ch = cw * aspect
         val left = (w - (cw * 7 + gap * 6)) / 2
         fun x(i: Int) = left + i * (cw + gap)
@@ -135,8 +135,9 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             val z = state.zone(c) ?: return@forEachIndexed
             val down = z.cards.count { !it.up }
             val up = z.cards.size - down
-            var downStep = ch * 0.12f
-            var upStep = ch * 0.27f
+            // Spread out while there's room (more of each card shows); squeezed below when a column gets long.
+            var downStep = ch * 0.14f
+            var upStep = ch * 0.36f
             val need = down * downStep + (up - 1).coerceAtLeast(0) * upStep + ch
             if (need > room) { val k = (room - ch) / (need - ch); downStep *= k; upStep *= k }
             var y = colTop

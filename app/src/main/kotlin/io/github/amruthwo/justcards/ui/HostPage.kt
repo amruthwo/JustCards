@@ -175,6 +175,24 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
                 HorizontalDivider()
                 Players(guests, table.state.players, onDismiss)
                 HorizontalDivider()
+                // Pausing and seat-keeping only matter with guests, so they live here, not in Settings.
+                val paused by HostTable.paused.collectAsState()
+                val away by Settings.awayMinutes.collectAsState()
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Pause the game")
+                        Text("Nobody can move cards until you resume", style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(paused, { HostTable.setPaused(it) })
+                }
+                Text("Keep a dropped player's seat for", style = MaterialTheme.typography.labelLarge)
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((m, label) in listOf(2 to "2 min", 5 to "5 min", 10 to "10 min", 30 to "30 min", 0 to "Always")) {
+                        FilterChip(selected = away == m, onClick = { Settings.setAwayMinutes(m) }, label = { Text(label) })
+                    }
+                }
+                Text("After that their cards go to the discard pile and the seat is freed.", style = MaterialTheme.typography.bodySmall)
+                HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Stay awake while hosting")

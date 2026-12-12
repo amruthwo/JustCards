@@ -293,3 +293,28 @@ gh release create v0.1.0 build/release/JustCards-0.1.0.apk --title "Just Cards 0
 5. A phone without the app: open the game page in Chrome, Settings, "Install the Just Cards app from the host's
    phone".
 6. Read the README on GitHub, and follow the install steps on a phone that has never had the app.
+
+## Look-and-feel pass (2026-12-12)
+
+Material 3 Expressive makeover, real card sounds, and fixes from the first device test.
+
+- Type: JC Flex (Google Sans Flex, OFL, subset by `tools/make-font.py`) on both clients, using its roundness and width axes.
+- Colour roles with containers in `design/themes.json`; springy expressive motion; morphing Material shapes for badges,
+  avatars and loading. Pop-ups (`PopHost`) replace snackbars and toasts: morphing badge, drop-in spring, shake for "not allowed".
+- Moves sit in a floating dock that wraps instead of scrolling; bets are poker chips; the hint is a speech bubble.
+- Klondike win cascade (bouncing cards with trails). Seat badges: blackjack totals and results. Dealer label on the web.
+- Sounds: Kenney's Casino Audio (CC0), several takes per sound. No sound on rotation (state survives it).
+- Android drag is 1:1 with the finger (the drag delta was in the card's scaled, rotated space).
+- Blackjack settlement checked by a test against an independent calculation (4,000+ hands).
+- Sizes reviewed on the phone with `wm size`/`density`/font scale (360 dp, 320 dp, 130 % text, landscape,
+  800 dp tablet) and in headless Chromium (320 to 1280 px, every dialog). Narrow headers use a menu; landscape home is
+  two columns; Settings, picker and rail fit without scrolling except on the shortest screens.
+
+Checklist:
+- [ ] Drag a card in Klondike: it stays under the finger.
+- [ ] Sounds sound like cards; rotating the phone plays nothing.
+- [ ] Solve Klondike (or use Finish): cards bounce off the foundations with trails; tap ends it.
+- [ ] Blackjack: seat badges show totals and results; the result pop-up matches the cards.
+- [ ] Pop-ups for a refused move shake; hint bubble shows with hints on.
+- [ ] Home, table, Settings, game picker, host page on the Tab S9 Ultra and a small phone.
+- [ ] Web on the iPhone: font loads, sounds play (MP3), dock and chips fit.

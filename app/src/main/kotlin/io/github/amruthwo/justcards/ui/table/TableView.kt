@@ -166,9 +166,13 @@ fun TableView(
             val p = state.players.firstOrNull { it.id == pid } ?: continue
             val n = state.handOf(pid)?.cards?.size ?: 0
             val online = pid in connected
-            val score = game?.takeIf { it.scoreLabel != "cards" }?.scores?.get(pid)?.let { if (game.scoreLabel.isNotEmpty()) " · $it ${game.scoreLabel}" else " · $it" }.orEmpty()
+            val badgeHere = game?.badges?.get(pid)
+            // With a badge the score is just the number ("Desk · 19 · +10 · 110"), to keep labels short.
+            val score = game?.takeIf { it.scoreLabel != "cards" }?.scores?.get(pid)?.let { if (game.scoreLabel.isNotEmpty() && badgeHere == null) " · $it ${game.scoreLabel}" else " · $it" }.orEmpty()
             val turn = game?.turn == pid
-            val text = "${if (turn) "▶ " else ""}${p.name} · $n$score${if (!online) " · away" else ""}"
+            // A game's own word for the seat (a blackjack total and result) takes the place of the card count.
+            val badge = game?.badges?.get(pid)
+            val text = "${if (turn) "▶ " else ""}${p.name} · ${badge ?: n}$score${if (!online) " · away" else ""}"
             val target = passTarget == pid || turn
             Row(
                 Modifier
@@ -312,8 +316,15 @@ fun TableView(
                                     if (solitaire) group = (Klondike.runFrom(latestState, id) - id).toSet() to Offset.Zero
                                 },
                                 onDragCancel = { dragging = false; preview = null; pending = null; held = null; group = null },
-                                onDrag = { change, amount ->
+                                onDrag = { change, local ->
                                     change.consume()
+                                    // The card is drawn full size, then scaled and rotated by its layer, so the finger's
+                                    // movement arrives in the card's own (smaller, turned) space. Turn it back into screen
+                                    // pixels, or the card runs ahead of the finger like a fast mouse.
+                                    val k = scale.value
+                                    val r = Math.toRadians(rot.value.toDouble())
+                                    val c = kotlin.math.cos(r).toFloat(); val sn = kotlin.math.sin(r).toFloat()
+                                    val amount = Offset((local.x * c - local.y * sn) * k, (local.x * sn + local.y * c) * k)
                                     drag += amount
                                     // Positions come from the table as it is (not the preview), so the target doesn't flicker.
                                     val s = latestSlots[id] ?: return@detectDragGestures
@@ -363,6 +374,14 @@ fun TableView(
                 PlayingCard(shownFace, painter, Modifier.fillMaxSize())
             }
             }
+        }
+
+        // Solved: the victory cascade, once per win (not again when the phone is turned).
+        var celebrated by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1L) }
+        if (solitaire && game?.over == true && me in game.winners && !reducedMotion && celebrated != state.seq) {
+            val piles = Klondike.foundations.mapNotNull { areas.piles[it] }
+            val faces = Klondike.foundations.map { f -> state.zone(f)?.cards.orEmpty().map { c -> state.cards.getValue(c.id).let { Face(it.rank, it.suit, it.red) } } }
+            WinCascade(w, h, areas.cardWidth, areas.cardWidth * Design.tokens.layout.cardAspect, piles, faces, painter) { celebrated = state.seq }
         }
     }
 }

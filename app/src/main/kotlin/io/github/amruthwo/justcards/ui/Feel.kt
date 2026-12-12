@@ -16,13 +16,23 @@ import io.github.amruthwo.justcards.R
 import io.github.amruthwo.justcards.Settings
 import kotlin.math.sqrt
 
-/** Sound effects and vibration, each switchable in settings. Sounds are made by tools/make-sounds.py. */
+/** Sound effects and vibration, each switchable in settings. */
 object Feel {
-    enum class Sound(val res: Int) { CARD(R.raw.card), SHUFFLE(R.raw.shuffle), TURN(R.raw.turn), WIN(R.raw.win), NOPE(R.raw.nope) }
+    /** Real card and chip recordings (Kenney's Casino Audio, CC0). A sound with several takes picks one at random. */
+    enum class Sound(vararg val res: Int) {
+        CARD(R.raw.card_place_1, R.raw.card_place_2, R.raw.card_place_3, R.raw.card_place_4),
+        DRAW(R.raw.card_slide_1, R.raw.card_slide_2, R.raw.card_slide_3),
+        SHUFFLE(R.raw.card_shuffle),
+        TURN(R.raw.card_fan_1),
+        WIN(R.raw.card_fan_2),
+        CHIPS(R.raw.chips_stack_1),
+        BET(R.raw.chip_lay_1),
+        NOPE(R.raw.card_shove_1),
+    }
     enum class Buzz { TICK, TURN, NOPE }
 
     private var pool: SoundPool? = null
-    private val ids = HashMap<Sound, Int>()
+    private val ids = HashMap<Sound, List<Int>>()
     private var vibrator: Vibrator? = null
     private var lastCard = 0L
 
@@ -30,7 +40,7 @@ object Feel {
         val p = SoundPool.Builder().setMaxStreams(4)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             .build()
-        for (s in Sound.entries) ids[s] = p.load(c, s.res, 1)
+        for (s in Sound.entries) ids[s] = s.res.map { p.load(c, it, 1) }
         pool = p
         vibrator = c.getSystemService(VibratorManager::class.java)?.defaultVibrator
     }
@@ -38,8 +48,9 @@ object Feel {
     fun play(s: Sound, volume: Float = 0.8f) {
         if (!Settings.sound.value) return
         // Many cards at once (a deal) sound like a few, not a buzz.
-        if (s == Sound.CARD) { val now = SystemClock.elapsedRealtime(); if (now - lastCard < 45) return; lastCard = now }
-        pool?.play(ids[s] ?: return, volume, volume, 1, 0, 1f)
+        if (s == Sound.CARD || s == Sound.DRAW) { val now = SystemClock.elapsedRealtime(); if (now - lastCard < 45) return; lastCard = now }
+        val take = ids[s]?.randomOrNull() ?: return
+        pool?.play(take, volume, volume, 1, 0, 1f)
     }
 
     fun buzz(b: Buzz) {

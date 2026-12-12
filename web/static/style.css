@@ -36,16 +36,17 @@ header button { background: transparent; color: var(--on-table); padding: 6px 10
   display: flex; align-items: center; gap: 5px; padding: 1px 6px 1px 2px; border-radius: 999px; transition: background .15s; }
 .seat span:last-child { overflow: hidden; text-overflow: ellipsis; }
 .seat.away { opacity: .6; }
+.seat.dealer { font-weight: 800; }
 .seat.target { background: color-mix(in srgb, var(--on-table) 22%, transparent); }
 .avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 50%; font-size: 12px; line-height: 1; }
 .you { display: inline-flex; align-items: center; gap: 6px; }
 .banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20000; background: rgba(32,32,32,.9); color: #fff;
   padding: 6px 16px; border-radius: 999px; font-size: 14px; font-weight: 500; }
 .banner[hidden] { display: none; }
-.swatch { width: 30px; height: 30px; border-radius: 50%; padding: 0; border: 3px solid transparent; }
+.swatch { width: 28px; height: 28px; min-height: 0; flex: none; border-radius: 50%; padding: 0; border: 3px solid transparent; }
 .swatch[aria-pressed="true"] { border-color: var(--on-surface); }
 .emojis { gap: 2px; }
-.emoji { width: 38px; height: 38px; padding: 0; font-size: 20px; border-radius: 50%; background: transparent; border: none; }
+.emoji { width: 38px; height: 38px; min-height: 0; flex: none; padding: 0; font-size: 20px; border-radius: 50%; background: transparent; border: none; }
 .emoji[aria-pressed="true"] { background: color-mix(in srgb, var(--primary) 25%, transparent); }
 .card { position: absolute; left: 0; top: 0; transform-origin: 0 0; perspective: 900px; will-change: transform; }
 .card .inner { position: absolute; inset: 0; transform-style: preserve-3d; }
@@ -95,6 +96,116 @@ body.screen #guideBtn { display: none; }
 body.screen #hint { display: none; }
 body.screen .seat { font-size: 16px; }
 
+/* ---------------------------------------------------------------- Material 3 Expressive
+   JC Flex (Google Sans Flex, cut down by tools/make-font.py) with its axes in use: round, wide, heavy headings and
+   buttons; plain body. Pill buttons squish to rounded squares when pressed and spring back. */
+@font-face { font-family: "JC Flex"; src: url("fonts/jc-flex.woff2") format("woff2-variations"), url("fonts/jc-flex.woff2") format("woff2");
+  font-weight: 300 1000; font-display: swap; }
+:root { --spring: cubic-bezier(.34, 1.56, .64, 1); --brand: "JC Flex", system-ui, sans-serif; }
+body { font-family: var(--brand); font-variation-settings: "ROND" 30; }
+button, .seat, #gameStatus, dialog h2, .guide h3, header .you, .chip, .pop, #hint {
+  font-family: var(--brand); font-variation-settings: "ROND" 100, "wdth" 112;
+}
+button { font-weight: 700; transition: border-radius .35s var(--spring), transform .35s var(--spring), background-color .2s; }
+button:active { border-radius: 14px; transform: scale(.96); transition-duration: .08s; }
+#bar {
+  margin: 0 auto 10px; padding: 10px; gap: 8px; flex-wrap: wrap; overflow: visible; justify-content: center; align-items: center;
+  background: var(--surface-high, var(--surface)); color: var(--on-surface); border-radius: 36px; width: max-content; max-width: calc(100% - 20px);
+  box-shadow: 0 6px 18px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2);
+}
+#bar:empty { display: none; }
+#bar button { min-height: 52px; padding: 12px 22px; font-size: 16px; background: var(--secondary-container, #eee); color: var(--on-secondary-container, #222); }
+#bar button.primary { background: var(--primary); color: var(--on-primary); }
+#bar button.quiet { background: transparent; color: var(--on-surface); }
+#bar button.off { opacity: 1; background: color-mix(in srgb, var(--on-surface) 6%, transparent); color: color-mix(in srgb, var(--on-surface) 42%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--on-surface) 18%, transparent); }
+#bar .waiting { color: var(--on-surface); opacity: .75; }
+.more { position: relative; display: inline-flex; }
+/* The menu rises from the dock, centred on the screen, so it can never hang off an edge. */
+.more .menu { position: fixed; left: 0; right: 0; margin: 0 auto; width: min(320px, calc(100vw - 24px)); bottom: calc(env(safe-area-inset-bottom) + 96px);
+  display: none; flex-direction: column; gap: 4px; padding: 8px; z-index: 25000;
+  background: var(--surface-high, var(--surface)); color: var(--on-surface); border-radius: 24px; box-shadow: 0 8px 24px rgba(0,0,0,.3); transform-origin: bottom center; }
+.more .menu.open { display: flex; animation: pop-in .35s var(--spring); }
+.more .menu button { background: transparent !important; color: var(--on-surface) !important; text-align: left; border-radius: 16px; }
+.more .menu button:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent) !important; }
+@keyframes pop-in { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Poker chips for bets: a scalloped edge, a dashed ring, and a bounce with a quarter turn when tapped. */
+.chips { display: flex; gap: 8px; }
+.chip { width: 54px; height: 54px; min-height: 54px !important; padding: 0 !important; border-radius: 0 !important; color: #fff !important; font-size: 19px !important; font-weight: 900;
+  font-variation-settings: "ROND" 100, "wdth" 88; background: #212121 !important; clip-path: var(--cookie12); position: relative; transform: none; }
+.chip::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 2px dashed rgba(255,255,255,.85); }
+.chip.v5 { background: #C62828 !important; } .chip.v10 { background: #1565C0 !important; } .chip.v25 { background: #2E7D32 !important; }
+.chip.suggested::after { border: 3px solid var(--tertiary); }
+.chip.off { opacity: .4; }
+.chip:active { transform: none; }
+.chip.bounce { animation: chip-bounce .55s var(--spring); }
+@keyframes chip-bounce { 0% { transform: scale(.8) rotate(0); } 100% { transform: scale(1) rotate(90deg); } }
+
+/* Pop-ups: spring up from below with a morphing badge. Not-allowed ones shake. */
+#toast.pop { display: flex; align-items: center; gap: 12px; padding: 10px 20px 10px 10px; border-radius: 28px; font-weight: 700; font-size: 15px;
+  background: #2b2a25; color: #fff; box-shadow: 0 10px 28px rgba(0,0,0,.35); pointer-events: auto; cursor: pointer; width: max-content; max-width: min(90vw, 440px);
+  bottom: auto; top: calc(58px + env(safe-area-inset-top)); z-index: 30000; transform: translate(-50%, -40px) scale(.6); transition: transform .45s var(--spring), opacity .2s; }
+#toast.pop.show { transform: translate(-50%, 0) scale(1); }
+#toast.pop.nope { background: #FFDAD6; color: #410002; }
+#toast.pop.nope.show { animation: shake .4s .1s; }
+#toast.pop.hint { background: var(--tertiary-container); color: var(--on-tertiary-container); }
+#toast.pop.win, #toast.pop.chips { background: var(--primary-container); color: var(--on-primary-container); }
+@keyframes shake { 0%, 100% { margin-left: 0; } 20% { margin-left: 14px; } 40% { margin-left: -11px; } 60% { margin-left: 8px; } 80% { margin-left: -4px; } }
+.badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px; font-size: 19px; font-weight: 900;
+  background: var(--secondary-container); color: var(--on-secondary-container); animation: m-info 3.2s ease-in-out infinite; }
+.badge.nope { background: #BA1A1A; color: #fff; animation-name: m-nope; }
+.badge.hint { background: var(--tertiary); color: #fff; animation-name: m-hint; }
+.badge.win, .badge.chips { background: var(--tertiary); color: #fff; animation-name: m-win; }
+.badge.chips { animation-name: m-chips; }
+
+/* The beginner hint: a speech bubble with a twirling star. */
+#hint { display: inline-flex; align-items: center; gap: 8px; margin: 4px 0 2px; padding: 5px 14px 5px 5px; opacity: 1; font-size: 14px; font-weight: 600;
+  background: var(--tertiary-container); color: var(--on-tertiary-container); border-radius: 6px 22px 22px 22px; animation: pop-in .4s var(--spring); }
+#hint[hidden] { display: none; }
+#hint .badge { width: 28px; height: 28px; font-size: 14px; }
+#gameStatus { font-size: 17px; font-weight: 750; }
+#guideBtn { border-radius: 999px; }
+.banner { background: #2b2a25; border-radius: 999px; font-weight: 700; box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+dialog { border-radius: 32px; }
+dialog h2 { font-weight: 800; }
+dialog button { min-height: 44px; }
+@media (prefers-reduced-motion: reduce) { .badge, #hint, .chip.bounce, .more .menu.open, #toast.pop.nope.show { animation: none; } button { transition: none; } }
+
+/* Settings: one swipeable row each for colours and emoji, so the dialog fits without scrolling. */
+#colors { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
+#emojis { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x mandatory; margin: 4px -4px; padding: 2px 4px; }
+#emojis .emoji { scroll-snap-align: start; }
+#settings h2 { margin-bottom: 4px; }
+#settings .small { margin: 8px 0 2px; }
+#settings label { margin: 6px 0; }
+#settings label.check { margin: 4px 0; }
+#settings .credit { font-size: 11px; opacity: .65; margin: 8px 0 0; }
+#settings .row.end { margin-top: 8px; }
+/* Rules: two columns when there is room, and a wider dialog on wide screens. */
+#guideDialog { width: min(94vw, 760px); }
+.guide { columns: 2 280px; column-gap: 28px; }
+.guide section { break-inside: avoid; }
+.guide h3 { margin-top: 8px; }
+dialog { max-height: calc(100dvh - 24px); }
+@media (max-width: 420px) { .guide p { font-size: 14.5px; line-height: 1.32; } .guide h3 { font-size: 14.5px; margin-top: 6px; } }
+@media (orientation: landscape) and (max-height: 480px) {
+  #settings { width: min(94vw, 720px); columns: 2 300px; column-gap: 24px; padding: 14px 20px; }
+  #settings h2, #settings .row.end { column-span: all; }
+  #settings > * { break-inside: avoid; }
+}
+
+/* Narrow phones: the connection pill shrinks to its dot, so your name has room. */
+@media (max-width: 420px) {
+  #bar { gap: 6px; padding: 8px; max-width: calc(100% - 12px); }
+  #bar button { padding: 10px 14px; min-height: 48px; font-size: 15px; }
+  .pill { font-size: 0; padding: 0; width: 32px; min-height: 32px; flex: none; }
+  .pill::before { font-size: 14px; }
+  .pill.connected::before { content: "●"; }
+  .pill:not(.connected)::before { content: "!"; font-weight: 900; }
+  #gameStatus { font-size: 16px; }
+}
+
 /* A phone on its side: header and actions move into a column on the right, so the cards get the full height. */
 @media (orientation: landscape) and (max-height: 480px) {
   body { grid-template-columns: 1fr 168px; grid-template-rows: auto auto 1fr; }
@@ -103,7 +214,10 @@ body.screen .seat { font-size: 16px; }
   #game .gameRow { flex-direction: column; align-items: stretch; }
   header { grid-column: 2; grid-row: 1; flex-direction: column; align-items: stretch; padding: 6px 8px 0; gap: 4px; }
   header .you { flex: none; text-align: center; font-size: 14px; }
-  #bar { grid-column: 2; grid-row: 3; flex-direction: column; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; padding: 6px 8px; }
+  #bar { grid-column: 2; grid-row: 3; flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; padding: 8px;
+    width: auto; max-width: none; margin: 0 6px 6px; align-self: start; }
+  #bar .chips { flex-wrap: wrap; justify-content: center; }
+  #bar .chip { width: 46px; height: 46px; min-height: 46px !important; font-size: 16px !important; }
   #bar button { width: 100%; }
 }
 

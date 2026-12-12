@@ -67,6 +67,10 @@ data class ThemeSpec(
     @Serializable data class UiColors(
         val primary: String, val onPrimary: String, val secondary: String, val tertiary: String,
         val surface: String, val onSurface: String, val onTable: String,
+        val primaryContainer: String = primary, val onPrimaryContainer: String = onPrimary,
+        val secondaryContainer: String = surface, val onSecondaryContainer: String = onSurface,
+        val tertiaryContainer: String = surface, val onTertiaryContainer: String = onSurface,
+        val surfaceContainerHigh: String = surface,
     )
 }
 

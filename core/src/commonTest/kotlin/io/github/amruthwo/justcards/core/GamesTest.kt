@@ -167,6 +167,58 @@ class GamesTest {
         }
     }
 
+    /** Every settled round pays exactly what the cards say, for every player, worked out independently here. */
+    @Test
+    fun blackjackSettlesEveryHandCorrectly() {
+        fun best(cards: List<Card>): Int {
+            var t = cards.sumOf { if (it.rank.value >= 10) 10 else it.rank.value }
+            if (cards.any { it.rank == Rank.ACE } && t + 10 <= 21) t += 10
+            return t
+        }
+        val players = listOf(ann, ben, cat)
+        var checked = 0
+        repeat(40) { seed ->
+            var s = Blackjack.setup(seed.toLong(), players)
+            val rng = SeededRandom(seed.toLong() + 99)
+            var before = s.scores
+            repeat(300) {
+                if (s.vars["phase"] == "bet") before = s.scores
+                val choices = players.flatMap { p -> Blackjack.options(s, p.id).filter { it.enabled }.map { it.action } }
+                val prev = s
+                s = s.ok(choices[rng.nextInt(choices.size)])
+                if (prev.vars["phase"] != "done" && s.vars["phase"] == "done") {
+                    val dealer = s.zone(GameState.TABLE)!!.cards.map { s.card(it.id) }
+                    val d = best(dealer)
+                    assertEquals(d.toString(), s.vars["dealer"])
+                    assertTrue(s.zone(GameState.TABLE)!!.cards.all { it.up }, "dealer cards shown at the end")
+                    val dealerBj = dealer.size == 2 && d == 21
+                    // The dealer stops at 17 or more, and never draws past it (unless everyone was already out).
+                    if (!dealerBj && dealer.size > 2) assertTrue(best(dealer.dropLast(1)) < 17, "dealer drew on 17+")
+                    for (p in players) {
+                        val bet = s.vars["bet:${p.id}"]?.toInt() ?: continue
+                        val hand = s.handOf(p.id)!!.cards.map { s.card(it.id) }
+                        val t = best(hand)
+                        val bj = hand.size == 2 && t == 21
+                        val expected = when {
+                            t > 21 -> -bet
+                            bj && !dealerBj -> bet * 3 / 2
+                            dealerBj && !bj -> -bet
+                            d > 21 -> bet
+                            t > d -> bet
+                            t == d -> 0
+                            else -> -bet
+                        }
+                        val got = s.scores.getValue(p.id) - before.getValue(p.id)
+                        assertEquals(expected, got, "seed $seed: ${p.name} had $t, dealer $d, bet $bet: ${s.vars["res:${p.id}"]}")
+                        checked++
+                    }
+                }
+            }
+        }
+        println("blackjack hands checked: $checked")
+        assertTrue(checked > 500)
+    }
+
     @Test
     fun blackjackTotals() {
         fun c(vararg r: Rank) = r.mapIndexed { i, x -> Card(i, x, Suit.SPADES) }

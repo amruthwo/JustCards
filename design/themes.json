@@ -12,7 +12,7 @@
         "back": "#8E1F1A", "backPattern": "#E9D6B0", "backAccent": "#D29F3F",
         "selected": "#D29F3F", "font": "serif"
       },
-      "ui": { "primary": "#355624", "onPrimary": "#FFFFFF", "secondary": "#C92C25", "tertiary": "#D29F3F", "surface": "#F7F0E3", "onSurface": "#1B1A15", "onTable": "#F7F0E3" }
+      "ui": { "primary": "#355624", "onPrimary": "#FFFFFF", "secondary": "#C92C25", "tertiary": "#D29F3F", "surface": "#F7F0E3", "onSurface": "#1B1A15", "onTable": "#F7F0E3", "primaryContainer": "#C3EBA8", "onPrimaryContainer": "#0B2100", "secondaryContainer": "#FFDAD5", "onSecondaryContainer": "#410002", "tertiaryContainer": "#FFDEA6", "onTertiaryContainer": "#271900", "surfaceContainerHigh": "#FBF4E8" }
     },
     {
       "id": "minimal",
@@ -25,7 +25,7 @@
         "back": "#111111", "backPattern": "#FFFFFF", "backAccent": "#FFFFFF",
         "selected": "#0057D9", "font": "sans"
       },
-      "ui": { "primary": "#111111", "onPrimary": "#FFFFFF", "secondary": "#C00000", "tertiary": "#0057D9", "surface": "#FFFFFF", "onSurface": "#000000", "onTable": "#000000" }
+      "ui": { "primary": "#111111", "onPrimary": "#FFFFFF", "secondary": "#C00000", "tertiary": "#0057D9", "surface": "#FFFFFF", "onSurface": "#000000", "onTable": "#000000", "primaryContainer": "#E3E3E3", "onPrimaryContainer": "#111111", "secondaryContainer": "#FFDAD4", "onSecondaryContainer": "#410000", "tertiaryContainer": "#D9E2FF", "onTertiaryContainer": "#001945", "surfaceContainerHigh": "#FFFFFF" }
     },
     {
       "id": "deluxe",
@@ -38,7 +38,7 @@
         "back": "#0F0D09", "backPattern": "#C9A449", "backAccent": "#E3C567",
         "selected": "#E3C567", "font": "serif"
       },
-      "ui": { "primary": "#E3C567", "onPrimary": "#16130E", "secondary": "#E5574B", "tertiary": "#C9A449", "surface": "#16130E", "onSurface": "#F2E6C8", "onTable": "#E3C567" }
+      "ui": { "primary": "#E3C567", "onPrimary": "#16130E", "secondary": "#E5574B", "tertiary": "#C9A449", "surface": "#16130E", "onSurface": "#F2E6C8", "onTable": "#E3C567", "primaryContainer": "#574400", "onPrimaryContainer": "#FFE08B", "secondaryContainer": "#73332C", "onSecondaryContainer": "#FFDAD5", "tertiaryContainer": "#4B3B10", "onTertiaryContainer": "#F4DFA0", "surfaceContainerHigh": "#2A241A" }
     }
   ],
   "fourColor": { "S": "#000000", "H": "#C8102E", "C": "#1E7B34", "D": "#1452B8" },

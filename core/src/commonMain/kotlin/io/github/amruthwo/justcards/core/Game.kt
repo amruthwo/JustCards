@@ -54,6 +54,8 @@ data class GameView(
     val winners: List<String> = emptyList(),
     val options: List<Option> = emptyList(),
     val hint: Hint? = null,
+    /** A short word for each seat's label: a blackjack hand's total, then how its round went ("19 · won 10"). */
+    val badges: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -81,12 +83,14 @@ interface Game : Rules {
     fun options(state: GameState, player: String): List<Option> = emptyList()
     fun hint(state: GameState, player: String): Hint? = null
     fun status(state: GameState, viewer: String?): String = ""
+    fun badges(state: GameState): Map<String, String> = emptyMap()
 
     /** What [viewer] may know of the game; the zones are filtered separately by [Views]. */
     fun view(state: GameState, viewer: String?): GameView = GameView(
         id, name, state.turn, status(state, viewer), state.scores, scoreLabel, state.vars, state.over, state.winners,
         if (viewer == null) emptyList() else options(state, viewer),
         if (viewer == null || state.over) null else hint(state, viewer),
+        badges(state),
     )
 }
 

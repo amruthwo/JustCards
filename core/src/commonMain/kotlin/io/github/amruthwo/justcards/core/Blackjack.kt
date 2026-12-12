@@ -177,17 +177,18 @@ object Blackjack : Game {
             val cards = cardsOf(s, GameState.handId(p))
             val t = total(cards).first
             val bj = blackjack(cards)
-            val (delta, res) = when {
-                t > 21 -> -b to "Bust: lost $b"
-                bj && !dealerBj -> (b * 3 / 2) to "Blackjack! Won ${b * 3 / 2}"
-                dealerBj && !bj -> -b to "Dealer blackjack: lost $b"
-                d > 21 -> b to "Dealer bust: won $b"
-                t > d -> b to "Won $b"
-                t == d -> 0 to "Push: bet returned"
-                else -> -b to "Lost $b"
+            // [res] is the sentence for this player's own status line, [out] the short word on their seat.
+            val (delta, res, out) = when {
+                t > 21 -> Triple(-b, "You went over 21 with $t and lost $b.", "bust · −$b")
+                bj && !dealerBj -> Triple(b * 3 / 2, "Blackjack! You won ${b * 3 / 2}.", "blackjack · +${b * 3 / 2}")
+                dealerBj && !bj -> Triple(-b, "The dealer has blackjack. You lost $b.", "$t · −$b")
+                d > 21 -> Triple(b, "The dealer went over with $d. You won $b with $t.", "$t · +$b")
+                t > d -> Triple(b, "Your $t beats the dealer's $d. You won $b.", "$t · +$b")
+                t == d -> Triple(0, "Your $t ties the dealer's $d. Your bet comes back.", "$t · push")
+                else -> Triple(-b, "The dealer's $d beats your $t. You lost $b.", "$t · −$b")
             }
             scores[p] = (scores[p] ?: START_CHIPS) + delta
-            s = s.withVar("res:$p", res)
+            s = s.withVar("res:$p", res).withVar("out:$p", out)
         }
         return s.copy(scores = scores, turn = null).withVar(PHASE, "done").withVar("dealer", d.toString())
     }
@@ -204,7 +205,7 @@ object Blackjack : Game {
             val all = (s.zone(GameState.DECK)!!.cards + s.zone(GameState.DISCARD)!!.cards).map { it.copy(up = false) }.shuffledWith(rng)
             s = s.withZone(s.zone(GameState.DECK)!!.copy(cards = all)).withZone(s.zone(GameState.DISCARD)!!.copy(cards = emptyList())).copy(rng = rng.state)
         }
-        val vars = s.vars.filterKeys { !it.startsWith("bet:") && !it.startsWith("sit:") && !it.startsWith("res:") && it != "dealer" } + (PHASE to "bet")
+        val vars = s.vars.filterKeys { !it.startsWith("bet:") && !it.startsWith("sit:") && !it.startsWith("res:") && !it.startsWith("out:") && it != "dealer" } + (PHASE to "bet")
         val scores = s.scores.mapValues { (_, c) -> if (c < BETS.first()) START_CHIPS else c } + s.players.filter { it.id !in s.scores }.associate { it.id to START_CHIPS }
         return s.copy(vars = vars, scores = scores, turn = null)
     }
@@ -245,6 +246,18 @@ object Blackjack : Game {
         }
     }
 
+    override fun badges(state: GameState): Map<String, String> = state.players.mapNotNull { p ->
+        val id = p.id
+        when {
+            state.vars["out:$id"] != null -> id to state.vars.getValue("out:$id")
+            state.vars["sit:$id"] != null -> id to "sitting out"
+            state.vars[PHASE] == "bet" && inRound(state, id) -> id to "bet ${bet(state, id)}"
+            state.vars[PHASE] == "bet" -> id to "betting"
+            state.vars[PHASE] == "play" && inRound(state, id) -> id to handTotal(state, id).let { t -> if (t > 21) "$t · bust" else "$t" }
+            else -> null
+        }
+    }.toMap()
+
     override fun hint(state: GameState, player: String): Hint? {
         if (state.vars[PHASE] != "play" || state.turn != player) return null
         val (t, soft) = total(cardsOf(state, GameState.handId(player)))
@@ -273,10 +286,8 @@ object Blackjack : Game {
             val mine = viewer?.let { if (inRound(state, it)) " You have ${handTotal(state, it)}." else "" }.orEmpty()
             (if (state.turn == viewer) "Your turn: hit or stand." else "${name(state, state.turn)}'s turn.") + mine
         }
-        "done" -> {
-            val d = state.vars["dealer"]?.toIntOrNull()
-            val dealer = when { d == null -> ""; d > 21 -> "Dealer busts with $d. "; else -> "Dealer has $d. " }
-            dealer + (viewer?.let { state.vars["res:$it"] } ?: "Round over.")
+        "done" -> viewer?.let { state.vars["res:$it"] } ?: state.vars["dealer"]?.toIntOrNull().let { d ->
+            when { d == null -> "Round over."; d > 21 -> "The dealer went over with $d."; else -> "The dealer has $d." }
         }
         else -> ""
     }
