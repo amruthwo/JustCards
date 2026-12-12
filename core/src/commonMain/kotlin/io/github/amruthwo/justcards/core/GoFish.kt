@@ -141,6 +141,22 @@ object GoFish : Game {
         }
     }
 
+    override val computers = true
+
+    /** A computer player asks for the rank it holds most of, from whoever has the most cards. */
+    override fun bot(state: GameState, player: String): Action? {
+        if (state.over || state.turn != player) return null
+        val opts = options(state, player).filter { it.enabled }
+        if (opts.isEmpty()) return null
+        val counts = state.handOf(player)!!.cards.groupingBy { state.card(it.id).rank.label }.eachCount()
+        // With the pond empty a wrong guess changes nothing, so work through every ask in turn rather than repeat one.
+        if (state.zone(GameState.DECK)!!.cards.isEmpty()) return opts[(state.seq / state.players.size).toInt().mod(opts.size)].action
+        return opts.maxBy { o ->
+            val a = o.action as Action.Choose
+            (counts[a.value] ?: 0) * 100 + (state.handOf(a.target!!)?.cards?.size ?: 0)
+        }.action
+    }
+
     override fun hint(state: GameState, player: String): Hint? {
         if (state.turn != player || state.over) return null
         val hand = state.handOf(player)!!.cards

@@ -350,3 +350,52 @@ Checklist:
 - [ ] Sort your hand: nobody else hears it.
 - [ ] Get stuck in Klondike: the game ends, womp. Win one: jingle, confetti, then the card cascade.
 - [ ] Blackjack: won hand jingles, lost hand womps, push clinks chips.
+
+## Phase 6 (part 1): Hearts, Spades, Euchre and computer players (built 2026-12-12, not device tested)
+
+- `core/Tricks.kt`: the shared trick-taking engine (deal, follow suit, trumps, taking and collecting tricks, next
+  hand, seat order and partners). A finished trick stays on the table until its winner leads again.
+- `Hearts.kt` (passing left/right/across/none, 2♣ leads, no points on the first trick, hearts broken, the moon,
+  game to 100), `Spades.kt` (bids with Nil, bags, game to 300), `Euchre.kt` (24 cards, order up / call,
+  bowers, stick the dealer, burying, game to 10). Going alone in Euchre is not in yet.
+- `core/Bots.kt`: computer players are ordinary seats with ids starting `cpu-` (no protocol change). Games that
+  need every seat (`Game.computers`) fill empty seats with them; Crazy Eights and Go Fish also get one when you're
+  alone. The host plays their moves (`Game.bot`) after a short pause (1.5 s after a finished trick). They play
+  only on what a person in their seat could know. Someone leaving mid-game is replaced by one with their cards.
+- Tests (`TricksTest`): whole games by computer players for each game, replays, cards conserved; computers beat
+  random play (Spades 20/20, Euchre 19/20, Hearts lower score 20/20); passing, leading rules, moon, Spades
+  scoring with bags and nil, Euchre bowers and stick the dealer, burying, seat takeover.
+- Clients: trick layout when `vars.layout == "tricks"` (each card toward its player, piles hidden, tricks taken
+  in small piles by each seat, your passing cards in a row); bids as round buttons; in landscape the hint moves
+  below the moves; the host page lists computer players in one line; they never show as "away".
+- Defaults chosen alone: Spades to 300 (500 is the usual long game), no Euchre going alone yet, the host's
+  "Next hand" is any person's tap (computers wait for people), two people in Spades or Euchre are partners.
+
+Checklist:
+- [ ] Hearts alone with three computers: pass three, 2♣ leads, can't lead hearts early, a full hand scores.
+- [ ] Spades with one friend: the two of you are partners against two computers. Bid, play, score.
+- [ ] Euchre: order up, the dealer buries a card, bowers beat the ace, a euchre scores 2.
+- [ ] A guest leaves mid-game: a computer takes their hand and the game goes on.
+- [ ] Phone on its side: all 14 bids show; the hint is below them.
+- [ ] Crazy Eights alone: one computer opponent.
+
+### Seating and ending games (2026-12-12)
+
+- Host page, Seating: a circle seen from above with you at the bottom; drag people to where they sit (the others
+  make room as you drag; screen readers get "move one seat" actions). Turns follow from the next game; if nobody has
+  moved yet, the game restarts at once with the new order, otherwise "Start over now" applies it.
+- Every client now lists the other players starting with whoever plays after you, so the seats across the top
+  run in turn order from your point of view (before, everyone saw the same absolute order).
+- Direction of play: clockwise or counter-clockwise in the Seating circle (chips, or tap its middle). Views carry
+  an optional `ccw` (sent only when true; protocol 1, older pages ignore it) and clients then run the other seats
+  right to left, so the next player shows on your right as they sit. devhost: `/dev/ccw`.
+- Start over (New deal in Klondike) and End game (back to free play) are in the ⋮ menu and the side rail's menu;
+  wide screens get an End game button in the header. Both ask first. Removed from Settings.
+
+Checklist:
+- [ ] Drag someone round the Seating circle before the first move: the game restarts with turns in the new order.
+- [ ] The circle drags smoothly inside the scrolling host page (the page doesn't scroll instead).
+- [ ] Counter-clockwise (chip, or tap the middle of the circle): the arrow flips and turns go the other way
+      from the next game (at once if nobody has moved). Seats in the circle stay where they are.
+- [ ] On a guest's phone, the player after them is leftmost along the top (rightmost when counter-clockwise).
+- [ ] ⋮ > End game returns to free play; ⋮ > Start over reshuffles the same game.

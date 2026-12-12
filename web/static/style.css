@@ -233,3 +233,29 @@ dialog { max-height: calc(100dvh - 24px); }
 
 /* Confetti for a win: above everything, never in the way of a tap. */
 canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29000; }
+
+/* A phone on its side, in games: the actions come before the hint in the rail, so a long hint (or a row of bids)
+   never pushes the buttons out of sight; the hint scrolls in whatever room is left. */
+@media (orientation: landscape) and (max-height: 480px) {
+  body { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  #table { grid-row: 1 / span 4; }
+  #game:not([hidden]) { display: contents; }
+  #game .gameRow { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 8px; font-size: 13px; }
+  #bar { grid-row: 3; max-height: 64vh; }
+  #hint:not([hidden]) { grid-column: 2; grid-row: 4; margin: 0 8px 8px; min-height: 0; max-height: 100%; overflow-y: auto; align-self: start; font-size: 12.5px; }
+}
+
+/* Bids: round, wrapping buttons. */
+#bar .chips.bids { flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; }
+#bar button.bid { width: 46px !important; height: 46px; min-height: 46px !important; padding: 0 !important; border-radius: 50% !important; font-size: 16px; flex: none; }
+@media (orientation: landscape) and (max-height: 480px) {
+  #bar .chips.bids { gap: 5px; }
+  #bar button.bid { width: 38px !important; height: 38px; min-height: 38px !important; font-size: 14px; }
+  /* Name on its own line, then the connection dot and Settings side by side. */
+  header { flex-direction: row; flex-wrap: wrap; justify-content: center; }
+  header .you { flex: 1 0 100%; }
+  header .pill { font-size: 0; padding: 0; width: 32px; min-height: 32px; flex: none; }
+  header .pill::before { font-size: 14px; }
+  header .pill.connected::before { content: "●"; }
+  header .pill:not(.connected)::before { content: "!"; font-weight: 900; }
+}

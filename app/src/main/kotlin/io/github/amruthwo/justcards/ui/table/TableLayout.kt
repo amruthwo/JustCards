@@ -4,6 +4,7 @@ package io.github.amruthwo.justcards.ui.table
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import io.github.amruthwo.justcards.core.GameState
+import io.github.amruthwo.justcards.core.GameView
 import io.github.amruthwo.justcards.core.Klondike
 import io.github.amruthwo.justcards.core.ZoneKind
 import io.github.amruthwo.justcards.ui.Design
@@ -50,14 +51,17 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     // Watching (no seat): no hand, so the table gets the whole height. Set per layout().
     private var handTop = seatedTop
 
-    fun layout(state: GameState, selected: Set<Int>): Pair<Map<Int, Slot>, TableAreas> {
+    fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false): Pair<Map<Int, Slot>, TableAreas> {
         if (state.game == Klondike.id) return solitaire(state)
         val seated = state.handOf(me) != null
         handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
         cardW = min(handW * 0.82f, dp(if (seated) 104f else 208f))
         handTop = if (seated) seatedTop else h + handH * 0.2f
         val slots = HashMap<Int, Slot>(state.cards.size * 2)
-        val others = state.players.filter { it.id != me }
+        // The others in turn order, starting with whoever plays after you: left to right across the top, or right
+        // to left when play goes counter-clockwise (then the next player sits on your right).
+        val others = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
+            .let { if (ccw) it.reversed() else it }
 
         // Hand: a gentle fan along the bottom.
         val handRect = Rect(0f, handTop - handH * 0.2f, w, h.coerceAtLeast(handTop - handH * 0.2f))
@@ -91,6 +95,16 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val tableRect: Rect
         // Room between the piles for their labels ("Discard · 52").
         val gap = max(pad * 1.5f, dp(84f) - cardW)
+        if (game?.vars?.get("layout") == "tricks") {
+            // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
+            val t = Rect(pad, midTop, w - pad, midBottom)
+            val kitty = state.zone(GameState.DECK)?.takeIf { it.cards.isNotEmpty() }
+            val deck = if (kitty != null) Rect(t.center.x - cardW / 2, t.center.y - cardH / 2, t.center.x + cardW / 2, t.center.y + cardH / 2) else OFF
+            kitty?.let { stack(it.id, it.cards.map { c -> c.id }, deck, false, slots) }
+            trick(state, game, t, seats, slots)
+            owned(state, t, seats, selected, slots)
+            return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW)
+        }
         if (landscape) {
             val y = midTop + (midBottom - midTop - cardH) / 2
             deckRect = Rect(pad * 2, y, pad * 2 + cardW, y + cardH)
@@ -105,7 +119,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
         state.zone(GameState.DECK)?.let { stack(it.id, it.cards.map { c -> c.id }, deckRect, false, slots) }
         state.zone(GameState.DISCARD)?.let { stack(it.id, it.cards.map { c -> c.id }, discardRect, true, slots) }
-        state.zones.filter { it.kind == ZoneKind.TABLE }.forEach { z -> spread(z.id, z.cards.map { it.id }, tableRect, selected, slots) }
+        state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null }.forEach { z -> spread(z.id, z.cards.map { it.id }, tableRect, selected, slots) }
 
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW)
     }
@@ -149,6 +163,54 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
         val nowhere = Rect(0f, h * 2, w, h * 2)
         return slots to TableAreas(deckRect, wasteRect, Rect(0f, colTop, w, h), nowhere, emptyMap(), handW, cw, piles)
+    }
+
+    private val OFF = Rect(-100_000f, -100_000f, -99_000f, -99_000f)
+
+    /**
+     * The trick in the middle: each card lies toward the player who played it (yours below the centre, the
+     * others' toward their seats along the top), so you can see who played what. "trick" in the game's vars lists
+     * the players in the order of the cards; a card beyond that list is yours, being played right now.
+     */
+    private fun trick(state: GameState, game: GameView, r: Rect, seats: Map<String, Rect>, out: MutableMap<Int, Slot>) {
+        val z = state.zone(GameState.TABLE) ?: return
+        val order = game.vars["trick"]?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
+        val tw = min(cardW, r.height / aspect / 2.0f)
+        val th = tw * aspect
+        val sx = min(r.width / 2 - tw * 0.6f, tw * 1.45f)
+        val sy = min(r.height / 2 - th / 2, th * 0.62f)
+        z.cards.forEachIndexed { i, p ->
+            val who = order.getOrNull(i) ?: me
+            val seat = seats[who]
+            val (x, y, rot) = if (who == me || seat == null) Triple(r.center.x, r.center.y + sy, 0f) else {
+                val t = ((seat.center.x - w / 2) / (w / 2)).coerceIn(-1f, 1f)
+                Triple(r.center.x + t * sx, r.center.y - sy * (1 - kotlin.math.abs(t)), t * 8f)
+            }
+            val lift = if (game.vars["won"] == who) 60f else 0f
+            out[p.id] = Slot(x - tw / 2, y - th / 2, tw, rot, 500f + i + lift, z.id, i)
+        }
+    }
+
+    /**
+     * Piles that belong to one player (tricks they took, cards they're passing): small, at their seat. Your own
+     * passing cards (a spread zone) lie face up in a row in the middle; your tricks sit bottom left.
+     */
+    private fun owned(state: GameState, r: Rect, seats: Map<String, Rect>, selected: Set<Int>, out: MutableMap<Int, Slot>) {
+        val small = cardW * 0.42f
+        for (z in state.zones) {
+            if (z.kind != ZoneKind.TABLE || z.owner == null || z.cards.isEmpty()) continue
+            val ids = z.cards.map { it.id }
+            if (z.owner == me && z.layout == io.github.amruthwo.justcards.core.ZoneLayout.SPREAD) {
+                val tw = min(cardW, r.height / aspect / 2.1f)
+                val step = tw * 1.1f
+                val left = r.center.x - (step * (ids.size - 1) + tw) / 2
+                ids.forEachIndexed { i, id -> out[id] = Slot(left + i * step, r.center.y - tw * aspect / 2 - if (id in selected) tw * aspect * 0.12f else 0f, tw, 0f, 600f + i, z.id, i) }
+                continue
+            }
+            val at = if (z.owner == me) Offset(r.left + dp(4f), r.bottom - small * aspect - dp(4f))
+                else seats[z.owner]?.let { Offset(it.right - small - dp(6f), it.top + dp(24f) + cardH * 0.12f) } ?: continue
+            ids.forEachIndexed { i, id -> out[id] = Slot(at.x - min(i / 4, 3) * dp(0.6f), at.y - min(i / 4, 3) * dp(0.6f), small, 0f, 300f + i, z.id, i, shown = ids.size - 1 - i < 2) }
+        }
     }
 
     /** A neat pile at [r] (no mess): only the top few cards are drawn. */

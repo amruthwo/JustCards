@@ -58,7 +58,8 @@ object Seating {
             turn = state.turn?.let(::id),
             scores = state.scores.mapKeys { id(it.key) },
             winners = state.winners.map(::id),
-            vars = state.vars.entries.associate { (k, v) -> key(k) to id(v) },
+            // Values may be one id or a comma-separated list of them (the order players played to a trick).
+            vars = state.vars.entries.associate { (k, v) -> key(k) to v.split(",").joinToString(",") { id(it) } },
         )
     }
 }

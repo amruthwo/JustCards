@@ -145,7 +145,7 @@ class HostServer(private val context: Context) {
 
     private fun viewFor(t: Table, player: String?, last: Boolean = true) =
         Views.of(t.state, player, if (last) t.last else null).copy(
-            online = online(), paused = HostTable.paused.value, waiting = HostTable.waitingPlayers().takeIf { it.isNotEmpty() },
+            online = online(), paused = HostTable.paused.value, waiting = HostTable.waitingPlayers().takeIf { it.isNotEmpty() }, ccw = !HostTable.clockwise.value,
         )
 
     /** Table screens watching right now. */

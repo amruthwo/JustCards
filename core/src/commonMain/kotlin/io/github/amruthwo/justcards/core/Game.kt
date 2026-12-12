@@ -71,6 +71,8 @@ interface Game : Rules {
     val blurb: String
     val guide: List<GuideSection>
     val scoreLabel: String get() = ""
+    /** Empty seats up to [players]' minimum are filled with computer players ([Bots]), who play by [bot]. */
+    val computers: Boolean get() = false
 
     fun setup(seed: Long, players: List<Player>): GameState
 
@@ -84,6 +86,8 @@ interface Game : Rules {
     fun hint(state: GameState, player: String): Hint? = null
     fun status(state: GameState, viewer: String?): String = ""
     fun badges(state: GameState): Map<String, String> = emptyMap()
+    /** The move a computer player in seat [player] makes now, or null if it has nothing to do. */
+    fun bot(state: GameState, player: String): Action? = null
 
     /** What [viewer] may know of the game; the zones are filtered separately by [Views]. */
     fun view(state: GameState, viewer: String?): GameView = GameView(

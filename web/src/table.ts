@@ -25,7 +25,11 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   const handH = handW * ASPECT, cardH = cardW * ASPECT, pad = 12;
   const slots: Slot[] = [];
   const zone = (id: string) => v.zones.find((z) => z.id === id);
-  const others = v.players.filter((p) => p.id !== me);
+  // The others in turn order, starting with whoever plays after you, left to right across the top.
+  const mine0 = v.players.findIndex((p) => p.id === me);
+  const turnOrder = mine0 < 0 ? v.players : [...v.players.slice(mine0 + 1), ...v.players.slice(0, mine0)];
+  // Counter-clockwise play: the next player sits on your right, so the seats run right to left.
+  const others = v.ccw ? [...turnOrder].reverse() : turnOrder;
 
   // My hand: a gentle fan along the bottom.
   // Watching (no seat): no hand, so the table gets the whole height.
@@ -73,6 +77,18 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   const midTop = seatH + pad, midBottom = handRect.y - pad;
   let deck: Rect, discard: Rect, table: Rect;
   const gap = Math.max(pad * 1.5, 84 - cardW); // room for the pile labels
+  if (v.game?.vars.layout === "tricks") {
+    // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
+    table = { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
+    const kitty = zone(DECK);
+    const cx = table.x + table.w / 2, cy = table.y + table.h / 2;
+    deck = kitty && kitty.cards.length ? { x: cx - cardW / 2, y: cy - cardH / 2, w: cardW, h: cardH } : OFF;
+    discard = OFF;
+    if (kitty && kitty.cards.length) kitty.cards.forEach((c, i) => slots.push({ key: keyOf(kitty, i), card: c, zone: DECK, index: i, w: cardW, x: deck.x - Math.min(i, 3) * 0.8, y: deck.y - Math.min(i, 3) * 0.8, rot: 0, z: 100 + i, shown: kitty.cards.length - 1 - i < 2 }));
+    trick(v, me, w, table, cardW, seats, slots);
+    owned(v, me, table, cardW, seats, selected, slots);
+    return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
+  }
   if (landscape) {
     const y = midTop + (midBottom - midTop - cardH) / 2;
     deck = { x: pad * 2, y, w: cardW, h: cardH };
@@ -96,6 +112,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   }
   const tz = zone(TABLE);
   if (tz && tz.cards.length) {
+    // Free play and the other games: rows of overlapping cards, centred.
     const n = tz.cards.length;
     const tw = Math.min(cardW, table.h / ASPECT), th = tw * ASPECT;
     const perRow = Math.max(1, Math.floor((table.w - tw) / (tw * 0.34)) + 1);
@@ -114,6 +131,58 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     }
   }
   return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
+}
+
+const OFF: Rect = { x: -100000, y: -100000, w: 0, h: 0 };
+
+/**
+ * The trick in the middle: each card lies toward the player who played it (yours below the centre, the others'
+ * toward their seats along the top). vars.trick lists the players in the order of the cards; a card beyond that list
+ * is yours, being played right now. A port of TableLayout.trick.
+ */
+function trick(v: PlayerView, me: string, w: number, r: Rect, cardW: number, seats: Map<string, Rect>, slots: Slot[]) {
+  const z = v.zones.find((x) => x.id === TABLE);
+  if (!z) return;
+  const order = (v.game?.vars.trick ?? "").split(",").filter(Boolean);
+  const tw = Math.min(cardW, r.h / ASPECT / 2.0), th = tw * ASPECT;
+  const sx = Math.min(r.w / 2 - tw * 0.6, tw * 1.45), sy = Math.min(r.h / 2 - th / 2, th * 0.62);
+  const cx = r.x + r.w / 2, cy = r.y + r.h / 2;
+  z.cards.forEach((c, i) => {
+    const who = order[i] ?? me;
+    const seat = seats.get(who);
+    let x = cx, y = cy + sy, rot = 0;
+    if (who !== me && seat) {
+      const t = Math.max(-1, Math.min(1, (seat.x + seat.w / 2 - w / 2) / (w / 2)));
+      x = cx + t * sx; y = cy - sy * (1 - Math.abs(t)); rot = t * 8;
+    }
+    const lift = v.game?.vars.won === who ? 60 : 0;
+    slots.push({ key: keyOf(z, i), card: c, zone: TABLE, index: i, w: tw, x: x - tw / 2, y: y - th / 2, rot, z: 500 + i + lift, shown: true });
+  });
+}
+
+/**
+ * Piles that belong to one player (tricks they took, cards they're passing): small, at their seat. Your own passing
+ * cards (a spread zone) lie face up in a row in the middle; your tricks sit bottom left. A port of TableLayout.owned.
+ */
+function owned(v: PlayerView, me: string, r: Rect, cardW: number, seats: Map<string, Rect>, selected: Set<string>, slots: Slot[]) {
+  const small = cardW * 0.42;
+  for (const z of v.zones) {
+    if (z.kind !== "table" || !z.owner || !z.cards.length) continue;
+    if (z.owner === me && z.layout === "spread") {
+      const tw = Math.min(cardW, r.h / ASPECT / 2.1), step = tw * 1.1;
+      const left = r.x + r.w / 2 - (step * (z.cards.length - 1) + tw) / 2;
+      z.cards.forEach((c, i) => {
+        const key = keyOf(z, i);
+        slots.push({ key, card: c, zone: z.id, index: i, w: tw, x: left + i * step, y: r.y + r.h / 2 - tw * ASPECT / 2 - (selected.has(key) ? tw * ASPECT * 0.12 : 0), rot: 0, z: 600 + i, shown: true });
+      });
+      continue;
+    }
+    const seat = seats.get(z.owner);
+    const at = z.owner === me ? { x: r.x + 4, y: r.y + r.h - small * ASPECT - 4 } : seat ? { x: seat.x + seat.w - small - 6, y: seat.y + 24 + cardW * ASPECT * 0.12 } : null;
+    if (!at) continue;
+    const n = z.cards.length;
+    z.cards.forEach((c, i) => slots.push({ key: keyOf(z, i), card: c, zone: z.id, index: i, w: small, x: at.x - Math.min(Math.floor(i / 4), 3) * 0.6, y: at.y - Math.min(Math.floor(i / 4), 3) * 0.6, rot: 0, z: 300 + i, shown: n - 1 - i < 2 }));
+  }
 }
 
 /** Draws slots into a container, animating cards that moved. Elements are reused by key. */

@@ -47,6 +47,7 @@ const prefs = {
 
 // ---------------------------------------------------------------- state
 let view: PlayerView | null = null;
+(globalThis as { jcView?: () => PlayerView | null }).jcView = () => view; // tools/webtest reads this
 let me = "";
 let selected = new Set<string>();
 let slots: Slot[] = [];
@@ -192,7 +193,7 @@ function drawLabels() {
   const place = (el: HTMLElement, r: Rect) => { el.style.transform = `translate(${r.x}px, ${r.y}px)`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`; };
   place($("deckOutline"), areas.deck);
   place($("discardOutline"), areas.discard);
-  $("deckLabel").textContent = `Deck · ${z(DECK)?.cards.length ?? 0}`;
+  $("deckLabel").textContent = view.game?.vars.layout === "tricks" ? "Kitty" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
   $("discardLabel").textContent = `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
   $("discardLabel").textContent = view.game?.id === "blackjack" ? `Used · ${z(DISCARD)?.cards.length ?? 0}` : $("discardLabel").textContent;
   const seats = $("seats");
@@ -210,7 +211,7 @@ function drawLabels() {
     const r = areas!.seats.get(p.id);
     if (!r) return;
     const n = z(handId(p.id))?.cards.length ?? 0;
-    const away = online !== null && !online.has(p.id);
+    const away = online !== null && !online.has(p.id) && !p.id.startsWith("cpu-"); // computer players are always here
     const el = document.createElement("div");
     const g = view!.game;
     const turn = g?.turn === p.id;
@@ -311,7 +312,20 @@ function drawBar() {
       }
       bar.appendChild(row);
     }
-    for (const o of shown.filter((x) => !isBet(x))) {
+    // Bids (Spades: Nil to 13) are small round buttons that wrap, so all fourteen fit without scrolling.
+    const isBid = (o: Option) => o.action.type === "choose" && o.action.choice === "bid";
+    const bids = shown.filter(isBid);
+    if (bids.length) {
+      const row = document.createElement("div"); row.className = "chips bids";
+      for (const o of bids) {
+        const c = button(o.label, () => tap(o), !!o.primary);
+        c.classList.add("bid");
+        c.setAttribute("aria-label", o.label === "Nil" ? "Bid nil" : `Bid ${o.label}`);
+        row.appendChild(c);
+      }
+      bar.appendChild(row);
+    }
+    for (const o of shown.filter((x) => !isBet(x) && !isBid(x))) {
       const off = o.enabled === false;
       const b = button(o.label, () => tap(o), !!o.primary && !off);
       if (off) { b.classList.add("off"); b.setAttribute("aria-disabled", "true"); }

@@ -148,6 +148,26 @@ object CrazyEights : Game {
         )
     }
 
+    override val computers = true
+
+    /** A computer player plays what fits (keeping eights for when it's stuck), calls its longest suit, else draws. */
+    override fun bot(state: GameState, player: String): Action? {
+        if (state.over || state.turn != player) return null
+        val hand = state.handOf(player)!!.cards.map { state.card(it.id) }
+        if (state.vars[PHASE] == "suit") {
+            val most = hand.mapNotNull { it.suit }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: Suit.SPADES
+            return Action.Choose(player, "suit", most.name.first().toString())
+        }
+        val bySuit = hand.groupingBy { it.suit }.eachCount()
+        val ok = hand.filter { canPlay(state, it) }
+        val pick = ok.filter { it.rank != Rank.EIGHT }.maxByOrNull { (bySuit[it.suit] ?: 0) * 20 + it.rank.value } ?: ok.firstOrNull()
+        return when {
+            pick != null -> Action.Move(player, listOf(pick.id), GameState.DISCARD)
+            state.vars[DREW] != "1" && state.zone(GameState.DECK)!!.cards.isNotEmpty() -> Action.Draw(player, GameState.DECK, GameState.handId(player))
+            else -> Action.Choose(player, "pass")
+        }
+    }
+
     override fun hint(state: GameState, player: String): Hint? {
         if (state.turn != player || state.over) return null
         if (state.vars[PHASE] == "suit") {

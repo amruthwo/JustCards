@@ -106,6 +106,8 @@ fun TableView(
     modifier: Modifier = Modifier,
     game: GameView? = null,
     hinted: Set<Int> = emptySet(),
+    /** Play goes counter-clockwise: the other seats run right to left. */
+    ccw: Boolean = false,
 ) {
     val solitaire = state.game == Klondike.id
     val density = LocalDensity.current
@@ -123,9 +125,9 @@ fun TableView(
         var held by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
         // Klondike: the cards riding on top of the held one, and how far they have been dragged.
         var group by remember { mutableStateOf<Pair<Set<Int>, Offset>?>(null) }
-        val (baseSlots, areas) = remember(state, selected, layout) { layout.layout(state, selected) }
+        val (baseSlots, areas) = remember(state, selected, layout, game, ccw) { layout.layout(state, selected, game, ccw) }
         val shown = remember(state, preview) { preview?.let { (Engine.apply(state, it) as? Outcome.Applied)?.state } ?: state }
-        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected).first }
+        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected, game, ccw).first }
         // Over the hand, the hand opens a gap that follows the finger; elsewhere the preview shows where the card goes.
         val handGap = held?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
         val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
@@ -158,14 +160,14 @@ fun TableView(
         val deckCount = state.zone(GameState.DECK)?.cards?.size ?: 0
         val discardCount = state.zone(GameState.DISCARD)?.cards?.size ?: 0
         if (!solitaire) {
-            Label("Deck · $deckCount", areas.deck, onTable)
+            Label(if (game?.vars?.get("layout") == "tricks") "Kitty" else "Deck · $deckCount", areas.deck, onTable)
             Label(if (game?.id == "blackjack") "Used · $discardCount" else "Discard · $discardCount", areas.discard, onTable)
         }
         if (game?.id == "blackjack") Label("Dealer" + (game.vars["dealer"]?.let { " · $it" } ?: ""), Rect(areas.table.left, areas.table.top - 26 * density.density, areas.table.right, areas.table.top - 26 * density.density), onTable)
         for ((pid, r) in areas.seats) {
             val p = state.players.firstOrNull { it.id == pid } ?: continue
             val n = state.handOf(pid)?.cards?.size ?: 0
-            val online = pid in connected
+            val online = pid in connected || io.github.amruthwo.justcards.core.Bots.isBot(pid)
             val badgeHere = game?.badges?.get(pid)
             // With a badge the score is just the number ("Desk · 19 · +10 · 110"), to keep labels short.
             val score = game?.takeIf { it.scoreLabel != "cards" }?.scores?.get(pid)?.let { if (game.scoreLabel.isNotEmpty() && badgeHere == null) " · $it ${game.scoreLabel}" else " · $it" }.orEmpty()

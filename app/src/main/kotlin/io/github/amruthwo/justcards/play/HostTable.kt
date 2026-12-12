@@ -7,6 +7,7 @@ import android.os.Looper
 import android.util.Log
 import io.github.amruthwo.justcards.Settings
 import io.github.amruthwo.justcards.core.Action
+import io.github.amruthwo.justcards.core.Bots
 import io.github.amruthwo.justcards.core.Engine
 import io.github.amruthwo.justcards.core.Freestyle
 import io.github.amruthwo.justcards.core.Game
@@ -70,7 +71,8 @@ object HostTable {
             start = restored.start
             actions += restored.actions
             _table.value = Table(restored.snapshot)
-            restored.snapshot.players.filter { it.id != HOST }.forEach { roster[it.id] = it; since[it.id] = 0L }
+            restored.snapshot.players.filter { it.id != HOST && !Bots.isBot(it.id) }.forEach { roster[it.id] = it; since[it.id] = 0L }
+            nudgeBots()
         } else newTable()
     }
 
@@ -100,20 +102,95 @@ object HostTable {
         )
         val now = System.currentTimeMillis()
         players.forEach { since.putIfAbsent(it.id, now) }
+        // The host's seating plan: people in the order they sit round the table, so turns go round the same way.
+        val ordered = players.sortedBy { p -> seatOrder.indexOf(p.id).let { if (it < 0) Int.MAX_VALUE else it } }
         since.keys.retainAll(players.map { it.id }.toSet())
         _waiting.value = queue.map { it.id } + sitOut.filter { it in roster && it !in queue.map { q -> q.id } }
         sitOut.clear()
-        start = if (game === Freestyle) GameState.freestyle(seed, players) else game.setup(seed, players)
+        // Empty seats in games that need them all go to computer players.
+        val seats = Bots.fill(game, ordered)
+        start = if (game === Freestyle) GameState.freestyle(seed, seats) else game.setup(seed, seats)
         actions.clear()
         _table.value = Table(start)
         save()
+        nudgeBots()
     }
+
+    private val main = Handler(Looper.getMainLooper())
+    private val botMove = Runnable {
+        if (_paused.value) return@Runnable
+        Bots.next(_table.value.state)?.let { act(it) }
+    }
+
+    /** Computer players move a moment after each change, so people can follow what happened. */
+    private fun nudgeBots() {
+        main.removeCallbacks(botMove)
+        val s = _table.value.state
+        if (!_paused.value && Bots.next(s) != null) main.postDelayed(botMove, Bots.delay(s))
+    }
+
+    /**
+     * Turn order the host arranged (player ids). Players not in it sit after, as they came. Built from where people
+     * sit ([ring]) and which way play goes ([clockwise]).
+     */
+    private var seatOrder: List<String> = emptyList()
+    private val _clockwise = MutableStateFlow(true)
+    /** Play goes clockwise round the table (to each player's left); false goes the other way. */
+    val clockwise: StateFlow<Boolean> = _clockwise.asStateFlow()
+
+    /** People seated now, in turn order, computer players left out. */
+    fun seatedPeople(): List<Player> = _table.value.state.players.filter { !Bots.isBot(it.id) }
+
+    /** Seat order and turn order are the same list going opposite ways round: the first player stays, the rest reverse. */
+    private fun flip(order: List<String>) = order.take(1) + order.drop(1).reversed()
+
+    /** The turn order planned for the next game, for everyone seated now. */
+    private fun planned(): List<String> {
+        val ids = seatedPeople().map { it.id }
+        return seatOrder.filter { it in ids } + ids.filter { it !in seatOrder }
+    }
+
+    /** Where people sit, going clockwise from the first player: what the seating circle shows. */
+    fun ring(): List<Player> {
+        val byId = seatedPeople().associateBy { it.id }
+        return planned().let { if (_clockwise.value) it else flip(it) }.mapNotNull { byId[it] }
+    }
+
+    /**
+     * Host control: people sit in [order] (ids, clockwise from the first). Turns follow from the next game; if
+     * nobody has moved yet in this one, it starts again at once with the new order.
+     */
+    @Synchronized
+    fun arrange(order: List<String>) {
+        val turns = if (_clockwise.value) order else flip(order)
+        if (turns == planned() && seatOrder.isNotEmpty()) return
+        seatOrder = turns
+        apply()
+    }
+
+    /** Host control: play goes the other way round the table, from the next game (or now, if nobody has moved). */
+    @Synchronized
+    fun setClockwise(cw: Boolean) {
+        if (cw == _clockwise.value) return
+        val seats = ring().map { it.id }
+        _clockwise.value = cw
+        seatOrder = if (cw) seats else flip(seats)
+        apply()
+    }
+
+    private fun apply() { if (actions.isEmpty()) newTable() else publishRoster() }
+
+    /** Whether the seating plan differs from how people sit in the game being played. */
+    fun seatingPending(): Boolean = seatOrder.isNotEmpty() && seatedPeople().map { it.id } != planned()
 
     /** Seats in [game]: its own maximum, or fewer if the host set a limit. */
     fun seatsFor(game: Game): Int = Settings.seatLimit.value.takeIf { it > 0 }?.coerceAtMost(game.players.last) ?: game.players.last
 
     /** How many people would play if a game started now: the host (if playing) and every guest. */
     fun candidates(): Int = roster.size + if (Settings.hostPlays.value) 1 else 0
+
+    /** People seated now (not computer players). */
+    fun people(): Int = _table.value.state.players.count { !Bots.isBot(it.id) }
 
     /** Host control: [id] goes to the front of the queue (seated at the next game). */
     @Synchronized
@@ -162,6 +239,7 @@ object HostTable {
         _paused.value = false
         _table.value = Table(start)
         save()
+        nudgeBots()
     }
 
     /** What to hand to the next host: everyone with ids changed so that [newHost] becomes [HOST] and this phone [meAsGuest]. */
@@ -174,7 +252,7 @@ object HostTable {
         return Triple(s, guests, _waiting.value.map { ids[it] ?: it })
     }
 
-    fun setPaused(v: Boolean) { _paused.value = v }
+    fun setPaused(v: Boolean) { _paused.value = v; nudgeBots() }
 
     @Synchronized
     fun act(action: Action): Outcome {
@@ -191,6 +269,7 @@ object HostTable {
             actions += action
             _table.value = Table(o.state, o.summary)
             save()
+            nudgeBots()
         }
         return o
     }
@@ -249,7 +328,7 @@ class LocalTable(override val online: StateFlow<Set<String>>) : TableSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** The host's table plus the game as the host's seat sees it. */
     override val table: StateFlow<Table> = HostTable.table
-        .map { t -> t.copy(game = Games.byId(t.state.game).takeIf { it !== Freestyle }?.view(t.state, HostTable.HOST), waiting = HostTable.waitingPlayers()) }
+        .map { t -> t.copy(game = Games.byId(t.state.game).takeIf { it !== Freestyle }?.view(t.state, HostTable.HOST), waiting = HostTable.waitingPlayers(), ccw = !HostTable.clockwise.value) }
         .stateIn(scope, SharingStarted.Eagerly, HostTable.table.value.let { t -> t.copy(game = Games.byId(t.state.game).takeIf { it !== Freestyle }?.view(t.state, HostTable.HOST)) })
     override val paused = HostTable.paused
     override val link: StateFlow<Link> = MutableStateFlow(Link.Live)

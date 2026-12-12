@@ -114,6 +114,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var showGames by remember { mutableStateOf(false) }
+    // "restart" or "end" while the host is confirming one.
+    var confirmEnd by remember { mutableStateOf<String?>(null) }
     var showGuide by remember { mutableStateOf<Game?>(null) }
     val hints by Settings.hints.collectAsState()
     val me = source.me
@@ -222,7 +224,12 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             if (bets.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                 for (o in bets) BetChip((o.action as Action.Choose).value!!.toInt(), o.enabled, o.primary) { tap(o) }
             }
-            for (o in shown - bets.toSet()) JcButton(o.label, when { !o.enabled -> Look.OFF; o.primary -> Look.PRIMARY; else -> Look.TONAL }, m, compact) { tap(o) }
+            // Bids (Spades: Nil to 13) are small round buttons that wrap, so all fourteen fit without scrolling.
+            val bids = shown.filter { it.action is Action.Choose && (it.action as Action.Choose).choice == "bid" }
+            if (bids.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(m, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                for (o in bids) BidButton(o.label, o.enabled, o.primary, small = compact) { tap(o) }
+            }
+            for (o in shown - bets.toSet() - bids.toSet()) JcButton(o.label, when { !o.enabled -> Look.OFF; o.primary -> Look.PRIMARY; else -> Look.TONAL }, m, compact) { tap(o) }
             if (selected.isNotEmpty()) JcButton("Clear", Look.QUIET, m, compact) { selected = emptySet() }
             else if ((state.handOf(me)?.cards?.size ?: 0) > 1 && g.id != "blackjack") Box(m) {
                 JcButton("Sort", Look.QUIET, m, compact) { sortMenu = true }
@@ -292,19 +299,18 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Pick a game") }
             }
         }
-        // The same, stacked, for the narrow side rail of a phone on its side.
+        // The same, stacked, for the narrow side rail of a phone on its side. The hint goes below the moves there,
+        // so a long one (or a row of bids) never pushes the buttons out of sight.
         val railStatus: @Composable () -> Unit = {
-            if (game != null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(game.status, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
-                if (hints) game.hint?.let { HintBubble(it.text) }
-            }
+            if (game != null) Text(game.status, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
         }
+        val restartWord = if (game?.id == "klondike") "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
         val tableView: @Composable (Modifier) -> Unit = { m ->
             TableView(
                 state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
                 reducedMotion = reducedMotion, connected = online,
-                actions = actions, modifier = m.graphicsLayer { translationX = shakeX.value * density }, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(),
+                actions = actions, modifier = m.graphicsLayer { translationX = shakeX.value * density }, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(), ccw = table.ccw,
             )
         }
         BoxWithConstraints(Modifier.fillMaxSize().background(hex(theme.table.base))) {
@@ -330,6 +336,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                                 RoundButton("⋮", "Menu", onFelt) { railMenu = true }
                                 DropdownMenu(railMenu, onDismissRequest = { railMenu = false }, shape = MaterialTheme.shapes.large) {
                                     if (source.isHost) DropdownMenuItem(text = { Text("Games") }, onClick = { railMenu = false; showGames = true })
+                                    if (source.isHost) DropdownMenuItem(text = { Text(restartWord) }, onClick = { railMenu = false; confirmEnd = "restart" })
+                                    if (source.isHost && game != null) DropdownMenuItem(text = { Text("End game") }, onClick = { railMenu = false; confirmEnd = "end" })
                                     DropdownMenuItem(text = { Text("Settings") }, onClick = { railMenu = false; showSettings = true })
                                     game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { railMenu = false; showGuide = Games.byId(g.id) }) }
                                 }
@@ -338,6 +346,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         Text(gameName, style = MaterialTheme.typography.titleMedium, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         railStatus()
                         if (state.players.any { it.id == me } || game == null) actionButtons(Modifier.fillMaxWidth(), true)
+                        if (hints) game?.hint?.let { HintBubble(it.text) }
                     }
                 }
             } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -351,12 +360,15 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
                         modifier = Modifier.weight(1f))
                     if (roomy && source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
+                    if (roomy && source.isHost) TextButton(onClick = { confirmEnd = if (game != null) "end" else "restart" }, colors = onTableText) { Text(if (game != null) "End game" else restartWord) }
                     TextButton(onClick = onHostButton, colors = onTableText, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) { Text(hostLabel, maxLines = 1) }
                     if (roomy) TextButton(onClick = { showSettings = true }, colors = onTableText) { Text("Settings") }
                     else Box {
                         RoundButton("⋮", "Menu", onFelt) { menu = true }
                         DropdownMenu(menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large) {
                             if (source.isHost) DropdownMenuItem(text = { Text("Games") }, onClick = { menu = false; showGames = true })
+                            if (source.isHost) DropdownMenuItem(text = { Text(restartWord) }, onClick = { menu = false; confirmEnd = "restart" })
+                            if (source.isHost && game != null) DropdownMenuItem(text = { Text("End game") }, onClick = { menu = false; confirmEnd = "end" })
                             DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; showSettings = true })
                             game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { menu = false; showGuide = Games.byId(g.id) }) }
                         }
@@ -428,8 +440,26 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             showDeal = false
             act(Action.Deal(me, GameState.DECK, state.players.map { GameState.handId(it.id) }, n))
         }
+        confirmEnd?.let { what ->
+            val name = game?.name ?: "free play"
+            AlertDialog(
+                onDismissRequest = { confirmEnd = null },
+                title = { Text(if (what == "end") "End $name?" else "$restartWord?") },
+                text = {
+                    Text(if (what == "end") "Everyone's cards go back and the table returns to free play. You can pick another game from Games."
+                        else "Shuffle a fresh deck and start $name again from the beginning. Everyone's cards go back.")
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        if (what == "end") HostTable.newTable(io.github.amruthwo.justcards.core.Freestyle) else HostTable.newTable()
+                        confirmEnd = null; selected = emptySet()
+                    }) { Text(if (what == "end") "End game" else restartWord) }
+                },
+                dismissButton = { TextButton(onClick = { confirmEnd = null }) { Text("Keep playing") } },
+            )
+        }
         if (showSettings) SettingsDialog(source, onDismiss = { showSettings = false }, onNewTable = { HostTable.newTable(); showSettings = false })
-        if (showGames) GamePicker(state.players.size, onDismiss = { showGames = false }, guide = { showGuide = it }) { g ->
+        if (showGames) GamePicker(HostTable.candidates(), onDismiss = { showGames = false }, guide = { showGuide = it }) { g ->
             showGames = false
             selected = emptySet()
             HostTable.newTable(g)
@@ -536,15 +566,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     style = MaterialTheme.typography.bodySmall)
                 if (source.isHost) {
                     HorizontalDivider()
-                    if (!confirmNew) Row {
-                        TextButton(onClick = { confirmNew = true }) { Text("Start over…") }
-                        TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Welcome tour") }
-                    }
-                    else Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Shuffle a fresh deck and start ${HostTable.game.name} again? Everyone's cards go back.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        Spacer(Modifier.width(8.dp))
-                        Button(onClick = onNewTable) { Text("Start over") }
-                    }
+                    TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Welcome tour") }
                 }
                 if (!source.isHost) TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Welcome tour") }
                 io.github.amruthwo.justcards.update.GitHubUpdates()
@@ -578,7 +600,9 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
                 for (g in Games.all) {
                     val r = g.players
                     val count = if (r.first == r.last) (if (r.first == 1) "Solo" else "${r.first} players") else "${r.first}–${r.last} players"
+                    val bots = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
                     val note = when {
+                        bots > 0 -> "${r.first} players: you and $bots computer ${if (bots == 1) "player" else "players"}".let { if (seated > 1) it.replace("you and", "$seated of you and") else it }
                         seated < r.first -> "Needs ${r.first - seated} more ${if (r.first - seated == 1) "player" else "players"}."
                         seated > r.last && r.last == 1 -> "Only you play; the others watch."
                         seated > r.last -> "The first ${r.last} play; the others watch."
@@ -591,11 +615,11 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
                                 Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
                                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
                                 Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                                    color = if (note != null && seated < r.first) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                                    color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             if (g !== Freestyle) RoundButton("?", "How to play ${g.name}", MaterialTheme.colorScheme.onSurface) { guide(g) }
                             Spacer(Modifier.width(4.dp))
-                            Button(onClick = { start(g) }, enabled = seated >= r.first, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                            Button(onClick = { start(g) }, enabled = seated >= r.first || bots > 0, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text(if (g === current) "Restart" else "Play", maxLines = 1) }
                         }
                     }
@@ -674,4 +698,17 @@ fun ThemePicker(themeId: String) {
             }
         }
     }
+}
+
+/** A round button with a short label (a bid): tonal, or filled when it's the suggested one. */
+@Composable
+fun BidButton(label: String, enabled: Boolean, suggested: Boolean, small: Boolean = false, onClick: () -> Unit) {
+    val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380
+    val cs = MaterialTheme.colorScheme
+    androidx.compose.material3.FilledTonalButton(
+        onClick = onClick, enabled = enabled, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+        modifier = Modifier.size(if (small) 40.dp else if (narrow) 44.dp else 48.dp).semantics { contentDescription = if (label == "Nil") "Bid nil" else "Bid $label" },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        colors = if (suggested) androidx.compose.material3.ButtonDefaults.buttonColors() else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.secondaryContainer),
+    ) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge, fontSize = if (label.length > 2) 13.sp else 16.sp) }
 }

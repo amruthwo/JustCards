@@ -39,6 +39,7 @@ import io.ktor.websocket.CloseReason
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -62,6 +63,7 @@ object Host {
     @Volatile var state = GameState.freestyle(System.nanoTime(), listOf(Player(HOST, "Desk", "🖥️", 6)))
     @Volatile var last: Summary? = null
     @Volatile var paused = false
+    @Volatile var ccw = false
     /** Guests known to the table, seated or waiting, and the queue (as in HostTable). */
     val roster = java.util.LinkedHashMap<String, Player>()
     @Volatile var waiting: List<String> = emptyList()
@@ -71,11 +73,13 @@ object Host {
     @Synchronized
     fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long) {
         val host = state.players.firstOrNull { it.id == HOST } ?: Player(HOST, "Desk", "🖥️", 6)
-        val seated = listOf(host) + state.players.filter { it.id != HOST && it.id in roster }
+        // The desk never moves on its own, so it stays out of games with computer players (they fill the seats).
+        val seated = (if (g.computers) emptyList() else listOf(host)) + state.players.filter { it.id != HOST && it.id in roster }
         val queue = (roster.keys.filter { id -> seated.none { it.id == id } && id !in waiting } + waiting).mapNotNull { roster[it] }
         val (players, rest) = io.github.amruthwo.justcards.core.Seating.next(seated, queue, g.players.last, io.github.amruthwo.justcards.core.Rotation.STAY, pinned = setOf(HOST))
         waiting = rest.map { it.id }
-        state = if (g === Freestyle) GameState.freestyle(seed, players) else g.setup(seed, players)
+        val seats = io.github.amruthwo.justcards.core.Bots.fill(g, players)
+        state = if (g === Freestyle) GameState.freestyle(seed, seats) else g.setup(seed, seats)
         last = null
     }
 
@@ -109,7 +113,7 @@ object Host {
     }
 
     private fun viewFor(x: Session, s: GameState, l: Summary?) =
-        Views.of(s, x.player.takeIf { !x.screen }, l).copy(online = online(), paused = paused, waiting = waitingPlayers().takeIf { it.isNotEmpty() })
+        Views.of(s, x.player.takeIf { !x.screen }, l).copy(online = online(), paused = paused, waiting = waitingPlayers().takeIf { it.isNotEmpty() }, ccw = ccw)
 
     suspend fun remove(player: String) {
         removed += player
@@ -180,6 +184,21 @@ object Host {
 }
 
 private fun Application.module(webRoot: File) {
+    // Computer players: once the table has been still for a moment, the next one moves (as HostTable does).
+    launch {
+        var seen = -1L
+        var since = 0L
+        while (true) {
+            kotlinx.coroutines.delay(100)
+            val st = Host.state
+            if (Host.paused) continue
+            val a = io.github.amruthwo.justcards.core.Bots.next(st) ?: continue
+            if (st.seq != seen) { seen = st.seq; since = System.currentTimeMillis(); continue }
+            if (System.currentTimeMillis() - since < io.github.amruthwo.justcards.core.Bots.delay(st)) continue
+            val moved = synchronized(Host) { if (Host.state.seq == st.seq) Host.act(a) is Outcome.Applied else false }
+            if (moved) Host.broadcast()
+        }
+    }
     install(WebSockets) { pingPeriod = 5.seconds; timeout = 15.seconds; maxFrameSize = 64 * 1024 }
     routing {
         webSocket("/ws") { Host.session(this) }
@@ -190,6 +209,7 @@ private fun Application.module(webRoot: File) {
             if (o is Outcome.Applied) Host.broadcast()
             call.respondText(if (o is Outcome.Rejected) o.reason.message else "ok")
         }
+        post("/dev/ccw") { Host.ccw = call.receiveText().trim() == "1"; Host.broadcast(); call.respondText("ok") }
         post("/dev/pause") { Host.paused = call.receiveText().trim() == "1"; Host.broadcast(); call.respondText("ok") }
         post("/dev/remove") { Host.remove(call.receiveText().trim()); call.respondText("ok") }
         post("/dev/new") { Host.state = GameState.freestyle(System.nanoTime(), Host.state.players); Host.last = null; Host.broadcast(); call.respondText("ok") }

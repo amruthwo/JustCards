@@ -45,6 +45,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -228,9 +230,14 @@ private fun Players(guests: Map<String, io.github.amruthwo.justcards.host.Guest>
     val limit by Settings.seatLimit.collectAsState()
     val handover by io.github.amruthwo.justcards.play.Handover.status.collectAsState()
     var giveTo by remember { mutableStateOf<io.github.amruthwo.justcards.core.Player?>(null) }
-    val seated = seatedPlayers.filter { it.id != HostTable.HOST }
+    val seated = seatedPlayers.filter { it.id != HostTable.HOST && !io.github.amruthwo.justcards.core.Bots.isBot(it.id) }
+    val bots = seatedPlayers.filter { io.github.amruthwo.justcards.core.Bots.isBot(it.id) }
     Text("Players", style = MaterialTheme.typography.titleMedium)
     if (seated.isEmpty() && waiting.isEmpty()) Text("No guests yet.", style = MaterialTheme.typography.bodyMedium)
+    if (bots.isNotEmpty()) Text(
+        "Computer players in the empty seats: ${bots.joinToString { it.name }}. People who arrive take their seats at the next game.",
+        style = MaterialTheme.typography.bodySmall,
+    )
     @Composable
     fun line(p: io.github.amruthwo.justcards.core.Player, note: String, actions: @Composable () -> Unit) {
         val on = guests[p.id]?.connected == true
@@ -248,6 +255,26 @@ private fun Players(guests: Map<String, io.github.amruthwo.justcards.host.Guest>
     for (p in seated) line(p, if (HostTable.sitsOut(p.id)) "sits out next game" else "playing") {
         if (!HostTable.sitsOut(p.id)) TextButton(onClick = { HostTable.standUp(p.id) }) { Text("Sit out") }
         TextButton(onClick = { Hosting.server(ctx).remove(p.id) }) { Text("Remove") }
+    }
+    // Seating: arrange people the way they actually sit, so turns go round the table in the same order.
+    val people = seatedPlayers.filter { !io.github.amruthwo.justcards.core.Bots.isBot(it.id) }
+    if (people.size >= 2) {
+        HorizontalDivider()
+        Text("Seating", style = MaterialTheme.typography.titleMedium)
+        val cw by HostTable.clockwise.collectAsState()
+        Text("Drag everyone to where they really sit; you're at the bottom. Turns go ${if (cw) "clockwise, so the next player is on your left" else "counter-clockwise, so the next player is on your right"}.",
+            style = MaterialTheme.typography.bodySmall)
+        androidx.compose.foundation.layout.Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            FilterChip(selected = cw, onClick = { HostTable.setClockwise(true) }, label = { Text("↻ Clockwise") })
+            FilterChip(selected = !cw, onClick = { HostTable.setClockwise(false) }, label = { Text("↺ Counter-clockwise") })
+        }
+        SeatCircle(HostTable.ring().ifEmpty { people }, HostTable.HOST.takeIf { id -> people.any { it.id == id } }, cw,
+            onReverse = { HostTable.setClockwise(!cw) }) { HostTable.arrange(it) }
+        if (HostTable.seatingPending()) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("The new order starts with the next game.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { HostTable.newTable(); close() }) { Text("Start over now") }
+        }
+        HorizontalDivider()
     }
     waiting.forEachIndexed { i, id ->
         val p = HostTable.player(id) ?: return@forEachIndexed

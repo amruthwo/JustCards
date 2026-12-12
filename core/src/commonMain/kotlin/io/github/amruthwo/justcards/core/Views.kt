@@ -48,6 +48,11 @@ data class PlayerView(
     val game: GameView? = null,
     /** People watching who will be seated at the next game, in order. Null when nobody is waiting. */
     val waiting: List<Player>? = null,
+    /**
+     * Play goes counter-clockwise round the table: the player after you sits on your right. Clients then lay the
+     * other seats out right to left, so the screen matches the room. Sent only when true.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val ccw: Boolean = false,
 )
 
 object Views {

@@ -34,6 +34,10 @@ class ProtocolTest {
     /** The exact JSON the TypeScript client relies on (web/src/protocol.ts). Change both together. */
     @Test
     fun jsonShapeIsStable() {
+        // Direction of play: absent unless counter-clockwise, so older pages see nothing new.
+        val v = PlayerView(1, "p1", emptyList(), emptyList())
+        kotlin.test.assertTrue("ccw" !in Wire.encode(ServerMessage.View(v)))
+        kotlin.test.assertTrue(""""ccw":true""" in Wire.encode(ServerMessage.View(v.copy(ccw = true))))
         assertEquals(
             """{"t":"act","id":7,"action":{"type":"move","by":"p1","cards":[3],"to":"table"}}""",
             Wire.encode(ClientMessage.Act(7, Action.Move("p1", listOf(3), "table"))),
