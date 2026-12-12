@@ -4,9 +4,9 @@ package io.github.amruthwo.justcards.core
 /**
  * A small, fully specified random number generator (SplitMix64), so a game's shuffles can be replayed from its
  * seed on any platform. kotlin.random.Random's algorithm is not guaranteed stable across versions or targets.
+ * [state] is the whole generator: store it to continue the same sequence later.
  */
-class SeededRandom(seed: Long) {
-    private var state = seed
+class SeededRandom(var state: Long) {
 
     fun nextLong(): Long {
         state += -0x61c8864680b583ebL // 0x9E3779B97F4A7C15

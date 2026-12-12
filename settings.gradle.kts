@@ -24,5 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "JustCards"
 include(":core", ":app", ":web")
-// Phase 0 throwaway: platform risk tests. Deleted once docs/platform-findings.md is complete.
-include(":spike")

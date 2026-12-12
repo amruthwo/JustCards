@@ -19,7 +19,7 @@ full() { fg "$1" "$2" "$TMP/f.png"; magick -size "$1x$1" "xc:$GREEN" "$TMP/f.png
 # Android adaptive icons: 108dp canvas, keep the art inside the 66dp safe circle.
 for d in mdpi:1 hdpi:1.5 xhdpi:2 xxhdpi:3 xxxhdpi:4; do
   name=${d%%:*}; scale=${d##*:}; px=$(awk "BEGIN{printf \"%d\", 108*$scale}")
-  for app in app spike; do
+  for app in app; do
     dir="$app/src/main/res/mipmap-$name"; mkdir -p "$dir"
     fg "$px" 0.60 "$dir/ic_launcher_foreground.png"
     # Themed (monochrome) icon: the dark line art of the foreground.
@@ -29,7 +29,7 @@ for d in mdpi:1 hdpi:1.5 xhdpi:2 xxhdpi:3 xxxhdpi:4; do
 done
 
 # Web: favicons, home screen icons, maskable icon (art inside the 80% safe zone).
-for out in web/static/icons spike/src/main/assets/icons docs/pages-test/icons; do
+for out in web/static/icons docs/pages-test/icons; do
   mkdir -p "$out"
   full 180 0.80 "$out/apple-touch-icon.png"
   full 192 0.80 "$out/icon-192.png"

@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.amruthwo.justcards.core
+
+import kotlinx.serialization.Serializable
+
+/**
+ * A card as one player sees it. A card whose face they may not see has no [id], [rank] or [suit]: only its back,
+ * so hidden cards can't be followed through shuffles or matched up later.
+ */
+@Serializable
+data class CardView(
+    val up: Boolean,
+    val id: Int? = null,
+    val rank: Rank? = null,
+    val suit: Suit? = null,
+    val red: Boolean? = null,
+)
+
+@Serializable
+data class ZoneView(
+    val id: String,
+    val kind: ZoneKind,
+    val layout: ZoneLayout,
+    val visibility: Visibility,
+    val owner: String? = null,
+    val cards: List<CardView>,
+)
+
+/** Everything one seat is allowed to know. [you] is null for a spectator. [last] says what just happened. */
+@Serializable
+data class PlayerView(
+    val seq: Long,
+    val you: String?,
+    val players: List<Player>,
+    val zones: List<ZoneView>,
+    val last: Summary? = null,
+)
+
+object Views {
+    /** Whether [viewer] may see the face of [p] lying in [zone]. */
+    fun canSee(zone: Zone, p: Placed, viewer: String?): Boolean = p.up || when (zone.visibility) {
+        Visibility.PUBLIC -> true
+        Visibility.OWNER -> viewer != null && zone.owner == viewer
+        Visibility.HIDDEN -> false
+    }
+
+    fun of(state: GameState, viewer: String?, last: Summary? = null): PlayerView {
+        val visibleIds = mutableSetOf<Int>()
+        val zones = state.zones.map { z ->
+            ZoneView(z.id, z.kind, z.layout, z.visibility, z.owner, z.cards.map { p ->
+                if (canSee(z, p, viewer)) {
+                    val c = state.cards.getValue(p.id)
+                    visibleIds += p.id
+                    CardView(p.up, c.id, c.rank, c.suit, c.red)
+                } else CardView(p.up)
+            })
+        }
+        val filtered = last?.copy(cards = last.cards.filter { it in visibleIds })
+        return PlayerView(state.seq, viewer, state.players, zones, filtered)
+    }
+}
