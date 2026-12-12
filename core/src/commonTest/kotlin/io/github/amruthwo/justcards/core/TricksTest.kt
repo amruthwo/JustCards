@@ -248,6 +248,15 @@ class TricksTest {
         }
     }
 
+    @Test fun computersPassAfterAPersonHasPassed() {
+        val seats = Bots.fill(Hearts, listOf(Player("wann", "Ann")))
+        var s = Hearts.setup(21, seats)
+        repeat(3) { val o = Hearts.options(s, "wann").first { it.primary && it.enabled }; s = s.okay(o.action) }
+        var steps = 0
+        while (s.vars["phase"] == "pass" && steps++ < 20) s = s.okay(assertNotNull(Bots.next(s), "a computer passes"))
+        assertEquals("play", s.vars["phase"])
+    }
+
     @Test fun computersFinishCrazyEightsAndGoFish() {
         for (game in listOf(CrazyEights, GoFish)) repeat(30) { seed ->
             val players = listOf(people[0]) + Bots.make(listOf(people[0])).let { b -> listOf(b, Bots.make(listOf(people[0], b))) }

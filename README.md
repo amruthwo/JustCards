@@ -7,10 +7,10 @@ whatever they have: another Android phone, an iPhone, an iPad, a laptop. It work
 at a campsite with no signal. Nothing leaves the room.
 
 <p align="center">
-  <img src="docs/images/freeplay.png" width="200" alt="A free-play table: three players, a deck, and a hand of cards">
-  <img src="docs/images/crazy-eights.png" width="200" alt="Crazy Eights with a beginner hint highlighting the playable cards">
-  <img src="docs/images/blackjack.png" width="200" alt="Blackjack with play-money chips">
-  <img src="docs/images/launcher.png" width="200" alt="The join page: type the six-digit code from the host's phone">
+  <img src="docs/images/hearts.png" width="200" alt="Hearts against three computer players: a trick in the middle and a hint saying which diamond to play">
+  <img src="docs/images/spades.png" width="200" alt="Spades bidding in the Berry theme, with round bid buttons from Nil to 13">
+  <img src="docs/images/euchre.png" width="200" alt="Euchre in the Ocean theme: the upcard on the kitty, Order up or Pass">
+  <img src="docs/images/crazy-eights.png" width="200" alt="Crazy Eights in the Midnight theme against a computer player, with a hint">
 </p>
 
 ## What you can do
@@ -37,6 +37,24 @@ at a campsite with no signal. Nothing leaves the room.
   everyone reconnects to the same table.
 - **Updates without internet.** A friend whose phone has a newer Just Cards can update yours on the spot, and a
   friend without the app can install it from the host's phone.
+
+## A look around
+
+<p align="center">
+  <img src="docs/images/freeplay.png" width="200" alt="Free play in the Deluxe theme: deck, discard, cards on the table and a hand">
+  <img src="docs/images/blackjack.png" width="200" alt="Blackjack in the Tangerine theme against the dealer, play money only">
+  <img src="docs/images/settings.png" width="200" alt="Settings: name, colour, emoji, theme swatches, four-colour suits, hints and sound">
+  <img src="docs/images/launcher.png" width="200" alt="The join page: type the six-digit code from the host's phone">
+</p>
+
+Ten themes, all of them in the app and the browser. Each player picks their own in Settings. From the top left:
+Classic, Minimal, Deluxe, Berry, Ocean, Tangerine, Lavender, Mint, Midnight and Ember.
+
+<p align="center">
+  <img src="docs/images/themes.png" width="820" alt="The same Spades hand in each of the ten themes">
+</p>
+
+These screenshots are from the browser client, which draws the same table and cards as the Android app.
 
 ## Install
 
