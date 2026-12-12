@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Phase 0 spike: can an HTTPS page (GitHub Pages) reach a Just Cards host on the local network? -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Just Cards HTTPS test</title>
+<meta name="theme-color" content="#355624">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="JC HTTPS">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root { --felt: #355624; --cream: #f7f0e3; --red: #c92c25; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 system-ui, -apple-system, sans-serif; background: var(--cream); color: #1b1a15; }
+  header { background: var(--felt); color: #fff; padding: calc(env(safe-area-inset-top) + 12px) 14px 12px; }
+  h1 { font-size: 18px; margin: 0; } h2 { font-size: 17px; margin: 0 0 8px; }
+  main { max-width: 720px; margin: 0 auto; padding: 12px; }
+  section { background: #fff; border-radius: 16px; padding: 14px; margin-bottom: 12px; box-shadow: 0 1px 3px #0002; }
+  .small { font-size: 13px; color: #555; }
+  input { font: inherit; padding: 8px 10px; border: 1px solid #ccc; border-radius: 10px; width: 100%; }
+  button, .button { font: inherit; border: 0; border-radius: 99px; padding: 10px 16px; background: var(--felt); color: #fff; text-decoration: none; display: inline-block; margin: 4px 4px 4px 0; }
+  button.res { background: #e8e2d5; color: #1b1a15; padding: 6px 12px; font-size: 14px; }
+  button.res.on.yes { background: #2e7d32; color: #fff; } button.res.on.no { background: var(--red); color: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  td { padding: 4px 0; border-bottom: 1px solid #eee; vertical-align: top; }
+  td:last-child { text-align: right; font-family: ui-monospace, Menlo, monospace; font-size: 12px; max-width: 55%; word-break: break-word; }
+  .test { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 0; border-top: 1px solid #eee; }
+  .test span { flex: 1 1 180px; }
+</style>
+</head>
+<body>
+<header><h1>Just Cards: HTTPS page test</h1><div id="mode" class="small" style="color:#ddd"></div></header>
+<main>
+<section>
+  <h2>Host</h2>
+  <p class="small">The phone running JC Spike, as address:port (filled in when opened from the spike).</p>
+  <input id="host" placeholder="192.168.1.23:8080">
+  <button id="run">Run tests</button>
+</section>
+<section>
+  <h2>Automatic results</h2>
+  <table id="results"></table>
+</section>
+<section>
+  <h2>By hand</h2>
+  <div class="test" data-key="installed"><span>Added this page to the home screen</span></div>
+  <div class="test" data-key="offline_launch"><span>Turn on airplane mode, open the icon: it opens</span></div>
+  <div class="test" data-key="nav_stays_in_app"><span>From the icon, "Open the game" stays inside the app window</span></div>
+  <div class="test" data-key="nav_works"><span>"Open the game" loads the spike page</span></div>
+  <p><a id="open" class="button" href="#">Open the game (plain HTTP)</a></p>
+</section>
+<section>
+  <h2>Send results</h2>
+  <p class="small">A secure page cannot send data to a plain-HTTP phone in the background, so this opens the phone's page with the results in the link.</p>
+  <button id="send">Send results to the phone</button>
+</section>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var standalone = (matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === true;
+  var res = { ua: navigator.userAgent, standalone: standalone, secure: isSecureContext, at: Date.now(), auto: {}, manual: {} };
+  try { res.client = localStorage.jcPagesId || (localStorage.jcPagesId = Math.random().toString(36).slice(2)); } catch (e) {}
+  $("mode").textContent = (standalone ? "standalone" : "in browser") + " · " + (isSecureContext ? "secure context" : "not secure");
+
+  var q = new URLSearchParams(location.search).get("host");
+  try { if (q) localStorage.jcHost = q; $("host").value = q || localStorage.jcHost || ""; } catch (e) { $("host").value = q || ""; }
+  function host() { var h = $("host").value.trim(); try { localStorage.jcHost = h; } catch (e) {} return h; }
+  function updateOpen() { $("open").href = "http://" + host() + "/"; }
+  $("host").addEventListener("input", updateOpen); updateOpen();
+
+  function put(k, v) { res.auto[k] = v; render(); }
+  function render() {
+    $("results").innerHTML = Object.keys(res.auto).map(function (k) {
+      var d = document.createElement("td"); d.textContent = String(res.auto[k]);
+      return "<tr><td>" + k + "</td>" + d.outerHTML + "</tr>";
+    }).join("");
+  }
+  function withTimeout(p, ms) { return Promise.race([p, new Promise(function (_, r) { setTimeout(function () { r(new Error("timeout " + ms + " ms")); }, ms); })]); }
+
+  // Features in a secure context, to compare with the same checks over plain HTTP.
+  put("serviceWorker", "serviceWorker" in navigator);
+  put("wakeLock", "wakeLock" in navigator);
+  put("motionPermissionApi", typeof DeviceMotionEvent !== "undefined" && typeof DeviceMotionEvent.requestPermission === "function");
+  put("vibrate", "vibrate" in navigator);
+  put("randomUUID", !!(window.crypto && crypto.randomUUID));
+  put("share", "share" in navigator);
+  put("notifications", "Notification" in window);
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("sw.js").then(function () { put("swRegistered", true); }, function (e) { put("swRegistered", "error: " + e.message); });
+    put("swControlling", !!navigator.serviceWorker.controller);
+  }
+
+  $("run").onclick = function () {
+    var h = host(); if (!h) { alert("Enter the host address first."); return; }
+    // 1. Plain fetch to the HTTP host: expected to be blocked as mixed content.
+    withTimeout(fetch("http://" + h + "/info"), 5000).then(function (r) { return r.text(); })
+      .then(function (t) { put("fetch_http", "OK " + t.slice(0, 60)); }, function (e) { put("fetch_http", "blocked: " + e.message); });
+    // 2. Chrome's Local Network Access: fetch with targetAddressSpace may be allowed after a permission prompt.
+    try {
+      withTimeout(fetch("http://" + h + "/info", { targetAddressSpace: "local" }), 15000).then(function (r) { return r.text(); })
+        .then(function (t) { put("fetch_lna", "OK " + t.slice(0, 60)); }, function (e) { put("fetch_lna", "blocked: " + e.message); });
+    } catch (e) { put("fetch_lna", "threw: " + e.message); }
+    // 3. Plain WebSocket from a secure page.
+    try {
+      var ws = new WebSocket("ws://" + h + "/ws?client=pages-" + (res.client || "x") + "&name=HTTPS%20test");
+      var done = false;
+      ws.onopen = function () { done = true; put("ws_plain", "OPEN (allowed)"); ws.close(); };
+      ws.onerror = function () { if (!done) { done = true; put("ws_plain", "error event (blocked or unreachable)"); } };
+      setTimeout(function () { if (!done) put("ws_plain", "no answer in 5 s"); }, 5000);
+    } catch (e) { put("ws_plain", "threw: " + e.name + " " + e.message); }
+    // 4. Image from the HTTP host (browsers may upgrade it to https, which then fails).
+    var img = new Image();
+    img.onload = function () { put("img_http", "loaded"); };
+    img.onerror = function () { put("img_http", "failed"); };
+    img.src = "http://" + h + "/icons/favicon-32.png?" + Date.now();
+  };
+
+  document.querySelectorAll(".test").forEach(function (el) {
+    ["yes", "no"].forEach(function (v) {
+      var b = document.createElement("button");
+      b.className = "res " + v; b.textContent = v === "yes" ? "Worked" : "Didn't";
+      b.onclick = function () {
+        res.manual[el.dataset.key] = v;
+        el.querySelectorAll("button.res").forEach(function (x) { x.classList.toggle("on", x === b); });
+      };
+      el.appendChild(b);
+    });
+  });
+
+  $("send").onclick = function () {
+    var h = host(); if (!h) { alert("Enter the host address first."); return; }
+    res.sentAt = Date.now();
+    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(res)))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    location.href = "http://" + h + "/pages-report?d=" + b64;
+  };
+})();
+</script>
+</body>
+</html>

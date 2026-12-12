@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="felt_green">#355624</color>
+    <style name="Theme.Spike" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/felt_green</item>
+    </style>
+</resources>

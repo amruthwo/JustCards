@@ -1,0 +1,25 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+node_modules/
+web/.gradle-node/
+
+# Signing: never commit release keys or their passwords.
+keystore.properties
+key.properties
+keystore/
+*.jks
+*.keystore
+!app/debug.keystore
+
+# Local-only working notes, the plan and Claude Code settings.
+CLAUDE.md
+Just-Cards-Plan.md
+.claude/
+
+# Spike result exports pulled from phones.
+spike-results/

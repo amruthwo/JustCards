@@ -1,2 +1,38 @@
-# JustCards
-Just Cards is an offline, private, free and open source way to play card games with friends who are in the same room: living room, dinner table, campfire. It should be **as simple as real cards, but more convenient**, and fun.
+# Just Cards
+
+Just Cards is an offline, private, free and open source way to play card games with friends who are in the same
+room: living room, dinner table, campfire. It aims to be as simple as real cards, but more convenient, and fun.
+
+- **Android** is the main app and the only device that hosts a game.
+- **iPhone, iPad, laptop and desktop** join through their web browser, served by the Android host over local Wi-Fi
+  or a hotspot. No install, no internet.
+- No accounts, ads, analytics or real money.
+
+## Status
+
+Early development. The project foundations are in place and the platform tests are running on real devices.
+There is nothing to play yet. Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md), and what we have
+learned about phones and browsers is in [docs/platform-findings.md](docs/platform-findings.md).
+
+## Building
+
+Needs a JDK (17 or newer) and the Android SDK. Node.js is downloaded by the build.
+
+```
+./gradlew :core:allTests          # engine tests
+./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/
+```
+
+Release builds are signed with the project key when `keystore.properties` is present, and with the shared debug
+key otherwise.
+
+## How this was made
+
+Just Cards is written with the help of Claude Code, Anthropic's AI coding tool. A person decides what to build,
+reviews the work, and tests every phase on real phones, tablets and computers. Bugs and rough edges are ours to
+fix: please report them in the issues.
+
+## License
+
+Code: GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See
+[LICENSE](LICENSE). Artwork and other assets are listed with their sources and licenses in [ASSETS.md](ASSETS.md).
