@@ -215,6 +215,36 @@ class TricksTest {
         assertTrue(s.zone(GameState.DISCARD)!!.cards.none { it.up })
     }
 
+    @Test fun goingAloneBenchesThePartnerAndScoresFourForAllFive() {
+        var aloneHands = 0
+        var fours = 0
+        for (seed in 0 until 300) {
+            var s = Euchre.setup(seed.toLong(), people)
+            val first = s.turn!!
+            // The first bidder goes alone, whatever they hold.
+            s = s.okay(Action.Choose(first, "alone"))
+            val mate = Euchre.partner(s, first)!!
+            assertTrue(Euchre.sitsOut(s, mate))
+            assertEquals(0, s.handOf(mate)!!.cards.size, "the partner's cards are put away")
+            while (s.vars["phase"] != TrickGame.DONE) {
+                s = s.okay(assertNotNull(s.players.firstNotNullOfOrNull { Euchre.bot(s, it.id) }, "seed $seed: someone moves in ${s.vars["phase"]}"))
+                assertTrue(s.turn != mate, "the partner never plays")
+                if (s.vars[TrickGame.WON] != null) assertEquals(3, s.zone(GameState.TABLE)!!.cards.size, "three cards to a trick")
+            }
+            aloneHands++
+            if (Euchre.tricksTaken(s, first) == 5) { fours++; assertEquals(4, s.scores[first]) }
+            assertEquals(24, s.zones.sumOf { it.cards.size })
+        }
+        assertEquals(300, aloneHands)
+        assertTrue(fours > 0, "someone takes all five alone now and then")
+    }
+
+    @Test fun computersSometimesGoAloneWithAMonsterHand() {
+        var alone = 0
+        repeat(40) { seed -> if (playOut(Euchre, seed.toLong()).second.any { it is Action.Choose && (it.choice == "alone" || it.choice == "callalone") }) alone++ }
+        assertTrue(alone > 0, "over 40 games someone went alone")
+    }
+
     @Test fun aFinishedTrickStaysUntilItsWinnerLeads() {
         var s = Spades.setup(11, people)
         while (s.vars["phase"] == "bid") s = s.okay(Action.Choose(s.turn!!, "bid", "3"))

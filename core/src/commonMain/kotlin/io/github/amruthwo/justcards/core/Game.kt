@@ -71,6 +71,8 @@ interface Game : Rules {
     val blurb: String
     val guide: List<GuideSection>
     val scoreLabel: String get() = ""
+    /** Which group the game list shows it in: one of [Games.groups]. */
+    val group: String get() = Games.FAMILY
     /** Empty seats up to [players]' minimum are filled with computer players ([Bots]), who play by [bot]. */
     val computers: Boolean get() = false
     /** How many seats computer players fill up to, when there are fewer people. */

@@ -76,45 +76,66 @@ object PokerHands {
         }
     }
 
+    /** How promising four to a flush or a straight is (0 if neither), for a hand of category [cat] so far. */
+    fun drawing(cards: List<Card>, cat: Int): Double {
+        if (cat >= STRAIGHT) return 0.0
+        var v = 0.0
+        if (cards.groupBy { it.suit }.values.maxOf { it.size } == 4) v = 0.42
+        val ranks = cards.map { high(it.rank) }.toSet().let { if (14 in it) it + 1 else it }
+        if ((1..10).any { lo -> (lo..lo + 4).count { it in ranks } == 4 }) v = maxOf(v, 0.38)
+        return v
+    }
+
     private fun pow(n: Int): Long { var p = 1L; repeat(n) { p *= 15 }; return p }
 }
 
 /**
- * Texas Hold'em, no limit, play-money chips, 2 to 8 players (computer players fill up to four). Each hand: the
- * two players after the dealer button post the blinds, everyone gets two cards only they can see, then four rounds
- * of betting around five shared cards (the flop of three, the turn, the river). The last players in show their
- * cards and the best five-card hand takes the pot; side pots handle anyone all in for less. Chips never run out:
- * anyone who goes broke gets [START] more at the next hand. The game goes on until the host ends it.
+ * What every poker game here shares: play-money chips (scores), blinds of [SMALL] and [BIG], a fresh [START] for
+ * anyone broke at the next hand, no-limit betting rounds, side pots and the showdown. Each game adds how cards are
+ * dealt between betting rounds ([nextRound]), and any rounds that aren't betting ([special]: the draw).
  *
- * Zones: the shared cards are [GameState.TABLE]; hands are owner-only until shown. Scores are chips in front of
- * each player. vars: "phase" = pre | flop | turn | river | done; "button"; "high" (the bet to match this round);
- * "raise" (the last raise, the least the next one must add); "bet:p" (put in this round), "put:p" (this hand),
- * "fold:p", "acted:p", "in:p" (dealt into this hand), "won:p", "show:p" (hand name at a showdown), "result",
- * "order" (the seats when the hand was dealt, so play goes on in the right place when someone leaves).
+ * Zones: shared cards are [GameState.TABLE]; hands are owner-only until shown. Scores are chips in front of each
+ * player. vars: "phase" (the game's rounds, then "done"); "button"; "high" (the bet to match this round); "raise"
+ * (the last raise, the least the next one must add); "bet:p" (put in this round), "put:p" (this hand), "fold:p",
+ * "acted:p", "in:p" (dealt into this hand), "won:p", "show:p" (hand name at a showdown), "result", "order" (the
+ * seats when the hand was dealt, so play goes on in the right place when someone leaves).
  */
-object Holdem : Game {
-    override val id = "holdem"
-    override val name = "Texas Hold'em"
-    override val players = 2..8
+abstract class Poker : Game {
     override val computers = true
     override val fillTo = 4
-    override val blurb = "Two cards each, five to share, and a lot of bluffing. Play money only."
     override val scoreLabel = "chips"
-    override val guide = listOf(
-        GuideSection("Goal", "Win chips by having the best hand when the cards are shown, or by betting until everyone else gives up. Chips are play money: if you run out, you get $START more."),
-        GuideSection("Each hand", "Everyone gets two cards that only they can see. Five shared cards are then laid out in the middle: three at once (the flop), then one (the turn), then one more (the river)."),
-        GuideSection("Betting", "There's a round of betting before the flop and after each new card. On your turn, check (bet nothing) if nobody has bet, or call to match the bet, raise to bet more, or fold to give up the hand."),
-        GuideSection("Blinds", "The two players after the dealer button put in $SMALL and $BIG chips before the cards are dealt, so there's always something to play for. The button moves one seat each hand."),
-        GuideSection("Your hand", "Your hand is the best five cards out of your two and the five shared ones. From best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, a pair, high card."),
-        GuideSection("All in", "You can always bet everything you have. If you can't match a bet, you can still go all in and play for the part of the pot you matched."),
-    )
+    override val group = Games.CASINO
 
-    const val START = 100
-    const val SMALL = 1
-    const val BIG = 2
-    const val PHASE = "phase"
-    const val DONE = "done"
-    private val streets = listOf("pre", "flop", "turn", "river")
+    val START = 100
+    val SMALL = 1
+    val BIG = 2
+    val PHASE = "phase"
+    val DONE = "done"
+    /** Cards dealt to each player at the start of a hand. */
+    abstract val holeCards: Int
+
+    // ------------------------------------------------------------------ what each game decides
+
+    /** The betting round just ended (and two or more are still in): deal on, start the next round, or [finish]. */
+    protected abstract fun nextRound(s: GameState): GameState
+    /** 0 (hopeless) to 1 (the nuts, near enough), for computer players and hints. */
+    protected abstract fun strength(s: GameState, p: String): Double
+    /** "a pair of 9s", "two high cards": what [p] holds, in words. */
+    protected abstract fun holding(s: GameState, p: String): String
+    /** Whether a small call is worth it to see more cards. */
+    protected open fun moreToCome(s: GameState): Boolean = false
+    /** Whether the current phase isn't a betting round (the draw); the hooks below run it. */
+    protected open fun special(s: GameState): Boolean = false
+    protected open fun checkSpecial(s: GameState, a: Action): Reason? = GameRules.notInThisGame
+    protected open fun chooseSpecial(s: GameState, a: Action.Choose): Pair<GameState, Summary>? = null
+    protected open fun afterSpecial(s: GameState, a: Action): GameState = s
+    protected open fun optionsSpecial(s: GameState, p: String): List<Option> = emptyList()
+    protected open fun botSpecial(s: GameState, p: String): Action? = null
+    protected open fun hintSpecial(s: GameState, p: String): Hint? = null
+    protected open fun statusSpecial(s: GameState, viewer: String?): String = ""
+    protected open fun badgeSpecial(s: GameState, p: String): String? = null
+    /** Someone left during a special round; carry on from the seat [from] (just before theirs). */
+    protected open fun continueSpecial(s: GameState, from: String): GameState = s
 
     override fun setup(seed: Long, players: List<Player>): GameState {
         val rng = SeededRandom(seed)
@@ -130,21 +151,24 @@ object Holdem : Game {
         return newHand(s)
     }
 
-    // Small helpers over the vars.
-    private fun n(s: GameState, key: String) = s.vars[key]?.toIntOrNull() ?: 0
-    private fun chips(s: GameState, p: String) = s.scores[p] ?: 0
-    private fun bet(s: GameState, p: String) = n(s, "bet:$p")
-    private fun high(s: GameState) = n(s, "high")
-    private fun inHand(s: GameState, p: String) = s.vars["in:$p"] != null && s.vars["fold:$p"] == null
+    // ------------------------------------------------------------------ helpers
+
+    protected fun n(s: GameState, key: String) = s.vars[key]?.toIntOrNull() ?: 0
+    protected fun chips(s: GameState, p: String) = s.scores[p] ?: 0
+    protected fun bet(s: GameState, p: String) = n(s, "bet:$p")
+    protected fun high(s: GameState) = n(s, "high")
+    protected fun inHand(s: GameState, p: String) = s.vars["in:$p"] != null && s.vars["fold:$p"] == null
     /** Still in the hand and able to bet (not all in). */
-    private fun canBet(s: GameState, p: String) = inHand(s, p) && chips(s, p) > 0
+    protected fun canBet(s: GameState, p: String) = inHand(s, p) && chips(s, p) > 0
     fun pot(s: GameState) = s.vars.filterKeys { it.startsWith("put:") }.values.sumOf { it.toIntOrNull() ?: 0 }
-    private fun toCall(s: GameState, p: String) = minOf(high(s) - bet(s, p), chips(s, p))
+    protected fun toCall(s: GameState, p: String) = minOf(high(s) - bet(s, p), chips(s, p))
     /** The smallest total a raise must reach this round. */
-    private fun minRaiseTo(s: GameState) = high(s) + maxOf(n(s, "raise"), BIG)
+    protected fun minRaiseTo(s: GameState) = high(s) + maxOf(n(s, "raise"), BIG)
+    protected fun cards(s: GameState, p: String) = s.handOf(p)?.cards?.map { s.card(it.id) }.orEmpty()
+    protected fun board(s: GameState) = s.zone(GameState.TABLE)!!.cards.map { s.card(it.id) }
 
     /** Seat order starting after [from]. */
-    private fun after(s: GameState, from: String?): List<String> {
+    protected fun after(s: GameState, from: String?): List<String> {
         val ids = s.players.map { it.id }
         val i = ids.indexOf(from)
         return if (i < 0) ids else ids.drop(i + 1) + ids.take(i + 1)
@@ -157,13 +181,26 @@ object Holdem : Game {
             .withVar("bet:$p", (bet(s, p) + a).toString()).withVar("put:$p", (n(s, "put:$p") + a).toString())
     }
 
-    private fun moveTop(s: GameState, to: String, up: Boolean): GameState {
+    /** Moves the top card of the deck to [to]; if the deck is empty, the discards are shuffled in first. */
+    protected fun moveTop(state: GameState, to: String, up: Boolean): GameState {
+        var s = state
+        if (s.zone(GameState.DECK)!!.cards.isEmpty()) {
+            val rng = SeededRandom(s.rng)
+            val d = s.zone(GameState.DISCARD)!!
+            s = s.withZone(s.zone(GameState.DECK)!!.copy(cards = d.cards.map { it.copy(up = false) }.shuffledWith(rng))).withZone(d.copy(cards = emptyList())).copy(rng = rng.state)
+        }
         val deck = s.zone(GameState.DECK)!!
         val top = deck.cards.last()
         return s.withZone(deck.copy(cards = deck.cards.dropLast(1))).withZone(s.zone(to)!!.let { it.copy(cards = it.cards + Placed(top.id, up)) })
     }
 
-    /** Gathers the cards, moves the button, posts the blinds and deals two cards each. */
+    /** A new betting round after the first: bets cleared, first player after the button to act (or null). */
+    protected fun newRound(state: GameState, phase: String): GameState {
+        val s = state.copy(vars = state.vars.filterKeys { !it.startsWith("bet:") && !it.startsWith("acted:") } + mapOf("high" to "0", "raise" to BIG.toString(), PHASE to phase))
+        return s.copy(turn = nextToAct(s, s.vars["button"]))
+    }
+
+    /** Gathers the cards, moves the button, posts the blinds and deals. */
     private fun newHand(state: GameState): GameState {
         var s = state
         // Everyone's cards back into the deck, shuffled.
@@ -178,17 +215,17 @@ object Holdem : Game {
         s = s.copy(scores = scores, vars = mapOf(PHASE to "pre", "button" to button, "hand" to hand.toString(), "raise" to BIG.toString(), "order" to ids.joinToString(",")) +
             ids.associate { "in:$it" to "1" }, over = false, winners = emptyList())
         if (ids.size < 2) return s.copy(turn = null).withVar(PHASE, DONE).withVar("result", "Waiting for another player.")
-        // Heads-up the button posts the small blind and acts first before the flop.
+        // Heads-up the button posts the small blind and acts first in the first round.
         val order = after(s, button)
         val sb = if (ids.size == 2) button else order[0]
         val bb = after(s, sb)[0]
         s = put(put(s, sb, SMALL), bb, BIG).withVar("high", BIG.toString())
-        repeat(2) { for (p in after(s, sb).let { listOf(sb) + it.dropLast(1) }) s = moveTop(s, GameState.handId(p), false) }
+        repeat(holeCards) { for (p in after(s, sb).let { listOf(sb) + it.dropLast(1) }) s = moveTop(s, GameState.handId(p), false) }
         return s.copy(turn = nextToAct(s, bb))
     }
 
     /** Who acts after [from] this round, or null when the round is over. */
-    private fun nextToAct(s: GameState, from: String?): String? {
+    protected fun nextToAct(s: GameState, from: String?): String? {
         val live = s.players.map { it.id }.filter { inHand(s, it) }
         if (live.size <= 1) return null
         val betting = live.filter { canBet(s, it) }
@@ -198,26 +235,15 @@ object Holdem : Game {
         return after(s, from).firstOrNull { it in owing }
     }
 
-    /** After a betting action by [p]: the next player, or the next street, or the showdown. */
-    private fun advance(state: GameState, p: String): GameState {
-        var s = state
+    /** After a betting action by [p]: the next player, or the next round, or the showdown. */
+    private fun advance(s: GameState, p: String): GameState {
         nextToAct(s, p)?.let { return s.copy(turn = it) }
         if (s.players.count { inHand(s, it.id) } <= 1) return finish(s)
-        // The round is over: on to the next street, dealing out the rest if at most one player can still bet.
-        while (true) {
-            val street = streets.indexOf(s.vars[PHASE])
-            if (street == streets.lastIndex) return finish(s)
-            s = s.copy(vars = s.vars.filterKeys { !it.startsWith("bet:") && !it.startsWith("acted:") } + mapOf("high" to "0", "raise" to BIG.toString()))
-            s = moveTop(s, GameState.DISCARD, false) // burn a card
-            repeat(if (street == 0) 3 else 1) { s = moveTop(s, GameState.TABLE, true) }
-            s = s.withVar(PHASE, streets[street + 1])
-            val first = nextToAct(s, s.vars["button"])
-            if (first != null) return s.copy(turn = first)
-        }
+        return nextRound(s)
     }
 
     /** Ends the hand: one player left takes everything, or the best hands share each pot. */
-    private fun finish(state: GameState): GameState {
+    protected fun finish(state: GameState): GameState {
         var s = state.copy(turn = null).withVar(PHASE, DONE)
         val live = s.players.map { it.id }.filter { inHand(s, it) }
         val puts = s.vars.filterKeys { it.startsWith("put:") }.mapKeys { it.key.removePrefix("put:") }.mapValues { it.value.toIntOrNull() ?: 0 }
@@ -226,15 +252,15 @@ object Holdem : Game {
             won[live[0]] = puts.values.sum()
             s = s.withVar("result", "${name(s, live[0])} wins ${puts.values.sum()} chips. Everyone else folded.")
         } else {
-            val board = s.zone(GameState.TABLE)!!.cards.map { s.card(it.id) }
-            val score = live.associateWith { p -> PokerHands.best(board + s.handOf(p)!!.cards.map { s.card(it.id) }) }
+            val board = board(s)
+            val score = live.associateWith { p -> PokerHands.best(board + cards(s, p)) }
             // Side pots: each level of what was put in is shared by the best hand among those who put that much.
             var prev = 0
             for (level in puts.values.filter { it > 0 }.distinct().sorted()) {
                 val amount = puts.values.sumOf { minOf(it, level) - minOf(it, prev) }
-                val eligible = live.filter { (puts[it] ?: 0) >= level }
+                val eligible = live.filter { (puts[it] ?: 0) >= level }.ifEmpty { live }
                 prev = level
-                if (eligible.isEmpty() || amount == 0) { won[live.maxBy { score.getValue(it) }] = (won[live.maxBy { score.getValue(it) }] ?: 0) + amount; continue }
+                if (amount == 0) continue
                 val best = eligible.maxOf { score.getValue(it) }
                 val winners = after(s, s.vars["button"]).filter { it in eligible && score.getValue(it) == best }
                 winners.forEachIndexed { i, w -> won[w] = (won[w] ?: 0) + amount / winners.size + if (i < amount % winners.size) 1 else 0 }
@@ -253,12 +279,15 @@ object Holdem : Game {
         return s
     }
 
+    // ------------------------------------------------------------------ rules
+
     override fun check(state: GameState, action: Action): Reason? {
         if (GameRules.alwaysAllowed(state, action)) return null
+        if (action is Action.Choose && action.choice == "next") return if (state.vars[PHASE] == DONE) null else Reason("not_yet", "The hand isn't over yet.")
+        if (state.vars[PHASE] == DONE) return Reason("hand_over", "This hand is over. Deal the next one.")
+        if (special(state)) return checkSpecial(state, action)
         if (action !is Action.Choose) return Reason("use_buttons", "Use the poker buttons: check, call, raise or fold.")
         val p = action.by
-        if (action.choice == "next") return if (state.vars[PHASE] == DONE) null else Reason("not_yet", "The hand isn't over yet.")
-        if (state.vars[PHASE] == DONE) return Reason("hand_over", "This hand is over. Deal the next one.")
         if (state.turn != p) return GameRules.notYourTurn
         return when (action.choice) {
             "fold" -> null
@@ -278,9 +307,10 @@ object Holdem : Game {
         }
     }
 
-    override fun choose(state: GameState, action: Action.Choose): Pair<GameState, Summary> {
+    override fun choose(state: GameState, action: Action.Choose): Pair<GameState, Summary>? {
         val p = action.by
         if (action.choice == "next") return newHand(state) to Summary("gather", p)
+        if (special(state)) return chooseSpecial(state, action)
         var s = state.withVar("acted:$p", "1")
         val type = when (action.choice) {
             "fold" -> { s = s.withVar("fold:$p", "1"); "fold" }
@@ -318,24 +348,28 @@ object Holdem : Game {
                         val order = s.vars["order"]?.split(",").orEmpty()
                         val i = order.indexOf(p)
                         val before = (order.take(maxOf(i, 0)).reversed() + order.drop(i + 1).reversed()).firstOrNull { id -> s.players.any { it.id == id } }
-                        advance(s.copy(turn = null), before ?: s.vars["button"] ?: p)
+                            ?: s.vars["button"] ?: p
+                        if (special(s)) continueSpecial(s.copy(turn = null), before) else advance(s.copy(turn = null), before)
                     }
                     else -> s
                 }
             }
-        }
+        } else if (action is Action.Move && special(s)) s = afterSpecial(s, action)
         return s
     }
 
+    // ------------------------------------------------------------------ what players see and can do
+
     override fun options(state: GameState, player: String): List<Option> {
         if (state.vars[PHASE] == DONE) return if (state.players.any { it.id == player }) listOf(Option("Next hand", Action.Choose(player, "next"), primary = true)) else emptyList()
+        if (special(state)) return optionsSpecial(state, player)
         if (state.turn != player) return emptyList()
         val owe = high(state) - bet(state, player)
         val c = chips(state, player)
         val most = bet(state, player) + c
         val advice = advise(state, player)
         val out = mutableListOf<Option>()
-        out += Option("Fold", Action.Choose(player, "fold"), primary = advice == "fold")
+        out += Option("Fold", Action.Choose(player, "fold"), primary = advice == "fold" && owe > 0)
         out += if (owe <= 0) Option("Check", Action.Choose(player, "check"), primary = advice == "check" || advice == "fold")
             else Option(if (c <= owe) "Call $c (all in)" else "Call ${minOf(owe, c)}", Action.Choose(player, "call"), primary = advice == "call")
         if (c > owe) {
@@ -349,11 +383,133 @@ object Holdem : Game {
         return out
     }
 
-    // How good a hand is, for the computer players and the hints: 0 (hopeless) to 1 (the nuts, near enough).
-    private fun strength(s: GameState, p: String): Double {
-        val hole = s.handOf(p)?.cards?.map { s.card(it.id) } ?: return 0.0
+    /** "fold", "check", "call" or "raise": what a sensible player would do now. */
+    protected fun advise(s: GameState, p: String, bluff: Boolean = false): String {
+        val st = strength(s, p)
+        val owe = toCall(s, p)
+        val price = if (owe <= 0) 0.0 else owe.toDouble() / (pot(s) + owe)
+        return when {
+            st >= 0.75 || (bluff && owe == 0) -> "raise"
+            owe <= 0 -> if (st >= 0.55) "raise" else "check"
+            st >= 0.5 && owe <= chips(s, p) / 3 -> "call"
+            st >= price + 0.15 -> "call"
+            owe <= BIG && st >= 0.2 && moreToCome(s) -> "call" // cheap enough to see more cards
+            else -> "fold"
+        }
+    }
+
+    override fun bot(state: GameState, player: String): Action? {
+        if (state.vars[PHASE] == DONE) return null
+        if (special(state)) return botSpecial(state, player)
+        if (state.turn != player) return null
+        // A little unpredictability that replays the same: now and then a bet on nothing.
+        val dice = ((state.seq * 31 + player.hashCode()) % 100 + 100) % 100
+        val opts = options(state, player)
+        return when (advise(state, player, bluff = dice < 8)) {
+            "raise" -> opts.firstOrNull { it.label.startsWith("Bet") || it.label.startsWith("Raise") }?.action
+                ?: opts.firstOrNull { it.label.startsWith("Call") || it.label == "Check" }?.action
+            "call" -> opts.firstOrNull { it.label.startsWith("Call") }?.action ?: opts.firstOrNull { it.label == "Check" }?.action
+            "check" -> opts.firstOrNull { it.label == "Check" }?.action
+            else -> opts.firstOrNull { it.label == "Check" }?.action ?: opts.firstOrNull { it.label == "Fold" }?.action
+        }
+    }
+
+    override fun hint(state: GameState, player: String): Hint? {
+        if (state.vars[PHASE] == DONE) return null
+        if (special(state)) return hintSpecial(state, player)
+        if (state.turn != player) return null
+        val mine = cards(state, player)
+        if (mine.isEmpty()) return null
+        val have = holding(state, player)
+        val owe = toCall(state, player)
+        val text = when (advise(state, player)) {
+            "raise" -> "You have $have. That's strong: bet or raise to build the pot."
+            "call" -> "You have $have. Calling $owe to win a pot of ${pot(state)} is worth it."
+            "check" -> "You have $have. Checking is free: see what comes."
+            else -> "You have $have. Folding saves your chips for a better hand."
+        }
+        return Hint(text, mine.map { it.id })
+    }
+
+    override fun status(state: GameState, viewer: String?): String {
+        if (state.vars[PHASE] == DONE) return state.vars["result"] ?: "Hand over."
+        val potText = "Pot ${pot(state)}."
+        if (special(state)) return "$potText ${statusSpecial(state, viewer)}"
+        val owe = viewer?.let { high(state) - bet(state, it) } ?: 0
+        return when (state.turn) {
+            null -> potText
+            viewer -> if (owe > 0) "$potText Your turn: $owe to call." else "$potText Your turn: check or bet."
+            else -> "$potText ${name(state, state.turn)} to act."
+        }
+    }
+
+    override fun badges(state: GameState): Map<String, String> = state.players.associate { p ->
+        val id = p.id
+        val parts = mutableListOf<String>()
+        if (state.vars["button"] == id) parts += "dealer"
+        when {
+            state.vars[PHASE] == DONE -> {
+                state.vars["won:$id"]?.let { parts += "won $it" }
+                state.vars["show:$id"]?.let { parts += it }
+            }
+            state.vars["in:$id"] == null -> parts += "next hand"
+            state.vars["fold:$id"] != null -> parts += "folded"
+            special(state) -> badgeSpecial(state, id)?.let { parts += it }
+            chips(state, id) == 0 -> parts += "all in"
+            bet(state, id) > 0 -> parts += "bet ${bet(state, id)}"
+            state.vars["acted:$id"] != null -> parts += "checked"
+        }
+        id to parts.joinToString(" · ")
+    }.filterValues { it.isNotEmpty() }
+}
+
+/**
+ * Texas Hold'em, no limit, 2 to 8 players (computer players fill up to four). Two cards each that only their owner
+ * sees, then four rounds of betting around five shared cards: the flop of three, the turn, the river.
+ */
+object Holdem : Poker() {
+    override val id = "holdem"
+    override val name = "Texas Hold'em"
+    override val players = 2..8
+    override val holeCards = 2
+    override val blurb = "Two cards each, five to share, and a lot of bluffing. Play money only."
+    override val guide = listOf(
+        GuideSection("Goal", "Win chips by having the best hand when the cards are shown, or by betting until everyone else gives up. Chips are play money: if you run out, you get $START more."),
+        GuideSection("Each hand", "Everyone gets two cards that only they can see. Five shared cards are then laid out in the middle: three at once (the flop), then one (the turn), then one more (the river)."),
+        GuideSection("Betting", "There's a round of betting before the flop and after each new card. On your turn, check (bet nothing) if nobody has bet, or call to match the bet, raise to bet more, or fold to give up the hand."),
+        GuideSection("Blinds", "The two players after the dealer button put in $SMALL and $BIG chips before the cards are dealt, so there's always something to play for. The button moves one seat each hand."),
+        GuideSection("Your hand", "Your hand is the best five cards out of your two and the five shared ones. From best to worst: straight flush, four of a kind, full house, flush, straight, three of a kind, two pair, a pair, high card."),
+        GuideSection("All in", "You can always bet everything you have. If you can't match a bet, you can still go all in and play for the part of the pot you matched."),
+    )
+    private val streets = listOf("pre", "flop", "turn", "river")
+
+    override fun moreToCome(s: GameState) = board(s).isNotEmpty()
+
+    override fun nextRound(s: GameState): GameState {
+        // On to the next street, dealing out the rest if at most one player can still bet.
+        var st = s
+        while (true) {
+            val street = streets.indexOf(st.vars[PHASE])
+            if (street == streets.lastIndex) return finish(st)
+            st = moveTop(st, GameState.DISCARD, false) // burn a card
+            repeat(if (street == 0) 3 else 1) { st = moveTop(st, GameState.TABLE, true) }
+            st = newRound(st, streets[street + 1])
+            if (st.turn != null) return st
+        }
+    }
+
+    override fun holding(s: GameState, p: String): String {
+        val hole = cards(s, p)
+        val board = board(s)
+        if (board.isNotEmpty()) return PokerHands.describe(PokerHands.best(board + hole))
+        val (a, b) = hole.map { PokerHands.high(it.rank) }.sortedDescending()
+        return when { a == b -> "a pair in your hand"; a >= 13 && b >= 10 -> "two high cards"; hole[0].suit == hole[1].suit -> "two of a suit"; else -> "two unmatched cards" }
+    }
+
+    override fun strength(s: GameState, p: String): Double {
+        val hole = cards(s, p)
         if (hole.size < 2) return 0.0
-        val board = s.zone(GameState.TABLE)!!.cards.map { s.card(it.id) }
+        val board = board(s)
         val (a, b) = hole.map { PokerHands.high(it.rank) }.sortedDescending()
         if (board.isEmpty()) {
             var v = (a + b) / 28.0 * 0.55
@@ -378,89 +534,7 @@ object Holdem : Game {
         }
         if (cat <= boardCat && cat < PokerHands.STRAIGHT) v = minOf(v, 0.3)
         // Draws, while there are cards to come.
-        if (board.size < 5) {
-            val suits = (board + hole).groupBy { it.suit }.values.maxOf { it.size }
-            if (suits == 4 && cat < PokerHands.STRAIGHT) v = maxOf(v, 0.42)
-            val ranks = (board + hole).map { PokerHands.high(it.rank) }.toSet().let { if (14 in it) it + 1 else it }
-            if ((1..10).any { lo -> (lo..lo + 4).count { it in ranks } == 4 } && cat < PokerHands.STRAIGHT) v = maxOf(v, 0.38)
-        }
+        if (board.size < 5) v = maxOf(v, PokerHands.drawing(board + hole, cat))
         return v
     }
-
-    /** "fold", "check", "call" or "raise": what a sensible player would do now. */
-    private fun advise(s: GameState, p: String, bluff: Boolean = false): String {
-        val st = strength(s, p)
-        val owe = toCall(s, p)
-        val price = if (owe <= 0) 0.0 else owe.toDouble() / (pot(s) + owe)
-        return when {
-            st >= 0.75 || (bluff && owe == 0) -> "raise"
-            owe <= 0 -> if (st >= 0.55) "raise" else "check"
-            st >= 0.5 && owe <= chips(s, p) / 3 -> "call"
-            st >= price + 0.15 -> "call"
-            owe <= BIG && st >= 0.2 && s.zone(GameState.TABLE)!!.cards.isNotEmpty() -> "call" // cheap enough to see another card
-            else -> "fold"
-        }
-    }
-
-    override fun bot(state: GameState, player: String): Action? {
-        if (state.vars[PHASE] == DONE || state.turn != player) return null
-        // A little unpredictability that replays the same: now and then a bet on nothing.
-        val dice = ((state.seq * 31 + player.hashCode()) % 100 + 100) % 100
-        val opts = options(state, player)
-        return when (advise(state, player, bluff = dice < 8)) {
-            "raise" -> opts.firstOrNull { it.label.startsWith("Bet") || it.label.startsWith("Raise") }?.action
-                ?: opts.firstOrNull { it.label.startsWith("Call") || it.label == "Check" }?.action
-            "call" -> opts.firstOrNull { it.label.startsWith("Call") }?.action ?: opts.firstOrNull { it.label == "Check" }?.action
-            "check" -> opts.firstOrNull { it.label == "Check" }?.action
-            else -> opts.firstOrNull { it.label == "Check" }?.action ?: opts.firstOrNull { it.label == "Fold" }?.action
-        }
-    }
-
-    override fun hint(state: GameState, player: String): Hint? {
-        if (state.vars[PHASE] == DONE || state.turn != player) return null
-        val hole = state.handOf(player)?.cards?.map { state.card(it.id) }.orEmpty()
-        val board = state.zone(GameState.TABLE)!!.cards.map { state.card(it.id) }
-        if (hole.size < 2) return null
-        val have = if (board.isEmpty()) {
-            val (a, b) = hole.map { PokerHands.high(it.rank) }.sortedDescending()
-            when { a == b -> "a pair in your hand"; a >= 13 && b >= 10 -> "two high cards"; hole[0].suit == hole[1].suit -> "two of a suit"; else -> "two unmatched cards" }
-        } else PokerHands.describe(PokerHands.best(board + hole))
-        val owe = toCall(state, player)
-        val text = when (advise(state, player)) {
-            "raise" -> "You have $have. That's strong: bet or raise to build the pot."
-            "call" -> "You have $have. Calling $owe to win a pot of ${pot(state)} is worth it."
-            "check" -> "You have $have. Checking is free: see the next card."
-            else -> "You have $have. Folding saves your chips for a better hand."
-        }
-        return Hint(text, hole.map { it.id })
-    }
-
-    override fun status(state: GameState, viewer: String?): String {
-        if (state.vars[PHASE] == DONE) return state.vars["result"] ?: "Hand over."
-        val potText = "Pot ${pot(state)}."
-        val owe = viewer?.let { high(state) - bet(state, it) } ?: 0
-        return when (state.turn) {
-            null -> potText
-            viewer -> if (owe > 0) "$potText Your turn: $owe to call." else "$potText Your turn: check or bet."
-            else -> "$potText ${name(state, state.turn)} to act."
-        }
-    }
-
-    override fun badges(state: GameState): Map<String, String> = state.players.associate { p ->
-        val id = p.id
-        val parts = mutableListOf<String>()
-        if (state.vars["button"] == id) parts += "dealer"
-        when {
-            state.vars[PHASE] == DONE -> {
-                state.vars["won:$id"]?.let { parts += "won $it" }
-                state.vars["show:$id"]?.let { parts += it }
-            }
-            state.vars["in:$id"] == null -> parts += "next hand"
-            state.vars["fold:$id"] != null -> parts += "folded"
-            chips(state, id) == 0 -> parts += "all in"
-            bet(state, id) > 0 -> parts += "bet ${bet(state, id)}"
-            state.vars["acted:$id"] != null -> parts += "checked"
-        }
-        id to parts.joinToString(" · ")
-    }.filterValues { it.isNotEmpty() }
 }

@@ -139,4 +139,56 @@ class HoldemTest {
         assertEquals(Holdem.DONE, s.vars[Holdem.PHASE], "one player left wins")
         assertNull(Holdem.bot(s, "a"))
     }
+
+    @Test fun drawSwapsUpToThreeCardsOrFourKeepingAnAce() {
+        var s = FiveCardDraw.setup(2, people.take(3))
+        assertEquals(5, s.handOf("a")!!.cards.size)
+        // Everyone calls, the big blind checks: on to the draw, starting after the button (Ann), so Ben.
+        s = s.okay(Action.Choose("a", "call")).okay(Action.Choose("b", "call")).okay(Action.Choose("c", "check"))
+        assertEquals("draw", s.vars[FiveCardDraw.PHASE]); assertEquals("b", s.turn)
+        val hand = s.handOf("b")!!.cards.map { it.id }
+        // Discard two, take one back, discard it again.
+        s = s.okay(Action.Move("b", listOf(hand[0]), GameState.DISCARD)).okay(Action.Move("b", listOf(hand[1]), GameState.DISCARD))
+        assertTrue(s.zone(GameState.DISCARD)!!.cards.none { it.up }, "thrown cards lie face down")
+        s = s.okay(Action.Choose("b", "undo"))
+        assertEquals(4, s.handOf("b")!!.cards.size)
+        s = s.okay(Action.Move("b", listOf(hand[1]), GameState.DISCARD)).okay(Action.Move("b", listOf(hand[2]), GameState.DISCARD))
+        // A fourth only if the card kept would be an ace.
+        val left = s.handOf("b")!!.cards.map { s.card(it.id) }
+        val fourth = Engine.apply(s, Action.Move("b", listOf(left[0].id), GameState.DISCARD))
+        val four = left[1].rank == Rank.ACE
+        if (four) { assertIs<Outcome.Applied>(fourth); s = (fourth as Outcome.Applied).state }
+        else assertEquals("too_many", assertIs<Outcome.Rejected>(fourth).reason.code)
+        s = s.okay(Action.Choose("b", "draw"))
+        assertEquals(5, s.handOf("b")!!.cards.size)
+        assertEquals(if (four) "4" else "3", s.vars["drew:b"])
+        assertEquals("c", s.turn)
+        s = s.okay(Action.Choose("c", "draw")).okay(Action.Choose("a", "draw"))
+        assertEquals("post", s.vars[FiveCardDraw.PHASE], "after the draw, the second betting round")
+        assertEquals("b", s.turn)
+        val chips = 3 * FiveCardDraw.START
+        for (p in listOf("b", "c", "a")) s = s.okay(Action.Choose(p, "check"))
+        assertEquals(FiveCardDraw.DONE, s.vars[FiveCardDraw.PHASE])
+        assertEquals(chips, s.scores.values.sum())
+        assertEquals(52, s.zones.sumOf { it.cards.size })
+    }
+
+    @Test fun computersPlayFiveCardDraw() {
+        repeat(10) { seed ->
+            var s = FiveCardDraw.setup(seed.toLong(), Bots.fill(FiveCardDraw, listOf(Player("wann", "Ann"))))
+            var hands = 0
+            var steps = 0
+            var sawThree = false
+            while (hands < 30 && steps++ < 20_000) {
+                val a = if (s.vars[FiveCardDraw.PHASE] == FiveCardDraw.DONE) { hands++; Action.Choose("wann", "next") }
+                    else Bots.next(s) ?: FiveCardDraw.options(s, s.turn!!).first { it.label == "Check" || it.label.startsWith("Call") || it.label == "Stand pat" }.action
+                s = s.okay(a)
+                assertEquals(52, s.zones.sumOf { it.cards.size })
+                assertTrue(s.handOf("wann")!!.cards.size <= 5)
+                if (s.vars.any { it.key.startsWith("drew:cpu") && it.value == "3" }) sawThree = true
+            }
+            assertEquals(30, hands, "seed $seed: hands keep coming")
+            assertTrue(sawThree, "seed $seed: computer players swap three cards")
+        }
+    }
 }

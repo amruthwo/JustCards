@@ -7,6 +7,7 @@ package io.github.amruthwo.justcards.core
  * picked up and what comes with them, and where a tap sends a card. Klondike, FreeCell and Spider.
  */
 interface Solitaire : Game {
+    override val group: String get() = Games.SOLITAIRE
     /** Columns, left to right, each cascading down the screen. */
     val columns: List<String>
     /** Where finished cards go; the victory cascade plays from these. */

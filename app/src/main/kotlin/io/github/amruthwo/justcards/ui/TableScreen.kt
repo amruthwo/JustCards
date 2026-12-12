@@ -600,45 +600,86 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // Wide but short (a phone on its side): a wider dialog with the games in two columns.
     val twoCol = cfg.screenWidthDp >= 600 && cfg.screenHeightDp < 600
+    // Search, a filter for games everyone here can play, and the order: by group, by name, or by players.
+    var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
+    var sort by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Settings.gameSort.value) }
+    var fits by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    fun bots(g: Game) = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
+    fun everyonePlays(g: Game) = (seated >= g.players.first || bots(g) > 0) && seated <= g.players.last
+    val found = Games.search(query).filter { !fits || everyonePlays(it) }
+    val sections: List<Pair<String?, List<Game>>> = when (sort) {
+        "name" -> listOf(null to found.sortedBy { it.name })
+        "players" -> listOf(null to found.sortedWith(compareBy<Game>({ it.players.first }, { it.players.last }, { it.name })))
+        else -> Games.groups.map { gr -> gr to found.filter { it.group == gr } }.filter { it.second.isNotEmpty() }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         modifier = if (twoCol) Modifier.widthIn(max = 760.dp).fillMaxWidth(0.92f) else Modifier,
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !twoCol),
         title = { Text(if (twoCol) "Choose a game · $seated at the table" else "Choose a game") },
         text = {
-            androidx.compose.foundation.layout.FlowRow(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (twoCol) 2 else 1) {
-                if (!twoCol) Text("$seated at the table.", style = MaterialTheme.typography.bodySmall, modifier = Modifier.fillMaxWidth())
-                for (g in Games.all) {
-                    val r = g.players
-                    val count = if (r.first == r.last) (if (r.first == 1) "Solo" else "${r.first} players") else "${r.first}–${r.last} players"
-                    val bots = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
-                    val note = when {
-                        bots > 0 -> "${r.first} players: you and $bots computer ${if (bots == 1) "player" else "players"}".let { if (seated > 1) it.replace("you and", "$seated of you and") else it }
-                        seated < r.first -> "Needs ${r.first - seated} more ${if (r.first - seated == 1) "player" else "players"}."
-                        seated > r.last && r.last == 1 -> "Only you play; the others watch."
-                        seated > r.last -> "The first ${r.last} play; the others watch."
-                        else -> null
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.OutlinedTextField(
+                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    placeholder = { Text("Search games") },
+                    leadingIcon = { Text("⌕", style = MaterialTheme.typography.titleLarge) },
+                    trailingIcon = if (query.isEmpty()) null else ({ androidx.compose.material3.IconButton(onClick = { query = "" }, Modifier.semantics { contentDescription = "Clear search" }) { Text("✕") } }),
+                    shape = MaterialTheme.shapes.extraLarge,
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                )
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FilterChip(fits, { fits = !fits }, label = { Text(if (seated == 1) "Just me" else "All $seated of us") })
+                    androidx.compose.material3.VerticalDivider(Modifier.height(24.dp))
+                    for ((key, label) in listOf("group" to "Groups", "name" to "A–Z", "players" to "Players")) {
+                        FilterChip(sort == key, { sort = key; Settings.setGameSort(key) }, label = { Text(label) })
                     }
-                    // One compact row per game, so all five fit on a phone without scrolling.
-                    Surface(Modifier.weight(1f), shape = MaterialTheme.shapes.large, color = if (g === current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
-                        Row(Modifier.padding(start = 14.dp, end = 6.dp, top = if (twoCol) 2.dp else 8.dp, bottom = if (twoCol) 2.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
-                                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
-                                Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
-                                    color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            if (g !== Freestyle) RoundButton("?", "How to play ${g.name}", MaterialTheme.colorScheme.onSurface) { guide(g) }
-                            Spacer(Modifier.width(4.dp))
-                            Button(onClick = { start(g) }, enabled = seated >= r.first || bots > 0, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text(if (g === current) "Restart" else "Play", maxLines = 1) }
-                        }
+                }
+                if (!twoCol) Text("$seated at the table.", style = MaterialTheme.typography.bodySmall)
+                androidx.compose.foundation.layout.FlowRow(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (twoCol) 2 else 1,
+                ) {
+                    if (found.isEmpty()) Text(if (query.isNotBlank()) "No games match \u201c${query.trim()}\u201d." else "No games fit everyone here. Turn off the filter to see them all.",
+                        style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp))
+                    for ((head, games) in sections) {
+                        head?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
+                        for (g in games) GameRow(g, g === current, seated, twoCol, Modifier.weight(1f), { guide(g) }, { start(g) })
                     }
                 }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
     )
+}
+
+/** One compact row in the game list: name, who plays, how-to-play, Play. */
+@Composable
+private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, modifier: Modifier, guide: () -> Unit, start: () -> Unit) {
+    val r = g.players
+    val count = if (r.first == r.last) (if (r.first == 1) "Solo" else "${r.first} players") else "${r.first}–${r.last} players"
+    val bots = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
+    val seats = maxOf(seated, g.fillTo)
+    val note = when {
+        bots > 0 -> "$seats players: you and $bots computer ${if (bots == 1) "player" else "players"}".let { if (seated > 1) it.replace("you and", "$seated of you and") else it }
+        seated < r.first -> "Needs ${r.first - seated} more ${if (r.first - seated == 1) "player" else "players"}."
+        seated > r.last && r.last == 1 -> "Only you play; the others watch."
+        seated > r.last -> "The first ${r.last} play; the others watch."
+        else -> null
+    }
+    Surface(modifier, shape = MaterialTheme.shapes.large, color = if (current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Row(Modifier.padding(start = 14.dp, end = 6.dp, top = if (twoCol) 2.dp else 8.dp, bottom = if (twoCol) 2.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
+                Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                    color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (g !== Freestyle) RoundButton("?", "How to play ${g.name}", MaterialTheme.colorScheme.onSurface) { guide() }
+            Spacer(Modifier.width(4.dp))
+            Button(onClick = start, enabled = seated >= r.first || bots > 0, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text(if (current) "Restart" else "Play", maxLines = 1) }
+        }
+    }
 }
 
 /** A game's rules, in short sections. */

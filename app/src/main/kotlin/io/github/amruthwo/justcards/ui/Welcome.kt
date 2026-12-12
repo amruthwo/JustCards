@@ -49,7 +49,7 @@ private val pages = listOf(
     Page("freeplay", "A deck of cards in your pocket", "Deal, draw, play and pass, just like at a real table. No accounts, no ads, and no internet needed."),
     Page("launcher", "Friends join from any phone", "Host from your Android phone. Friends scan the QR code, type the six-digit code at amruthwo.github.io/JustCards, or find your game in the app."),
     Page("give", "Drag, tap and give", "Drag a card to play it, tap cards to select them, and drop a card on someone's seat to hand it to them face down."),
-    Page("crazy-eights", "Real games, with hints", "Crazy Eights, Go Fish, Blackjack, Hold'em, Hearts, Spades, Euchre and three solitaires. The app keeps the rules, suggests a move if you like, and says why when something isn't allowed."),
+    Page("crazy-eights", "Real games, with hints", "Crazy Eights, Go Fish, Blackjack, two kinds of poker, Hearts, Spades, Euchre and three solitaires. The app keeps the rules, suggests a move if you like, and says why when something isn't allowed."),
     Page("blackjack", "Play money only", "Blackjack chips never cost anything. A tablet or laptop can be the shared table, latecomers wait for the next game, and hosting can move to another phone."),
 )
 

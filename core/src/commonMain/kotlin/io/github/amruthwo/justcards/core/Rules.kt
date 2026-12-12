@@ -37,6 +37,7 @@ object FreestyleRules : Rules {
 object Freestyle : Game, Rules by FreestyleRules {
     override val id = "freestyle"
     override val name = "Free play"
+    override val group = Games.FREE
     override val players = 1..12
     override val blurb = "One deck and no rules: deal, draw, play and pass however you like."
     override val guide = listOf(
@@ -49,8 +50,22 @@ object Freestyle : Game, Rules by FreestyleRules {
 
 /** Every game the host can start. */
 object Games {
-    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, GoFish, Blackjack, Holdem, Hearts, Spades, Euchre, Klondike, FreeCell, Spider) }
+    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, GoFish, Blackjack, Holdem, FiveCardDraw, Hearts, Spades, Euchre, Klondike, FreeCell, Spider) }
     fun byId(id: String): Game = all.firstOrNull { it.id == id } ?: Freestyle
+
+    const val FREE = "Free play"
+    const val FAMILY = "Family games"
+    const val CASINO = "Casino and poker"
+    const val TRICKS = "Trick-taking"
+    const val SOLITAIRE = "Solitaire"
+    /** The groups of the game list, in order. */
+    val groups = listOf(FREE, FAMILY, CASINO, TRICKS, SOLITAIRE)
+
+    /** Games whose name, blurb or group mentions [query] (every word of it, any case), in [all]'s order. */
+    fun search(query: String, games: List<Game> = all): List<Game> {
+        val words = query.lowercase().split(" ").filter { it.isNotBlank() }
+        return games.filter { g -> words.all { w -> listOf(g.name, g.blurb, g.group, g.id).any { it.lowercase().contains(w) } } }
+    }
 
     /** Every game's rules, as JSON for GET /games. */
     fun guidesJson(): String = Wire.json.encodeToString(

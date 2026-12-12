@@ -420,3 +420,21 @@ Checklist:
 - [ ] FreeCell: tap to send cards to cells and home; drag a run; the "not enough free space" message.
 - [ ] Spider: tap the stock to deal; a full run clears away; cards readable on the phone (ten columns).
 - [ ] Klondike still plays as before (it moved onto the shared solitaire code).
+
+## Phase 6 (part 3): five-card draw, Euchre alone, the game list (2026-12-12)
+
+- **Five-card draw** (`core/FiveCardDraw.kt`) on a shared poker base (`core/Poker.kt`, Hold'em moved onto it):
+  bet, draw, bet, showdown. Swap up to three cards (four keeping an ace): select a card, Discard (face down),
+  Take back undoes, then Draw N or Stand pat. Seat labels show how many each player drew.
+- **Euchre going alone**: "Order up alone" / "Pick up alone" in the first round, "(suit) alone" for the
+  strongest suit in the second (any suit is accepted). The partner's cards go face down on the discard pile and
+  they sit out; tricks have three cards; all five alone scores 4. If the partner was the dealer, the turned card
+  isn't picked up. Computer players go alone with a very strong hand. `TrickGame.sitsOut`/`active`/`nextActive`.
+- **Game list**: games have a group (`Game.group`: Free play, Family games, Casino and poker, Trick-taking,
+  Solitaire). The picker has a search box (name, blurb or group, every word), an "All N of us" filter for games
+  everyone can play, and order by Groups, A-Z or Players (remembered, `Settings.gameSort`).
+
+Checklist:
+- [ ] Five-card draw: discard two, take one back, draw; the four-with-an-ace rule; computer players' draws.
+- [ ] Euchre: go alone (both rounds); partner shows "sitting out"; three-card tricks; 4 points for all five.
+- [ ] Game list: search "poker", "solitaire", a typo-free partial name; the filter; each sort; landscape.

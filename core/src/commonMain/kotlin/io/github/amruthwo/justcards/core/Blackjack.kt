@@ -19,6 +19,7 @@ object Blackjack : Game {
     override val players = 1..6
     override val blurb = "Beat the dealer to 21 without going over. Play money only."
     override val scoreLabel = "chips"
+    override val group = Games.CASINO
     override val guide = listOf(
         GuideSection("Goal", "Finish closer to 21 than the dealer without going over. Everyone plays against the dealer, not each other."),
         GuideSection("Card values", "Number cards count their number, J, Q and K count 10, and an ace counts 1 or 11, whichever helps."),

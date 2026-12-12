@@ -13,8 +13,11 @@ import io.github.amruthwo.justcards.core.GameRules.suitSymbol
  * must name one if it comes back to them ("stick the dealer"). The jack of trump is the highest card (right bower),
  * then the other jack of the same colour (left bower), which counts as a trump. The side that chose trump scores 1
  * for 3 or 4 tricks and 2 for all 5; if it takes fewer than 3 it is euchred and the others score 2. First to 10.
+ * Whoever chooses trump may go alone: their partner's cards go face down on the discard pile and the partner sits
+ * the hand out (if that's the dealer, the turned card isn't picked up). All five tricks alone score 4.
  *
- * vars: "up" = the turned-up card's suit, "maker" = who chose trump, "passes" = passes so far in this round of bidding.
+ * vars: "up" = the turned-up card's suit, "maker" = who chose trump, "passes" = passes so far in this round of
+ * bidding, "alone" = the maker, when going alone.
  */
 object Euchre : TrickGame() {
     override val id = "euchre"
@@ -29,7 +32,8 @@ object Euchre : TrickGame() {
         GuideSection("Choosing trump", "Starting left of the dealer, each player either orders up the turned card, which makes its suit trump (the dealer picks it up and buries another card), or passes. If everyone passes, the card is turned down, and each player may name a different suit as trump or pass. If it comes back to the dealer, the dealer has to name one."),
         GuideSection("The bowers", "The jack of the trump suit is the highest card in the game. The other jack of the same colour is second highest and counts as a trump, not as its own suit. Then come the ace, king, queen, 10 and 9 of trump."),
         GuideSection("Tricks", "The player left of the dealer leads. Follow the suit led if you can; otherwise play anything, including a trump. The highest trump wins, or else the highest card of the suit led."),
-        GuideSection("Scoring", "If the side that chose trump takes 3 or 4 tricks it scores 1 point, and 2 for all five. If it takes fewer than 3 it is euchred, and the other side scores 2."),
+        GuideSection("Going alone", "With a very strong hand, whoever chooses trump can go alone: their partner sits the hand out and plays no cards. Taking all five tricks alone scores 4 points instead of 2."),
+        GuideSection("Scoring", "If the side that chose trump takes 3 or 4 tricks it scores 1 point, and 2 for all five (4 if going alone). If it takes fewer than 3 it is euchred, and the other side scores 2."),
     )
 
     private const val BID1 = "order"
@@ -38,6 +42,7 @@ object Euchre : TrickGame() {
     private const val UP = "up"
     private const val MAKER = "maker"
     private const val PASSES = "passes"
+    private const val ALONE = "alone"
 
     override fun deck(): List<Card> = Decks.standard().filter { it.rank == Rank.ACE || it.rank.value >= 9 }
 
@@ -59,6 +64,16 @@ object Euchre : TrickGame() {
     private fun upSuit(s: GameState) = suitOf(s.vars[UP])
     private fun maker(s: GameState) = s.vars[MAKER]
     private fun passes(s: GameState) = s.vars[PASSES]?.toIntOrNull() ?: 0
+    override fun sitsOut(s: GameState, p: String) = s.vars[ALONE]?.let { partner(s, it) == p } == true
+
+    /** [maker] goes alone: their partner's cards go face down on the discard pile. */
+    private fun bench(s: GameState, maker: String): GameState {
+        val mate = partner(s, maker)!!
+        val h = s.handOf(mate)!!
+        val d = s.zone(GameState.DISCARD)!!
+        return s.withVar(ALONE, maker).withZone(d.copy(cards = d.cards + h.cards.map { it.copy(up = false) })).withZone(h.copy(cards = emptyList()))
+    }
+
     /** What each player said while choosing trump this hand, for their seat label. */
     private fun said(p: String) = "said:$p"
 
@@ -74,17 +89,17 @@ object Euchre : TrickGame() {
         val deck = s.zone(GameState.DECK)!!
         val discard = s.zone(GameState.DISCARD)!!
         return s.withZone(discard.copy(cards = discard.cards + deck.cards.map { it.copy(up = false) })).withZone(deck.copy(cards = emptyList()))
-            .withVar(PHASE, PLAY).withVar(PASSES, null).copy(turn = s.nextPlayer(dealer(s)))
+            .withVar(PHASE, PLAY).withVar(PASSES, null).let { it.copy(turn = nextActive(it, dealer(it))) }
     }
 
     override fun checkPhase(s: GameState, a: Action): Reason? {
         if (a.by != s.turn) return GameRules.notYourTurn
         return when (s.vars[PHASE]) {
-            BID1 -> if (a is Action.Choose && (a.choice == "order" || a.choice == "pass")) null else Reason("bid", "Order up the turned card or pass.")
+            BID1 -> if (a is Action.Choose && (a.choice == "order" || a.choice == "alone" || a.choice == "pass")) null else Reason("bid", "Order up the turned card or pass.")
             BID2 -> when {
                 a !is Action.Choose -> Reason("bid", "Name a trump suit or pass.")
                 a.choice == "pass" -> if (a.by == dealer(s)) Reason("stuck", "The dealer has to name a suit.") else null
-                a.choice == "call" -> when (suitOf(a.value)) {
+                a.choice == "call" || a.choice == "callalone" -> when (suitOf(a.value)) {
                     null -> Reason("bad_suit", "Choose spades, hearts, clubs or diamonds.")
                     upSuit(s) -> Reason("turned_down", "That suit was turned down. Name another.")
                     else -> null
@@ -101,6 +116,10 @@ object Euchre : TrickGame() {
     }
 
     override fun choosePhase(s: GameState, a: Action.Choose): Pair<GameState, Summary>? = when (a.choice) {
+        // Going alone with the dealer as partner: the dealer sits out, so nobody picks up the turned card.
+        "alone" -> if (partner(s, a.by) == dealer(s)) startPlay(bench(s, a.by).withVar(TRUMP, s.vars[UP]).withVar(MAKER, a.by)) to Summary("suit", a.by)
+            else choosePhase(bench(s, a.by), a.copy(choice = "order"))
+        "callalone" -> startPlay(bench(s, a.by).withVar(TRUMP, a.value).withVar(MAKER, a.by)) to Summary("suit", a.by)
         "order" -> {
             // The dealer picks up the turned card and buries one.
             val deck = s.zone(GameState.DECK)!!
@@ -131,9 +150,13 @@ object Euchre : TrickGame() {
         val m = maker(s)!!
         val t = team(s, m)
         val took = teamOf(s, t).sumOf { tricksTaken(s, it) }
+        val alone = s.vars[ALONE] != null
         val (winTeam, pts, words) = when {
+            took == 5 && alone -> Triple(t, 4, "${name(s, m)} took all five alone: 4 points.")
             took == 5 -> Triple(t, 2, "${teamName(s, t, null)} took all five: 2 points.")
+            took >= 3 && alone -> Triple(t, 1, "${name(s, m)} made it alone with $took tricks: 1 point.")
             took >= 3 -> Triple(t, 1, "${teamName(s, t, null)} made it with $took tricks: 1 point.")
+            alone -> Triple(1 - t, 2, "${name(s, m)} was euchred going alone, with $took: 2 points to ${teamName(s, 1 - t, null)}.")
             else -> Triple(1 - t, 2, "${teamName(s, t, null)} were euchred with $took: 2 points to ${teamName(s, 1 - t, null)}.")
         }
         val scores = s.scores.toMutableMap()
@@ -151,13 +174,16 @@ object Euchre : TrickGame() {
                 val up = upcard(s)!!
                 val dealerWord = if (p == dealer(s)) "Pick up" else "Order up"
                 listOf(
-                    Option("$dealerWord ${cardName(up)}", Action.Choose(p, "order"), primary = good),
+                    Option("$dealerWord ${cardName(up)}", Action.Choose(p, "order"), primary = good && !lone(s, p, suit)),
+                    Option("$dealerWord alone", Action.Choose(p, "alone"), primary = good && lone(s, p, suit)),
                     Option("Pass", Action.Choose(p, "pass"), primary = !good),
                 )
             }
+            // Going alone is offered in the strongest suit (any suit may be named alone).
             BID2 -> Suit.entries.filter { it != upSuit(s) }.map {
-                Option("${suitSymbol(it)} ${suitName(it).replaceFirstChar { c -> c.uppercase() }}", Action.Choose(p, "call", letter(it)), primary = good && it == suit)
-            } + if (p == dealer(s)) emptyList() else listOf(Option("Pass", Action.Choose(p, "pass"), primary = !good))
+                Option("${suitSymbol(it)} ${suitName(it).replaceFirstChar { c -> c.uppercase() }}", Action.Choose(p, "call", letter(it)), primary = good && it == suit && !lone(s, p, suit))
+            } + Option("${suitSymbol(suit)} alone", Action.Choose(p, "callalone", letter(suit)), primary = good && lone(s, p, suit)) +
+                if (p == dealer(s)) emptyList() else listOf(Option("Pass", Action.Choose(p, "pass"), primary = !good))
             BURY -> {
                 val bury = buryPick(s, p)
                 hand(s, p).map { c -> Option("Bury", Action.Move(p, listOf(c.id), GameState.DISCARD, up = false), cards = listOf(c.id), primary = c == bury) }
@@ -170,8 +196,16 @@ object Euchre : TrickGame() {
         if (s.turn != p) return null
         val (good, suit) = judge(s, p)
         return when (s.vars[PHASE]) {
-            BID1 -> Hint(if (good) "You hold enough ${suitName(upSuit(s)!!)} to make it: order it up." else "Not enough ${suitName(upSuit(s)!!)} for three tricks. Pass.")
-            BID2 -> Hint(if (good || p == dealer(s)) "Your strongest suit is ${suitName(suit)}. Name it." else "No suit is strong enough. Pass.")
+            BID1 -> Hint(when {
+                good && lone(s, p, suit) -> "Your ${suitName(suit)} are strong enough to take all five without your partner: go alone for 4 points."
+                good -> "You hold enough ${suitName(upSuit(s)!!)} to make it: order it up."
+                else -> "Not enough ${suitName(upSuit(s)!!)} for three tricks. Pass."
+            })
+            BID2 -> Hint(when {
+                good && lone(s, p, suit) -> "Your ${suitName(suit)} are strong enough to go alone for 4 points."
+                good || p == dealer(s) -> "Your strongest suit is ${suitName(suit)}. Name it."
+                else -> "No suit is strong enough. Pass."
+            })
             BURY -> buryPick(s, p).let { Hint("Bury your weakest card that isn't trump: ${cardName(it)}. Burying the only card of a suit is even better.", listOf(it.id)) }
             else -> null
         }
@@ -195,7 +229,7 @@ object Euchre : TrickGame() {
         val dl = if (dealer(s) == p) "dealer" else null
         return when (s.vars[PHASE]) {
             BID1, BID2, BURY -> listOfNotNull(mk ?: s.vars[said(p)] ?: if (s.turn == p) "thinking" else null, dl).joinToString(" · ").ifEmpty { null }
-            else -> listOfNotNull("took ${tricksTaken(s, p)}", mk).joinToString(" · ")
+            else -> if (sitsOut(s, p)) "sitting out" else listOfNotNull("took ${tricksTaken(s, p)}", mk, if (s.vars[ALONE] == p) "alone" else null).joinToString(" · ")
         }
     }
 
@@ -230,6 +264,13 @@ object Euchre : TrickGame() {
         }
     }
 
+    /** Whether [p]'s hand, with [t] as trump, is strong enough to try for all five tricks alone. */
+    fun lone(s: GameState, p: String, t: Suit): Boolean {
+        val h = hand(s, p) + if (s.vars[PHASE] == BID1 && p == dealer(s)) listOfNotNull(upcard(s)) else emptyList()
+        val trumps = h.count { it.suit == t || (it.rank == Rank.JACK && it.suit == sameColour(t)) }
+        return strength(h, t) >= 9.5 && trumps >= 4
+    }
+
     fun buryPick(s: GameState, p: String): Card {
         val h = hand(s, p)
         val off = h.filter { suitOf(s, it) != trump(s) && it.rank != Rank.ACE }
@@ -243,8 +284,8 @@ object Euchre : TrickGame() {
         if (s.turn != p) return null
         val (good, suit) = judge(s, p)
         return when (s.vars[PHASE]) {
-            BID1 -> Action.Choose(p, if (good) "order" else "pass")
-            BID2 -> if (good || p == dealer(s)) Action.Choose(p, "call", letter(suit)) else Action.Choose(p, "pass")
+            BID1 -> Action.Choose(p, if (good && lone(s, p, suit)) "alone" else if (good) "order" else "pass")
+            BID2 -> if (good || p == dealer(s)) Action.Choose(p, if (lone(s, p, suit)) "callalone" else "call", letter(suit)) else Action.Choose(p, "pass")
             BURY -> Action.Move(p, listOf(buryPick(s, p).id), GameState.DISCARD, up = false)
             else -> null
         }

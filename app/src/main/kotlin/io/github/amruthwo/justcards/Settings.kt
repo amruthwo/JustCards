@@ -42,6 +42,10 @@ object Settings {
     val hostPlays: StateFlow<Boolean> = _hostPlays.asStateFlow()
     private val _rotation = MutableStateFlow(io.github.amruthwo.justcards.core.Rotation.STAY)
     val rotation: StateFlow<io.github.amruthwo.justcards.core.Rotation> = _rotation.asStateFlow()
+    private val _gameSort = MutableStateFlow("group")
+    /** How the game list is ordered: "group", "name" or "players". */
+    val gameSort: StateFlow<String> = _gameSort.asStateFlow()
+
     private val _seatLimit = MutableStateFlow(0)
     /** Most players seated in a game (0 = as many as the game allows). */
     val seatLimit: StateFlow<Int> = _seatLimit.asStateFlow()
@@ -65,6 +69,7 @@ object Settings {
         _shake.value = prefs.getBoolean("shake", true)
         _rotation.value = runCatching { io.github.amruthwo.justcards.core.Rotation.valueOf(prefs.getString("rotation", "STAY")!!) }.getOrDefault(io.github.amruthwo.justcards.core.Rotation.STAY)
         _seatLimit.value = prefs.getInt("seatLimit", 0)
+        _gameSort.value = prefs.getString("gameSort", "group") ?: "group"
         clientId = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             .also { prefs.edit().putString("clientId", it).apply() }
     }
@@ -86,6 +91,7 @@ object Settings {
     fun setShake(v: Boolean) { _shake.value = v; prefs.edit().putBoolean("shake", v).apply() }
     fun setHostPlays(v: Boolean) { _hostPlays.value = v; prefs.edit().putBoolean("hostPlays", v).apply() }
     fun setRotation(v: io.github.amruthwo.justcards.core.Rotation) { _rotation.value = v; prefs.edit().putString("rotation", v.name).apply() }
+    fun setGameSort(v: String) { _gameSort.value = v; prefs.edit().putString("gameSort", v).apply() }
     fun setSeatLimit(v: Int) { _seatLimit.value = v; prefs.edit().putInt("seatLimit", v).apply() }
     fun setHints(v: Boolean) { _hints.value = v; prefs.edit().putBoolean("hints", v).apply() }
     fun setHoldLocks(v: Boolean) { _holdLocks.value = v; prefs.edit().putBoolean("holdLocks", v).apply() }

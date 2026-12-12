@@ -22,6 +22,7 @@ import io.github.amruthwo.justcards.core.GameRules.suitSymbol
 abstract class TrickGame : Game {
     override val players = 4..4
     override val scoreLabel = "points"
+    override val group = Games.TRICKS
     override val computers = true
     open val handSize = 13
     /** Points that end the game. */
@@ -88,6 +89,8 @@ abstract class TrickGame : Game {
     abstract fun pick(s: GameState, p: String): Card
     /** A computer player's move outside the play phase. */
     open fun botPhase(s: GameState, p: String): Action? = null
+    /** Whether [p] sits this hand out (Euchre: the partner of someone going alone). */
+    open fun sitsOut(s: GameState, p: String): Boolean = false
 
     // ------------------------------------------------------------------ helpers
 
@@ -102,6 +105,14 @@ abstract class TrickGame : Game {
     }
     fun tricksTaken(s: GameState, p: String) = s.vars[took(p)]?.toIntOrNull() ?: 0
     fun dealer(s: GameState) = s.vars[DEALER] ?: s.players.last().id
+    /** The players in this hand, in seat order. */
+    fun active(s: GameState): List<String> = s.players.map { it.id }.filter { !sitsOut(s, it) }
+    /** The next player after [p] who is in this hand. */
+    fun nextActive(s: GameState, p: String?): String? {
+        val ids = s.players.map { it.id }
+        val i = ids.indexOf(p)
+        return (ids.drop(i + 1) + ids.take(i + 1)).firstOrNull { !sitsOut(s, it) }
+    }
     fun order(s: GameState): List<String> = s.vars[TRICK]?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
     /** The trick on the table is complete (waiting for its winner to lead). */
     fun complete(s: GameState) = s.vars[WON] != null
@@ -235,7 +246,7 @@ abstract class TrickGame : Game {
         }
         val order = order(s) + p
         s = onPlayed(s.withVar(TRICK, order.joinToString(",")), p, s.card(action.cards.single()))
-        if (order.size < s.players.size) return s.copy(turn = s.nextPlayer(p))
+        if (order.size < active(s).size) return s.copy(turn = nextActive(s, p))
         val (w, _) = winning(s)!!
         s = s.withVar(WON, w).withVar(took(w), (tricksTaken(s, w) + 1).toString())
         return if (s.players.all { hand(s, it.id).isEmpty() }) endHand(s) else s.copy(turn = w)
@@ -340,7 +351,7 @@ abstract class TrickGame : Game {
             return sure.maxByOrNull { strength(s, it) } ?: options.filter { suitOf(s, it) != trump(s) }.minByOrNull { strength(s, it) } ?: options.minBy { strength(s, it) }
         }
         val beats = options.filter { power(s, it, led) > power(s, w.second, led) }
-        val last = order(s).size == s.players.size - 1
+        val last = order(s).size == active(s).size - 1
         val partnerWinning = partners && w.first == partner(s, p) && (last || isBoss(s, w.second))
         return when {
             !wantTricks -> options.filter { power(s, it, led) < power(s, w.second, led) }.maxByOrNull { strength(s, it) } ?: options.maxBy { strength(s, it) }
