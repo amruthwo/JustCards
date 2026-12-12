@@ -11,7 +11,7 @@
     "D": "M50 1 C59 17 72 34 90 50 C72 66 59 83 50 99 C41 83 28 66 10 50 C28 34 41 17 50 1 Z"
   },
   "star": "M50 2 L61 37 L98 37 L68 59 L79 95 L50 73 L21 95 L32 59 L2 37 L39 37 Z",
-  "index": { "x": 27, "rankBaseline": 60, "rankSize": 56, "pipTop": 70, "pipSize": 36 },
+  "index": { "x": 23, "rankBaseline": 51, "rankSize": 46, "pipTop": 58, "pipSize": 30 },
   "pips": {
     "size": 50,
     "aceSize": 112,
@@ -28,5 +28,5 @@
       "10": [[0.32, 0.2], [0.68, 0.2], [0.5, 0.3], [0.32, 0.4], [0.68, 0.4], [0.32, 0.6], [0.68, 0.6], [0.5, 0.7], [0.32, 0.8], [0.68, 0.8]]
     }
   },
-  "court": { "insetX": 52, "insetY": 44, "radius": 10, "letterSize": 96, "pipSize": 54 }
+  "court": { "insetX": 42, "insetY": 40, "radius": 10, "letterSize": 96, "pipSize": 54 }
 }
