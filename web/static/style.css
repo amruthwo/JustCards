@@ -195,6 +195,15 @@ dialog { max-height: calc(100dvh - 24px); }
   #settings > * { break-inside: avoid; }
 }
 
+/* Theme swatches */
+#themes { gap: 8px; }
+.themeSwatch { width: 44px; height: 44px; min-height: 0 !important; padding: 0; flex: none; position: relative; border-radius: 12px;
+  transition: clip-path .45s var(--spring), transform .45s var(--spring), border-radius .3s; transform: scale(.92); }
+.themeSwatch::after { content: ""; position: absolute; left: 50%; top: 50%; width: 15px; height: 21px; transform: translate(-50%, -50%);
+  background: var(--back); border: 1.5px solid var(--pattern); border-radius: 3px; }
+.themeSwatch[aria-pressed="true"] { clip-path: var(--cookie12); transform: scale(1.06); outline: none; }
+.themeSwatch:active { transform: scale(.85); }
+
 /* Narrow phones: the connection pill shrinks to its dot, so your name has room. */
 @media (max-width: 420px) {
   #bar { gap: 6px; padding: 8px; max-width: calc(100% - 12px); }

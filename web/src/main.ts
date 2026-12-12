@@ -4,7 +4,7 @@ import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
-import { play, unlockAudio } from "./sound";
+import { cuesFor, play, unlockAudio } from "./sound";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -485,14 +485,14 @@ function effects(prev: PlayerView, v: PlayerView) {
   if (!prefs.sound) return;
   const t = v.last?.type;
   if (v.seq !== prev.seq) {
-    if (t === "draw" || t === "deal") play("draw");
-    if (t === "move" || t === "flip") play("card");
-    if (t === "bet") play("bet");
-    if (t === "shuffle" || t === "gather") play("shuffle");
+    for (const q of cuesFor(t, v.last?.count ?? 0, tokens.motion.dealStaggerMs)) {
+      const cue = q;
+      if (cue.delay === 0) play(cue.sound, cue.volume); else setTimeout(() => play(cue.sound, cue.volume), cue.delay);
+    }
   }
   const g = v.game, pg = prev.game;
   if (g && g.turn === me && pg?.turn !== me && !g.over && v.players.length > 1) {
-    play("turn");
+    setTimeout(() => play("turn", 0.6), 260); // after the move's own sound
     try { navigator.vibrate?.([40, 80, 60]); } catch { /* not supported */ }
   }
   if (g?.over && !pg?.over) {
@@ -609,11 +609,18 @@ function openSettings() {
   $("androidApp").hidden = !/Android/i.test(navigator.userAgent);
   const themes = $("themes");
   themes.innerHTML = "";
+  // Swatches: each theme's felt with a little card back; the chosen one turns into a scalloped cookie.
   for (const t of tokens.themes) {
-    const b = button(t.name, () => { prefs.theme = t.id; applyTheme(); openSettings(); draw(); });
+    const b = button("", () => { prefs.theme = t.id; applyTheme(); openSettings(); draw(); });
+    b.className = "themeSwatch";
+    b.style.background = t.table.base;
+    b.style.setProperty("--back", t.card.back);
+    b.style.setProperty("--pattern", t.card.backPattern);
+    b.setAttribute("aria-label", `${t.name} theme`);
     b.setAttribute("aria-pressed", String(t.id === prefs.theme));
     themes.appendChild(b);
   }
+  $("themeName").textContent = `Theme · ${themeById(prefs.theme).name}`;
   const d = $("settings") as HTMLDialogElement;
   if (!d.open) d.showModal();
 }

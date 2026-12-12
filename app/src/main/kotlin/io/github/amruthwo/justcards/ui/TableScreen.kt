@@ -45,6 +45,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -139,16 +143,16 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val seq = table.state.seq
         // Only something that actually happened makes a sound: not opening the screen, not rotating it.
         if (lastSeq >= 0 && seq != lastSeq) {
-            when (table.last?.type) {
-                "draw", "deal" -> Feel.play(Feel.Sound.DRAW, 0.8f)
-                "move", "flip" -> Feel.play(Feel.Sound.CARD, 0.8f)
-                "shuffle", "gather" -> Feel.play(Feel.Sound.SHUFFLE)
-                "bet" -> Feel.play(Feel.Sound.BET)
+            val last = table.last
+            for (cue in Feel.cuesFor(last?.type, last?.count ?: 0, Design.tokens.motion.dealStaggerMs.toLong())) {
+                if (cue.delay == 0L) Feel.play(cue.sound, cue.volume)
+                else scope.launch { kotlinx.coroutines.delay(cue.delay); Feel.play(cue.sound, cue.volume) }
             }
             if (g != null) {
                 // Your turn, in games with other people (in solitaire it is always your turn).
                 if (g.turn == me && prevTurn != me && !g.over && state.players.size > 1) {
-                    Feel.play(Feel.Sound.TURN, 0.7f); Feel.buzz(Feel.Buzz.TURN)
+                    // A short click, after the move's own sound, so it never sounds like more cards moving.
+                    scope.launch { kotlinx.coroutines.delay(260); Feel.play(Feel.Sound.TURN, 0.6f) }; Feel.buzz(Feel.Buzz.TURN)
                     if (shakeOn && !reducedMotion) for (x in listOf(10f, -8f, 6f, -4f, 2f, 0f)) shakeX.animateTo(x, androidx.compose.animation.core.tween(45))
                 }
                 if (g.over && !prevOver) {
@@ -492,10 +496,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     TextButton(onClick = { editProfile = true }) { Text("Edit") }
                 }
                 if (!twoCol) {
-                    Text("Theme", style = MaterialTheme.typography.labelLarge)
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (t in Design.tokens.themes) FilterChip(selected = t.id == themeId, onClick = { Settings.setTheme(t.id) }, label = { Text(t.name) })
-                    }
+                    ThemePicker(themeId)
                 }
                 val hints by Settings.hints.collectAsState()
                 val sound by Settings.sound.collectAsState()
@@ -510,10 +511,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
             }
             Column(Modifier.fillMaxWidth(if (twoCol) 0.47f else 1f).padding(top = if (twoCol) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (twoCol) {
-                    Text("Theme", style = MaterialTheme.typography.labelLarge)
-                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        for (t in Design.tokens.themes) FilterChip(selected = t.id == themeId, onClick = { Settings.setTheme(t.id) }, label = { Text(t.name) })
-                    }
+                    ThemePicker(themeId)
                 }
                 Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colours: clubs green, diamonds blue.",
                     style = MaterialTheme.typography.bodySmall)
@@ -627,5 +625,34 @@ private fun Toggles(items: List<Triple<String, Boolean, (Boolean) -> Unit>>) {
         for ((label, on, set) in items) androidx.compose.material3.ToggleButton(
             checked = on, onCheckedChange = { set(it) },
         ) { Text((if (on) "✓ " else "") + label, maxLines = 1) }
+    }
+}
+
+/**
+ * The themes as swatches: each shows its felt with a little card back on it. The chosen one morphs from a
+ * rounded square into a scalloped cookie and grows, with a spring.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun ThemePicker(themeId: String) {
+    val current = Design.theme(themeId)
+    Text("Theme · ${current.name}", style = MaterialTheme.typography.labelLarge)
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (t in Design.tokens.themes) {
+            val on = t.id == themeId
+            val morph = remember { androidx.graphics.shapes.Morph(androidx.compose.material3.MaterialShapes.Square, androidx.compose.material3.MaterialShapes.Cookie9Sided) }
+            val p by androidx.compose.animation.core.animateFloatAsState(if (on) 1f else 0f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "swatch")
+            Box(
+                Modifier.size(46.dp).graphicsLayer { scaleX = 0.9f + 0.1f * p; scaleY = scaleX }
+                    .clip(MorphShape(morph, p, p * 20f))
+                    .background(hex(t.table.base))
+                    .clickable { Settings.setTheme(t.id) }
+                    .semantics { contentDescription = "${t.name} theme" + if (on) ", chosen" else "" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(Modifier.size(16.dp, 22.dp).background(hex(t.card.back), RoundedCornerShape(3.dp))
+                    .border(1.5.dp, hex(t.card.backPattern), RoundedCornerShape(3.dp)))
+            }
+        }
     }
 }

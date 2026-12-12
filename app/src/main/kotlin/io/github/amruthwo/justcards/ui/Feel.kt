@@ -18,17 +18,45 @@ import kotlin.math.sqrt
 
 /** Sound effects and vibration, each switchable in settings. */
 object Feel {
-    /** Real card and chip recordings (Kenney's Casino Audio, CC0). A sound with several takes picks one at random. */
+    /**
+     * Real card and chip recordings (Kenney's Casino Audio, CC0), trimmed to start on the sound and levelled.
+     * Every single-card sound is one hit; a sound with several takes picks one at random.
+     */
     enum class Sound(vararg val res: Int) {
-        CARD(R.raw.card_place_1, R.raw.card_place_2, R.raw.card_place_3, R.raw.card_place_4),
-        DRAW(R.raw.card_slide_1, R.raw.card_slide_2, R.raw.card_slide_3),
+        CARD(R.raw.card_place_1, R.raw.card_place_2, R.raw.card_place_4),
+        DRAW(R.raw.card_slide_1, R.raw.card_slide_2, R.raw.card_slide_3, R.raw.card_slide_4),
+        RIFFLE(R.raw.card_riffle),
         SHUFFLE(R.raw.card_shuffle),
-        TURN(R.raw.card_fan_1),
-        WIN(R.raw.card_fan_2),
-        CHIPS(R.raw.chips_stack_1),
-        BET(R.raw.chip_lay_1),
-        NOPE(R.raw.card_shove_1),
+        TURN(R.raw.turn_click),
+        WIN(R.raw.card_fan),
+        CHIPS(R.raw.chips_win),
+        BET(R.raw.chip_lay),
+        NOPE(R.raw.card_shove),
     }
+
+    /** One sound to play [delay] ms from now. */
+    data class Cue(val sound: Sound, val delay: Long = 0, val volume: Float = 0.8f)
+
+    /**
+     * The sounds for what just happened, matched to how many cards moved: one card is one hit, two are two,
+     * a run or a whole pile is a riffle, and a deal is one slide per card in time with the dealing animation.
+     * Mirrors cuesFor in web/src/sound.ts.
+     */
+    fun cuesFor(type: String?, count: Int, stagger: Long): List<Cue> = when (type) {
+        "deal" -> List(minOf(count, 12)) { Cue(Sound.DRAW, it * stagger, 0.6f) }
+        "draw" -> List(minOf(count.coerceAtLeast(1), 6)) { Cue(Sound.DRAW, it * 80L) }
+        "move", "flip" -> when {
+            count <= 1 -> listOf(Cue(Sound.CARD))
+            count == 2 -> listOf(Cue(Sound.CARD), Cue(Sound.CARD, 90))
+            else -> listOf(Cue(Sound.RIFFLE))
+        }
+        "gather", "sort" -> listOf(Cue(Sound.RIFFLE, volume = 0.7f))
+        "reorder" -> listOf(Cue(Sound.CARD, volume = 0.5f))
+        "shuffle" -> listOf(Cue(Sound.SHUFFLE))
+        "bet" -> listOf(Cue(Sound.BET))
+        else -> emptyList()
+    }
+
     enum class Buzz { TICK, TURN, NOPE }
 
     private var pool: SoundPool? = null
@@ -37,7 +65,7 @@ object Feel {
     private var lastCard = 0L
 
     fun init(c: Context) {
-        val p = SoundPool.Builder().setMaxStreams(4)
+        val p = SoundPool.Builder().setMaxStreams(8)
             .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
             .build()
         for (s in Sound.entries) ids[s] = s.res.map { p.load(c, it, 1) }
@@ -47,8 +75,8 @@ object Feel {
 
     fun play(s: Sound, volume: Float = 0.8f) {
         if (!Settings.sound.value) return
-        // Many cards at once (a deal) sound like a few, not a buzz.
-        if (s == Sound.CARD || s == Sound.DRAW) { val now = SystemClock.elapsedRealtime(); if (now - lastCard < 45) return; lastCard = now }
+        // Never two card hits closer than 40 ms: they would blur into one buzz.
+        if (s == Sound.CARD || s == Sound.DRAW) { val now = SystemClock.elapsedRealtime(); if (now - lastCard < 40) return; lastCard = now }
         val take = ids[s]?.randomOrNull() ?: return
         pool?.play(take, volume, volume, 1, 0, 1f)
     }
