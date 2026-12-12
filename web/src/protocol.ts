@@ -4,6 +4,7 @@ import type { SuitCode } from "./design";
 
 export const PROTOCOL_VERSION = 1;
 export const CLOSE_REPLACED = 4000;
+export const CLOSE_REMOVED = 4001;
 
 export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K" | "JK";
 export type ZoneKind = "deck" | "discard" | "hand" | "table";

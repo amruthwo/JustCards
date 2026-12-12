@@ -170,7 +170,8 @@ fun TableView(
 
             val z = when {
                 dragging -> 10_000f
-                id in inFlight -> 5_000f + slot.z
+                // Lift a card above the rest only while it is actually flying, so it lands in its proper place.
+                id in inFlight && pos.isRunning -> 5_000f + slot.z
                 else -> slot.z
             }
             val description = buildString {

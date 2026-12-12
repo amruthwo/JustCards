@@ -310,10 +310,14 @@ function setStatus(s: ConnState) {
     connected: "Connected",
     offline: "Offline, retrying…",
     replaced: "Open in another tab. Tap to use it here",
+    removed: "Removed by the host. Tap to rejoin",
     outdated: "This table runs a different version",
   } as Record<ConnState, string>)[s];
 }
-$("status").onclick = () => { if ($("status").classList.contains("replaced")) conn.takeBack(); };
+$("status").onclick = () => {
+  const c = $("status").classList;
+  if (c.contains("replaced") || c.contains("removed")) conn.takeBack();
+};
 
 // ---------------------------------------------------------------- settings and name
 function openSettings() {

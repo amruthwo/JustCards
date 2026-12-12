@@ -41,7 +41,7 @@ adb install -r spike/build/outputs/apk/debug/spike-debug.apk
 
 Phase 1 deleted the `spike` module (it stays in git history) and moved what it proved into `app` and `web`.
 
-## Phase 1: Core engine and design system (built 2026-12-11, waiting for device tests)
+## Phase 1: Core engine and design system (built 2026-12-11, round 1 tested; fixes waiting for a retest)
 
 ### Done
 - `core` engine:
@@ -117,3 +117,11 @@ The app is called **Just Cards**. Install it on the S24 Ultra; it is the host. U
 3. If you can: join through the phone's hotspot (Settings > hotspot) from the iPhone.
 
 Please note anything that looks wrong, feels slow, or is hard to understand. Screenshots help.
+
+### Round 1 results (2026-12-11)
+Tested on the S24 Ultra, the Tab S9 Ultra, the SM-P200 and a laptop; the iPhone wasn't available. Most things worked. Three problems, all fixed:
+- **Android: a card moved inside the hand was drawn on top of its new neighbours.** It kept the "in flight" boost to the front of the pile from its last move, and the boost never wore off. Now it only lasts while the card is moving.
+- **Remove seemed to do nothing.** The guest was removed, but their browser sat straight back down the next time it reconnected. Remove now closes that guest's connection with close code 4001. Their browser shows "Removed by the host. Tap to rejoin" and doesn't reconnect by itself.
+- **Landscape on a phone was small.** When the screen is wide and less than 480 dp tall, the top bar and action bar move into a column on the right, on Android and in the browser. Cards are also sized a little larger in landscape.
+
+**Retest:** drag-reorder in the Android hand; Remove a connected guest (and tap "Tap to rejoin" on that guest); a phone in landscape, both the app and a browser. The iPhone items in sections B and C are still open.

@@ -3,6 +3,8 @@ package io.github.amruthwo.justcards.host
 
 import android.content.Context
 import android.util.Log
+import io.github.amruthwo.justcards.core.Action
+import io.github.amruthwo.justcards.core.CLOSE_REMOVED
 import io.github.amruthwo.justcards.core.CLOSE_REPLACED
 import io.github.amruthwo.justcards.core.ClientMessage
 import io.github.amruthwo.justcards.core.HOST_PORT
@@ -84,6 +86,19 @@ class HostServer(private val context: Context) {
         _guests.value = emptyMap()
         server?.stop(200, 800)
         server = null
+    }
+
+    /**
+     * Takes [player] off the table: their cards go face down onto the discard pile, and their connection is closed
+     * with [CLOSE_REMOVED] so the browser stops reconnecting (otherwise it would sit straight back down).
+     */
+    fun remove(player: String) {
+        Sandbox.act(Action.Leave(Sandbox.HOST, player))
+        _guests.update { it - player }
+        for ((client, s) in sessions) if (s.player == player) {
+            sessions.remove(client)
+            scope.launch { runCatching { s.ws.close(CloseReason(CLOSE_REMOVED, "removed")) } }
+        }
     }
 
     private suspend fun broadcast(t: Table) {

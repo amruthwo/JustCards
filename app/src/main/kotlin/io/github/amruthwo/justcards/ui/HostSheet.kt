@@ -43,7 +43,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import io.github.amruthwo.justcards.Settings
-import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.HOST_PORT
 import io.github.amruthwo.justcards.core.JoinCode
 import io.github.amruthwo.justcards.host.HostService
@@ -127,7 +126,7 @@ fun HostSheet(onDismiss: () -> Unit, stop: () -> Unit) {
                             fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
                         )
                         // Their cards go face down onto the discard pile.
-                        TextButton(onClick = { Sandbox.act(Action.Leave(Sandbox.HOST, p.id)) }) { Text("Remove") }
+                        TextButton(onClick = { Hosting.server(ctx).remove(p.id) }) { Text("Remove") }
                     }
                 }
                 HorizontalDivider()

@@ -3,9 +3,9 @@
 // - only reconnect while the page is visible; on becoming visible, check the socket and replace it if dead;
 // - give up on a connection attempt after 3 s (iOS can leave one hanging for over a minute);
 // - close code 4000 means this seat was opened in another tab or window: don't fight over it.
-import { Action, ClientMessage, CLOSE_REPLACED, PlayerView, PROTOCOL_VERSION, Reason, ServerMessage } from "./protocol";
+import { Action, ClientMessage, CLOSE_REMOVED, CLOSE_REPLACED, PlayerView, PROTOCOL_VERSION, Reason, ServerMessage } from "./protocol";
 
-export type ConnState = "connecting" | "connected" | "offline" | "replaced" | "outdated";
+export type ConnState = "connecting" | "connected" | "offline" | "replaced" | "removed" | "outdated";
 
 export interface ConnEvents {
   view(v: PlayerView, you: string): void;
@@ -32,7 +32,7 @@ export class Connection {
 
   start() { this.connect(); }
 
-  /** Take the seat back after it was opened elsewhere. */
+  /** Take the seat back after it was opened elsewhere, or sit down again after being removed. */
   takeBack() { this.replaced = false; this.reconnectNow(); }
 
   /** Re-introduce ourselves (e.g. after a name change). */
@@ -90,6 +90,7 @@ export class Connection {
       this.ws = null;
       clearInterval(this.pingTimer);
       if (e.code === CLOSE_REPLACED) { this.replaced = true; this.on.state("replaced"); return; }
+      if (e.code === CLOSE_REMOVED) { this.replaced = true; this.on.state("removed"); return; }
       if (this.replaced) return;
       this.on.state("offline");
       this.retry();

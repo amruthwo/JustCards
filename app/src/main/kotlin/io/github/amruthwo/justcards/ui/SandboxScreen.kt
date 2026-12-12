@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -106,56 +109,72 @@ fun SandboxScreen() {
 
     JustCardsTheme(theme) {
         val onTableText = ButtonDefaults.textButtonColors(contentColor = hex(theme.ui.onTable))
-        Box(Modifier.fillMaxSize().background(hex(theme.table.base))) {
-            Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                // Top bar.
+        // Buttons that change with what is selected. [m] is applied to each (full width in the side rail).
+        val actionButtons: @Composable (Modifier) -> Unit = { m ->
+            when {
+                inHand.isNotEmpty() -> {
+                    Button(onClick = { act(Action.Move(me, inHand, GameState.TABLE)); selected = emptySet() }, m) { Text("Play") }
+                    FilledTonalButton(onClick = { act(Action.Move(me, inHand, GameState.TABLE, up = false)); selected = emptySet() }, m) { Text("Play face down") }
+                    FilledTonalButton(onClick = { act(Action.Move(me, inHand, GameState.DISCARD)); selected = emptySet() }, m) { Text("Discard") }
+                    TextButton(onClick = { selected = emptySet() }, m, colors = onTableText) { Text("Clear") }
+                }
+                onTable.isNotEmpty() -> {
+                    Button(onClick = { act(Action.Move(me, onTable, GameState.handId(me))); selected = emptySet() }, m) { Text("Take") }
+                    FilledTonalButton(onClick = { act(Action.Flip(me, onTable)); selected = emptySet() }, m) { Text("Flip") }
+                    FilledTonalButton(onClick = { act(Action.Move(me, onTable, GameState.DISCARD)); selected = emptySet() }, m) { Text("Discard") }
+                    TextButton(onClick = { selected = emptySet() }, m, colors = onTableText) { Text("Clear") }
+                }
+                else -> {
+                    Button(onClick = { showDeal = true }, m) { Text("Deal") }
+                    FilledTonalButton(onClick = { act(Action.Draw(me, GameState.DECK, GameState.handId(me))) }, m) { Text("Draw") }
+                    Box(m) {
+                        FilledTonalButton(onClick = { sortMenu = true }, m) { Text("Sort") }
+                        DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
+                            DropdownMenuItem(text = { Text("By suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
+                            DropdownMenuItem(text = { Text("By rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
+                        }
+                    }
+                    FilledTonalButton(onClick = { act(Action.Shuffle(me, GameState.DECK)) }, m) { Text("Shuffle") }
+                    FilledTonalButton(onClick = { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) }, m) { Text("Collect all") }
+                }
+            }
+        }
+        val hostLabel = if (running) "Hosting · ${guests.values.count { it.connected }}" else "Open on another device"
+        val tableView: @Composable (Modifier) -> Unit = { m ->
+            TableView(
+                state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
+                reducedMotion = reducedMotion, connected = guests.values.filter { it.connected }.map { it.player }.toSet(),
+                actions = actions, modifier = m,
+            )
+        }
+        BoxWithConstraints(Modifier.fillMaxSize().background(hex(theme.table.base))) {
+            // A phone on its side: every bar moves into a column on the right, so the cards get the full height.
+            val compact = maxWidth > maxHeight && maxHeight < 480.dp
+            if (compact) {
+                Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    tableView(Modifier.weight(1f).fillMaxHeight())
+                    Column(
+                        Modifier.width(168.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        TextButton(onClick = { showHost = true }, Modifier.fillMaxWidth(), colors = onTableText) { Text(if (running) hostLabel else "Invite") }
+                        TextButton(onClick = { showSettings = true }, Modifier.fillMaxWidth(), colors = onTableText) { Text("Settings") }
+                        actionButtons(Modifier.fillMaxWidth())
+                    }
+                }
+            } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Free play", style = MaterialTheme.typography.titleLarge, color = hex(theme.ui.onTable), fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
-                    TextButton(onClick = { showHost = true }, colors = onTableText) {
-                        Text(if (running) "Hosting · ${guests.values.count { it.connected }}" else "Open on another device")
-                    }
+                    TextButton(onClick = { showHost = true }, colors = onTableText) { Text(hostLabel) }
                     TextButton(onClick = { showSettings = true }, colors = onTableText) { Text("Settings") }
                 }
-                TableView(
-                    state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
-                    reducedMotion = reducedMotion, connected = guests.values.filter { it.connected }.map { it.player }.toSet(),
-                    actions = actions, modifier = Modifier.weight(1f).fillMaxWidth(),
-                )
-                // Action bar: changes with what is selected.
+                tableView(Modifier.weight(1f).fillMaxWidth())
                 Row(
                     Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    when {
-                        inHand.isNotEmpty() -> {
-                            Button(onClick = { act(Action.Move(me, inHand, GameState.TABLE)); selected = emptySet() }) { Text("Play") }
-                            FilledTonalButton(onClick = { act(Action.Move(me, inHand, GameState.TABLE, up = false)); selected = emptySet() }) { Text("Play face down") }
-                            FilledTonalButton(onClick = { act(Action.Move(me, inHand, GameState.DISCARD)); selected = emptySet() }) { Text("Discard") }
-                            TextButton(onClick = { selected = emptySet() }, colors = onTableText) { Text("Clear") }
-                        }
-                        onTable.isNotEmpty() -> {
-                            Button(onClick = { act(Action.Move(me, onTable, GameState.handId(me))); selected = emptySet() }) { Text("Take") }
-                            FilledTonalButton(onClick = { act(Action.Flip(me, onTable)); selected = emptySet() }) { Text("Flip") }
-                            FilledTonalButton(onClick = { act(Action.Move(me, onTable, GameState.DISCARD)); selected = emptySet() }) { Text("Discard") }
-                            TextButton(onClick = { selected = emptySet() }, colors = onTableText) { Text("Clear") }
-                        }
-                        else -> {
-                            Button(onClick = { showDeal = true }) { Text("Deal") }
-                            FilledTonalButton(onClick = { act(Action.Draw(me, GameState.DECK, GameState.handId(me))) }) { Text("Draw") }
-                            Box {
-                                FilledTonalButton(onClick = { sortMenu = true }) { Text("Sort") }
-                                DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
-                                    DropdownMenuItem(text = { Text("By suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
-                                    DropdownMenuItem(text = { Text("By rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
-                                }
-                            }
-                            FilledTonalButton(onClick = { act(Action.Shuffle(me, GameState.DECK)) }) { Text("Shuffle") }
-                            FilledTonalButton(onClick = { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) }) { Text("Collect all") }
-                        }
-                    }
-                }
+                ) { actionButtons(Modifier) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
         }

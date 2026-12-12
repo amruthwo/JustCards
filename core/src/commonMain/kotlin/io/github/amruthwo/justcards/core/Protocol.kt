@@ -64,6 +64,9 @@ sealed interface ServerMessage {
 /** WebSocket close code when the same client opens the game in another tab or window. The old one must not reconnect. */
 const val CLOSE_REPLACED: Short = 4000
 
+/** WebSocket close code when the host removed this player. The guest must not reconnect until the person asks to. */
+const val CLOSE_REMOVED: Short = 4001
+
 object Wire {
     val json = Json {
         ignoreUnknownKeys = true
