@@ -230,3 +230,6 @@ dialog { max-height: calc(100dvh - 24px); }
   #bar button { width: 100%; }
 }
 
+
+/* Confetti for a win: above everything, never in the way of a tap. */
+canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29000; }

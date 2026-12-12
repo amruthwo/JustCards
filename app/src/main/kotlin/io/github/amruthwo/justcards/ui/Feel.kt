@@ -32,6 +32,9 @@ object Feel {
         CHIPS(R.raw.chips_win),
         BET(R.raw.chip_lay),
         NOPE(R.raw.card_shove),
+        /** Kenney's Music Jingles (CC0): a rising steel-drum run for a win, a falling sax for a loss. */
+        JINGLE(R.raw.win_jingle),
+        WOMP(R.raw.lose_womp),
     }
 
     /** One sound to play [delay] ms from now. */
@@ -40,9 +43,21 @@ object Feel {
     /**
      * The sounds for what just happened, matched to how many cards moved: one card is one hit, two are two,
      * a run or a whole pile is a riffle, and a deal is one slide per card in time with the dealing animation.
+     *
+     * Who hears it: tidying your own hand (sort, reorder, moving cards within it) is heard only by you. Other
+     * table moves are heard by everyone, a little quieter when someone else made them. Deals and shuffles are
+     * heard by everyone at full volume. [me] is null on a shared table screen, which hears everything public.
      * Mirrors cuesFor in web/src/sound.ts.
      */
-    fun cuesFor(type: String?, count: Int, stagger: Long): List<Cue> = when (type) {
+    fun cuesFor(type: String?, count: Int, stagger: Long, by: String? = null, from: String? = null, to: String? = null, me: String? = null): List<Cue> {
+        val mine = by == null || by == me
+        val ownHand = by != null && from == "hand:$by" && (to == null || to == from)
+        if ((type == "sort" || type == "reorder" || ownHand) && !mine) return emptyList()
+        val v = if (mine || me == null) 1f else 0.6f
+        return baseCues(type, count, stagger).map { if (type == "deal" || type == "shuffle") it else it.copy(volume = it.volume * v) }
+    }
+
+    private fun baseCues(type: String?, count: Int, stagger: Long): List<Cue> = when (type) {
         "deal" -> List(minOf(count, 12)) { Cue(Sound.DRAW, it * stagger, 0.6f) }
         "draw" -> List(minOf(count.coerceAtLeast(1), 6)) { Cue(Sound.DRAW, it * 80L) }
         "move", "flip" -> when {

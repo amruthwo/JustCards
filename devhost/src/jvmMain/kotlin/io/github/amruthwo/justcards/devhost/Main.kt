@@ -201,6 +201,11 @@ private fun Application.module(webRoot: File) {
             Host.startGame(g, seed)
             Host.broadcast(); call.respondText("ok")
         }
+        // Replaces the table's state with the posted GameState JSON (as /dev/state gives it), game kept.
+        post("/dev/load") {
+            Host.state = Wire.json.decodeFromString(GameState.serializer(), call.receiveText()); Host.last = null
+            Host.broadcast(); call.respondText("ok")
+        }
         // Hands the table to another dev host at http://127.0.0.1:<port> and tells everyone to follow.
         post("/dev/handover") {
             val port = call.receiveText().trim().toInt()

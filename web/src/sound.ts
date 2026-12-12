@@ -6,21 +6,35 @@ let ctx: AudioContext | null = null;
 const buffers = new Map<string, AudioBuffer>();
 let lastCard = 0;
 
-export type SoundName = "card" | "draw" | "riffle" | "shuffle" | "turn" | "win" | "chips" | "bet" | "nope";
+export type SoundName = "card" | "draw" | "riffle" | "shuffle" | "turn" | "win" | "chips" | "bet" | "nope" | "jingle" | "womp";
 const files: Record<SoundName, string[]> = {
   card: ["card-place-1", "card-place-2", "card-place-4"],
   draw: ["card-slide-1", "card-slide-2", "card-slide-3", "card-slide-4"],
   riffle: ["card-riffle"], shuffle: ["card-shuffle"], turn: ["turn-click"], win: ["card-fan"],
   chips: ["chips-win"], bet: ["chip-lay"], nope: ["card-shove"],
+  jingle: ["win-jingle"], womp: ["lose-womp"], // Kenney's Music Jingles (CC0)
 };
 
 export interface Cue { sound: SoundName; delay: number; volume: number }
 /**
  * The sounds for what just happened, matched to how many cards moved: one card is one hit, two are two, a run or a
  * whole pile is a riffle, and a deal is one slide per card in time with the dealing animation.
+ *
+ * Who hears it: tidying your own hand (sort, reorder, moving cards within it) is heard only by you. Other table
+ * moves are heard by everyone, a little quieter when someone else made them. Deals and shuffles are heard by
+ * everyone at full volume. [me] is empty on a shared table screen, which hears everything public.
  * Mirrors Feel.cuesFor in the app.
  */
-export function cuesFor(type: string | undefined, count: number, stagger: number): Cue[] {
+export function cuesFor(type: string | undefined, count: number, stagger: number, by?: string, from?: string, to?: string, me?: string): Cue[] {
+  const mine = !by || by === me;
+  const ownHand = !!by && from === `hand:${by}` && (!to || to === from);
+  if ((type === "sort" || type === "reorder" || ownHand) && !mine) return [];
+  const v = mine || !me ? 1 : 0.6;
+  const cues = baseCues(type, count, stagger);
+  return type === "deal" || type === "shuffle" ? cues : cues.map((q) => ({ ...q, volume: q.volume * v }));
+}
+
+function baseCues(type: string | undefined, count: number, stagger: number): Cue[] {
   const c = (sound: SoundName, delay = 0, volume = 0.8): Cue => ({ sound, delay, volume });
   switch (type) {
     case "deal": return Array.from({ length: Math.min(count, 12) }, (_, i) => c("draw", i * stagger, 0.6));
@@ -44,6 +58,7 @@ export function unlockAudio() {
 }
 
 export function play(s: SoundName, volume = 0.8) {
+  (globalThis as { jcSoundLog?: string[] }).jcSoundLog?.push(`${s}@${volume.toFixed(2)}`); // tools/webtest reads this
   if (!ctx || ctx.state !== "running") return;
   if (s === "card" || s === "draw") { const now = performance.now(); if (now - lastCard < 40) return; lastCard = now; }
   const takes = files[s];

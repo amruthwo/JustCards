@@ -255,7 +255,8 @@ class GamesTest {
         repeat(30) { seed ->
             val (end, actions) = playOut(Klondike, listOf(ann), seed.toLong(), maxSteps = 600)
             assertEquals(end, Engine.replay(Klondike.setup(seed.toLong(), listOf(ann)), actions))
-            if (end.over) solved++
+            if (end.over && end.winners.isNotEmpty()) solved++
+            if (end.over && end.winners.isEmpty()) assertTrue(Klondike.stuck(end), "lost only when stuck")
         }
         println("klondike random bot solved $solved of 30")
     }
@@ -264,6 +265,7 @@ class GamesTest {
     @Test
     fun klondikeHintsCanWin() {
         var solved = 0
+        var lost = 0
         repeat(40) { seed ->
             var s = Klondike.setup(seed.toLong(), listOf(ann))
             var turnsSinceMove = 0
@@ -278,10 +280,28 @@ class GamesTest {
                     s = s.ok(Action.Choose("a", "turn"))
                 }
             }
-            if (s.over) solved++
+            if (s.over && s.winners.isNotEmpty()) solved++
+            if (s.over && s.winners.isEmpty()) lost++
         }
-        println("klondike hint bot solved $solved of 40")
+        println("klondike hint bot solved $solved of 40, stuck in $lost")
         assertTrue(solved > 0)
+        assertTrue(lost > 0, "some deals end stuck, and are called lost")
+    }
+
+    /** A deal is never called lost while a useful move exists: a card that can go home or uncover one. */
+    @Test
+    fun klondikeNeverLosesWithAUsefulMove() {
+        repeat(60) { seed ->
+            val (end, _) = playOut(Klondike, listOf(ann), seed.toLong(), maxSteps = 800)
+            if (!(end.over && end.winners.isEmpty())) return@repeat
+            val open = end.copy(over = false)
+            for (z in Klondike.columns.map { open.zone(it)!! }) z.cards.forEachIndexed { i, c ->
+                if (!c.up) return@forEachIndexed
+                val run = z.cards.drop(i).map { open.card(it.id) }
+                if (run.size == 1) assertTrue(Klondike.foundations.none { Klondike.fits(open, run, it) }, "seed $seed: a card could go home")
+                if (i > 0 && !z.cards[i - 1].up) assertTrue(Klondike.columns.none { it != z.id && Klondike.fits(open, run, it) }, "seed $seed: a move uncovers a card")
+            }
+        }
     }
 
     @Test

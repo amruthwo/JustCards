@@ -144,7 +144,40 @@ object Klondike : Game {
         val p = s.players.firstOrNull()?.id
         s = s.copy(scores = if (p != null) mapOf(p to home) else emptyMap(), turn = p)
         if (home == 52) s = s.copy(over = true, winners = listOfNotNull(p), turn = null)
+        // Nothing left that could ever help: the game is lost (over, with no winner).
+        else if (stuck(s)) s = s.copy(over = true, winners = emptyList(), turn = null)
         return s
+    }
+
+    /**
+     * True when no move can make progress, ever: no card from the stock or waste (all of them come round again,
+     * passes are unlimited) fits anywhere, nothing can go home, no move uncovers a face-down card, and no
+     * shuffling of runs between columns changes any of that (checked one move ahead).
+     */
+    fun stuck(s: GameState): Boolean {
+        val targets = foundations + columns
+        val pool = s.zone(GameState.DECK)!!.cards + s.zone(GameState.DISCARD)!!.cards
+        fun poolFits(st: GameState) = pool.any { c -> targets.any { fits(st, listOf(st.card(c.id)), it) } }
+        if (poolFits(s)) return false
+        for (c in columns) {
+            val z = s.zone(c)!!
+            for (i in z.cards.indices) {
+                if (!z.cards[i].up) continue
+                val run = z.cards.drop(i)
+                val runCards = run.map { s.card(it.id) }
+                if (run.size == 1 && foundations.any { fits(s, runCards, it) }) return false
+                for (to in columns) {
+                    if (to == c || !fits(s, runCards, to)) continue
+                    if (i > 0 && !z.cards[i - 1].up) return false
+                    if (i == 0) continue // a whole column (a king's run) onto an empty column changes nothing
+                    val dest = s.zone(to)!!
+                    val after = s.withZone(z.copy(cards = z.cards.take(i))).withZone(dest.copy(cards = dest.cards + run))
+                    if (poolFits(after)) return false
+                    if (foundations.any { fits(after, listOf(after.card(z.cards[i - 1].id)), it) }) return false
+                }
+            }
+        }
+        return true
     }
 
     /** Where a tap on [card] sends it: home if it can go, else the best column. */
@@ -207,6 +240,10 @@ object Klondike : Game {
 
     override fun status(state: GameState, viewer: String?): String {
         val home = foundations.sumOf { state.zone(it)!!.cards.size }
-        return if (state.over) "Solved! All 52 cards are home." else "$home of 52 cards home."
+        return when {
+            state.over && home == 52 -> "Solved! All 52 cards are home."
+            state.over -> "No moves left. $home of 52 cards made it home."
+            else -> "$home of 52 cards home."
+        }
     }
 }

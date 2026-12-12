@@ -332,3 +332,21 @@ Checklist:
 - [ ] Move one card: one soft hit. Move a Klondike run: a riffle. Deal 7 each: a run of slides with the cards.
 - [ ] Your turn: a click, not a riffle.
 - [ ] Try every theme on the phone and in a browser; text on the felt is readable.
+
+### Win and lose, who hears what (2026-12-12)
+
+- Winner's device: a rising steel-drum jingle and confetti (theme colours; none with reduced motion). Others at the
+  table who lost: a short falling sax "womp". Watchers and table screens hear neither. Blackjack: per hand, a won
+  hand jingles with confetti, a lost one womps, a push is chips.
+- Klondike can now be lost: when no move could ever help (`Klondike.stuck`), the game ends with no winner, the
+  status says how many cards made it home, and the player hears the womp.
+- Who hears what (`Feel.cuesFor`, web `cuesFor`): sorting, rearranging or moving cards within your own hand is heard
+  only by you; other table moves by everyone, quieter when someone else made them; deals and shuffles by everyone.
+  Turn click, win/lose and refusals were already only on your own device.
+- Web: win pop-ups now show even with sound off (they were skipped). devhost: `/dev/load` sets a state.
+
+Checklist:
+- [ ] Win a Crazy Eights or Go Fish game: jingle and confetti on your phone, womp on the others'.
+- [ ] Sort your hand: nobody else hears it.
+- [ ] Get stuck in Klondike: the game ends, womp. Win one: jingle, confetti, then the card cascade.
+- [ ] Blackjack: won hand jingles, lost hand womps, push clinks chips.

@@ -4,7 +4,7 @@ import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
-import { cuesFor, play, unlockAudio } from "./sound";
+import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -482,10 +482,11 @@ function tap(s: Slot) {
 
 // ---------------------------------------------------------------- sounds for what just happened
 function effects(prev: PlayerView, v: PlayerView) {
-  if (!prefs.sound) return;
+  // Sounds follow the setting; pop-ups and confetti always show.
+  const play = (n: SoundName, volume?: number) => { if (prefs.sound) playSound(n, volume); };
   const t = v.last?.type;
   if (v.seq !== prev.seq) {
-    for (const q of cuesFor(t, v.last?.count ?? 0, tokens.motion.dealStaggerMs)) {
+    for (const q of cuesFor(t, v.last?.count ?? 0, tokens.motion.dealStaggerMs, v.last?.by, v.last?.from, v.last?.to, me)) {
       const cue = q;
       if (cue.delay === 0) play(cue.sound, cue.volume); else setTimeout(() => play(cue.sound, cue.volume), cue.delay);
     }
@@ -497,12 +498,63 @@ function effects(prev: PlayerView, v: PlayerView) {
   }
   if (g?.over && !pg?.over) {
     const names = v.players.filter((p) => g.winners.includes(p.id)).map((p) => p.name);
-    if (g.winners.includes(me)) { play("win"); toast("You won!", "win"); }
-    else if (names.length) toast(`${names.join(" and ")} won this one`);
+    const seated = v.players.some((p) => p.id === me);
+    if (g.winners.includes(me)) { play("jingle"); confetti(); toast(g.id === "klondike" ? "Solved! Every card is home." : "You won!", "win"); }
+    else if (names.length) { if (seated) play("womp", 0.7); toast(`${names.join(" and ")} won this one`); }
+    else if (g.id === "klondike") { if (seated) play("womp", 0.7); toast(g.status, "nope"); }
   }
-  if (g?.id === "blackjack" && g.vars.phase === "done" && pg?.vars.phase !== "done") { play("chips"); toast(g.status, "chips"); }
+  if (g?.id === "blackjack" && g.vars.phase === "done" && pg?.vars.phase !== "done") {
+    // Your own hand: a jingle and confetti for a win, a womp for a loss, chips for a push.
+    const out = (me && g.badges?.[me]) || "";
+    if (out.includes("+")) { play("jingle"); confetti(); } else if (out.includes("−")) play("womp", 0.7); else play("chips");
+    toast(g.status, "chips");
+  }
 }
 document.addEventListener("pointerdown", unlockAudio, { capture: true });
+
+// ---------------------------------------------------------------- confetti
+/** A burst of confetti in the theme's colours from both bottom corners. Skipped with reduced motion. */
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c = document.createElement("canvas");
+  c.className = "confetti";
+  const dpr = devicePixelRatio || 1, w = innerWidth, h = innerHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  document.body.appendChild(c);
+  const ctx = c.getContext("2d")!;
+  ctx.scale(dpr, dpr);
+  const css = getComputedStyle(document.documentElement);
+  const colors = ["--primary", "--secondary", "--tertiary", "--primary-container", "--tertiary-container"]
+    .map((n) => css.getPropertyValue(n).trim()).filter(Boolean).concat(["#FFD54F", "#E53935"]);
+  const u = Math.min(w, h) / 100, g = h / 100 * 0.055;
+  const bits = Array.from({ length: 140 }, (_, i) => {
+    const left = i % 2 === 0;
+    const a = ((left ? -60 : -120) + (Math.random() * 36 - 18)) * Math.PI / 180;
+    const sp = (1.6 + Math.random() * 1.3) * h / 100;
+    return { x: left ? 0 : w, y: h * 0.92, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, turn: Math.random() * 6.3,
+      spin: (Math.random() * 14 - 7) * Math.PI / 180, flip: Math.random() * 6, fs: 0.1 + Math.random() * 0.2,
+      w: u * (1.4 + Math.random()), h: u * (2.2 + Math.random() * 1.6), color: colors[Math.floor(Math.random() * colors.length)],
+      round: Math.random() < 0.2 };
+  });
+  let last = 0;
+  const step = (t: number) => {
+    const dt = last ? Math.min(3, Math.max(0.2, (t - last) / 16.67)) : 1;
+    last = t;
+    ctx.clearRect(0, 0, w, h);
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i];
+      b.vy = Math.min(b.vy + g * dt, h / 100 * 0.7); b.vx *= 0.985;
+      b.x += b.vx * dt + Math.sin(b.flip) * 0.6; b.y += b.vy * dt; b.turn += b.spin * dt; b.flip += b.fs * dt;
+      if (b.y > h + 40) { bits.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.turn); ctx.fillStyle = b.color;
+      if (b.round) { ctx.beginPath(); ctx.arc(0, 0, b.w * 0.8, 0, 7); ctx.fill(); }
+      else { const sq = Math.max(0.15, Math.abs(Math.cos(b.flip))); ctx.fillRect(-b.w / 2, -b.h * sq / 2, b.w, b.h * sq); }
+      ctx.restore();
+    }
+    if (bits.length) requestAnimationFrame(step); else c.remove();
+  };
+  requestAnimationFrame(step);
+}
 
 // ---------------------------------------------------------------- feedback
 let toastTimer = 0;

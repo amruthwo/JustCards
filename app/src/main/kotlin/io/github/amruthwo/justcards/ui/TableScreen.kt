@@ -137,6 +137,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     var lastSeq by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1L) }
     var prevTurn by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     var prevOver by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var confetti by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var prevPhase by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     androidx.compose.runtime.LaunchedEffect(table) {
         val g = table.game
@@ -144,7 +145,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         // Only something that actually happened makes a sound: not opening the screen, not rotating it.
         if (lastSeq >= 0 && seq != lastSeq) {
             val last = table.last
-            for (cue in Feel.cuesFor(last?.type, last?.count ?: 0, Design.tokens.motion.dealStaggerMs.toLong())) {
+            for (cue in Feel.cuesFor(last?.type, last?.count ?: 0, Design.tokens.motion.dealStaggerMs.toLong(), last?.by, last?.from, last?.to, me)) {
                 if (cue.delay == 0L) Feel.play(cue.sound, cue.volume)
                 else scope.launch { kotlinx.coroutines.delay(cue.delay); Feel.play(cue.sound, cue.volume) }
             }
@@ -157,12 +158,29 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 }
                 if (g.over && !prevOver) {
                     val names = state.players.filter { it.id in g.winners }.map { it.name }
+                    val mine = state.players.any { it.id == me }
                     when {
-                        me in g.winners -> { Feel.play(Feel.Sound.WIN); pops.show(if (g.id == "klondike") "Solved! Every card is home." else "You won!", PopKind.WIN) }
-                        names.isNotEmpty() -> pops.show("${names.joinToString(" and ")} won this one", PopKind.INFO)
+                        me in g.winners -> {
+                            Feel.play(Feel.Sound.JINGLE); if (!reducedMotion) confetti++
+                            pops.show(if (g.id == "klondike") "Solved! Every card is home." else "You won!", PopKind.WIN)
+                        }
+                        names.isNotEmpty() -> {
+                            if (mine) Feel.play(Feel.Sound.WOMP, 0.7f)
+                            pops.show("${names.joinToString(" and ")} won this one", PopKind.INFO)
+                        }
+                        g.id == "klondike" -> { if (mine) Feel.play(Feel.Sound.WOMP, 0.7f); pops.show(g.status, PopKind.NOPE) }
                     }
                 }
-                if (g.id == "blackjack" && g.vars["phase"] == "done" && prevPhase != "done") { Feel.play(Feel.Sound.CHIPS); pops.show(g.status, PopKind.CHIPS) }
+                if (g.id == "blackjack" && g.vars["phase"] == "done" && prevPhase != "done") {
+                    // Your own hand: a jingle and confetti for a win, a womp for a loss, chips for a push.
+                    val out = me?.let { g.badges[it] }.orEmpty()
+                    when {
+                        "+" in out -> { Feel.play(Feel.Sound.JINGLE); if (!reducedMotion) confetti++ }
+                        "−" in out -> Feel.play(Feel.Sound.WOMP, 0.7f)
+                        else -> Feel.play(Feel.Sound.CHIPS)
+                    }
+                    pops.show(g.status, PopKind.CHIPS)
+                }
             }
         }
         lastSeq = seq; prevTurn = g?.turn; prevOver = g?.over == true; prevPhase = g?.vars?.get("phase")
@@ -401,6 +419,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 }
             }
             // Pop-ups drop in near the top, over the seats, so they never hide your hand.
+            Confetti(confetti)
             PopHost(pops, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = if (compact) 8.dp else 60.dp))
             if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
         }
