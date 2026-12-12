@@ -14,7 +14,7 @@ export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCo
 export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
 export interface Player { id: string; name: string; emoji: string; color: number }
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
-export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean; game?: GameView }
+export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean; game?: GameView; waiting?: Player[] }
 
 /** A move the game offers now (core Game.kt Option). Shown greyed with [reason] when not enabled. */
 export interface Option { label: string; action: Action; enabled?: boolean; reason?: string; cards?: number[]; primary?: boolean }
@@ -39,7 +39,7 @@ export type Action =
   | { type: "choose"; by: string; choice: string; value?: string; target?: string };
 
 export type ClientMessage =
-  | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean; color?: number }
+  | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean; color?: number; screen?: boolean; app?: string }
   | { t: "act"; id: number; action: Action }
   | { t: "ping"; ts: number };
 
@@ -48,7 +48,8 @@ export type ServerMessage =
   | { t: "view"; view: PlayerView }
   | { t: "rejected"; id: number; reason: Reason }
   | { t: "pong"; ts: number }
-  | { t: "error"; code: string; message: string; hostProtocol: number };
+  | { t: "error"; code: string; message: string; hostProtocol: number }
+  | { t: "moved"; host: string; port: number };
 
 export const DECK = "deck", DISCARD = "discard", TABLE = "table";
 export const handId = (p: string) => `hand:${p}`;

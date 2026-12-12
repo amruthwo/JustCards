@@ -39,7 +39,15 @@ sealed interface ClientMessage {
         @EncodeDefault(EncodeDefault.Mode.NEVER) val rejoin: Boolean = false,
         /** Index into the shared profile colours (design/themes.json "avatarColors"); 0 lets the host choose. */
         @EncodeDefault(EncodeDefault.Mode.NEVER) val color: Int = 0,
+        /** A shared table screen: it watches (public cards, scores, turns) and never takes a seat. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val screen: Boolean = false,
+        /** "android" for the Android app, which can take over hosting; empty for browsers. */
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val app: String = "",
     ) : ClientMessage
+
+    /** Sent by a guest that was handed the table ([ServerMessage.TakeOver]) once it is listening at [host]:[port]. */
+    @Serializable @SerialName("hosting")
+    data class Hosting(val host: String, val port: Int) : ClientMessage
 
     /** Do something. [action]'s `by` must be the player id from [ServerMessage.Welcome]. [id] echoes in a rejection. */
     @Serializable @SerialName("act")
@@ -70,6 +78,26 @@ sealed interface ServerMessage {
 
     @Serializable @SerialName("pong")
     data class Pong(val ts: Double) : ServerMessage
+
+    /**
+     * Hosting has moved to [host]:[port] (the old host handed it over). Reconnect there with the same client id
+     * and profile: your seat is waiting. Browsers navigate to the new address, carrying their profile along.
+     */
+    @Serializable @SerialName("moved")
+    data class Moved(val host: String, val port: Int = HOST_PORT) : ServerMessage
+
+    /**
+     * Only to the Android guest chosen to host next: the whole table, with player ids already changed so that this
+     * guest is now "host" and the old host is an ordinary guest. [roster] is everyone with a seat (some may be
+     * watching a game with fewer seats), [waiting] the queue, [removed] the players kept out.
+     */
+    @Serializable @SerialName("takeover")
+    data class TakeOver(
+        val state: GameState,
+        val roster: List<Player>,
+        val waiting: List<String> = emptyList(),
+        val removed: List<String> = emptyList(),
+    ) : ServerMessage
 
     /** Something stops this connection: code "protocol" when versions differ, "removed" when the host removed you ([hostProtocol] says which the host speaks). */
     @Serializable @SerialName("error")

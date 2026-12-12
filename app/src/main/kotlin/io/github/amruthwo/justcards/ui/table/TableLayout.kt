@@ -37,20 +37,30 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     private val landscape = w > h * 1.15f
     private fun dp(v: Float) = v * density
 
-    val handW = min(min(w / 4.4f, (h / if (landscape) 3.7f else 4.2f) / aspect), dp(132f))
-    val cardW = min(handW * 0.82f, dp(104f))
-    private val handH = handW * aspect
-    private val cardH = cardW * aspect
+    private val seatedHandW = min(min(w / 4.4f, (h / if (landscape) 3.7f else 4.2f) / aspect), dp(132f))
+    // Without a hand of your own (table mode, watching) the cards may grow much larger on a tablet. Set per layout().
+    var handW = seatedHandW
+        private set
+    var cardW = min(handW * 0.82f, dp(104f))
+        private set
+    private val handH get() = handW * aspect
+    private val cardH get() = cardW * aspect
     private val pad = dp(12f)
-    private val handTop = h - handH * 1.08f - pad
+    private val seatedTop = h - seatedHandW * aspect * 1.08f - pad
+    // Watching (no seat): no hand, so the table gets the whole height. Set per layout().
+    private var handTop = seatedTop
 
     fun layout(state: GameState, selected: Set<Int>): Pair<Map<Int, Slot>, TableAreas> {
         if (state.game == Klondike.id) return solitaire(state)
+        val seated = state.handOf(me) != null
+        handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
+        cardW = min(handW * 0.82f, dp(if (seated) 104f else 208f))
+        handTop = if (seated) seatedTop else h + handH * 0.2f
         val slots = HashMap<Int, Slot>(state.cards.size * 2)
         val others = state.players.filter { it.id != me }
 
         // Hand: a gentle fan along the bottom.
-        val handRect = Rect(0f, handTop - handH * 0.2f, w, h)
+        val handRect = Rect(0f, handTop - handH * 0.2f, w, h.coerceAtLeast(handTop - handH * 0.2f))
         state.handOf(me)?.let { z -> fan(z.id, z.cards.map { it.id }, handTop, selected, slots) }
 
         // Other players along the top: small fans of (usually) backs.

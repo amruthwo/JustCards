@@ -18,17 +18,20 @@ export function keyOf(zone: ZoneView, i: number): string {
 
 export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>): { slots: Slot[]; areas: Areas } {
   const landscape = w > h * 1.15;
-  const handW = Math.min(w / 4.4, h / (landscape ? 3.7 : 4.2) / ASPECT, 132);
-  const cardW = Math.min(handW * 0.82, 104);
+  // Without a hand of your own (watching, or a shared table screen) the cards may grow much larger on big screens.
+  const big = !v.zones.some((z) => z.id === handId(me)) ? 2 : 1;
+  const handW = Math.min(w / 4.4, h / (big > 1 ? 2.4 : landscape ? 3.7 : 4.2) / ASPECT, 132 * big);
+  const cardW = Math.min(handW * 0.82, 104 * big);
   const handH = handW * ASPECT, cardH = cardW * ASPECT, pad = 12;
   const slots: Slot[] = [];
   const zone = (id: string) => v.zones.find((z) => z.id === id);
   const others = v.players.filter((p) => p.id !== me);
 
   // My hand: a gentle fan along the bottom.
-  const handTop = h - handH * 1.08 - pad;
-  const handRect = { x: 0, y: handTop - handH * 0.2, w, h: h - (handTop - handH * 0.2) };
+  // Watching (no seat): no hand, so the table gets the whole height.
   const mine = zone(handId(me));
+  const handTop = mine ? h - handH * 1.08 - pad : h + handH * 0.2;
+  const handRect = { x: 0, y: handTop - handH * 0.2, w, h: Math.max(0, h - (handTop - handH * 0.2)) };
   if (mine && mine.cards.length) {
     const n = mine.cards.length;
     const room = w - pad * 2 - handW;

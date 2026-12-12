@@ -28,3 +28,13 @@ tasks.register<JavaExec>("run") {
     workingDir = rootProject.projectDir
     standardInput = System.`in`
 }
+
+// Writes the run classpath to build/classpath.txt, so tests can start several hosts with plain java.
+tasks.register("writeClasspath") {
+    dependsOn("jvmMainClasses", ":web:bundle")
+    val jvm = kotlin.jvm().compilations.getByName("main")
+    val cp = files(jvm.output.allOutputs, jvm.runtimeDependencyFiles)
+    val out = layout.buildDirectory.file("classpath.txt")
+    outputs.file(out)
+    doLast { out.get().asFile.writeText(cp.files.joinToString(File.pathSeparator)) }
+}

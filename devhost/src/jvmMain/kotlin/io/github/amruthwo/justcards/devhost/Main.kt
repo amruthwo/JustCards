@@ -52,7 +52,7 @@ import kotlin.time.Duration.Companion.seconds
  */
 object Host {
     const val HOST = "host"
-    private class Session(val client: String, val player: String, val ws: DefaultWebSocketServerSession) {
+    private class Session(val client: String, val player: String, val ws: DefaultWebSocketServerSession, val screen: Boolean = false) {
         val lock = Mutex()
         suspend fun send(m: ServerMessage) = lock.withLock { ws.send(Frame.Text(Wire.encode(m))) }
     }
@@ -62,13 +62,42 @@ object Host {
     @Volatile var state = GameState.freestyle(System.nanoTime(), listOf(Player(HOST, "Desk", "🖥️", 6)))
     @Volatile var last: Summary? = null
     @Volatile var paused = false
+    /** Guests known to the table, seated or waiting, and the queue (as in HostTable). */
+    val roster = java.util.LinkedHashMap<String, Player>()
+    @Volatile var waiting: List<String> = emptyList()
+    fun waitingPlayers() = waiting.mapNotNull { roster[it] }
 
-    fun online() = listOf(HOST) + sessions.values.map { it.player }.distinct()
+    /** Starts [g] seating players by the shared rules (keep seats). */
+    @Synchronized
+    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long) {
+        val host = state.players.firstOrNull { it.id == HOST } ?: Player(HOST, "Desk", "🖥️", 6)
+        val seated = listOf(host) + state.players.filter { it.id != HOST && it.id in roster }
+        val queue = (roster.keys.filter { id -> seated.none { it.id == id } && id !in waiting } + waiting).mapNotNull { roster[it] }
+        val (players, rest) = io.github.amruthwo.justcards.core.Seating.next(seated, queue, g.players.last, io.github.amruthwo.justcards.core.Rotation.STAY, pinned = setOf(HOST))
+        waiting = rest.map { it.id }
+        state = if (g === Freestyle) GameState.freestyle(seed, players) else g.setup(seed, players)
+        last = null
+    }
+
+    /** Takes over a table (the test stand-in for an Android phone taking over hosting). */
+    @Synchronized
+    fun adopt(t: ServerMessage.TakeOver) {
+        roster.clear(); t.roster.filter { it.id != HOST }.forEach { roster[it.id] = it }
+        waiting = t.waiting; removed.clear(); removed += t.removed
+        state = t.state.copy(seq = 0); last = null
+    }
+
+    fun takeOver() = ServerMessage.TakeOver(state, roster.values.toList(), waiting, removed.toList())
+
+    suspend fun moved(host: String, port: Int) { for (x in sessions.values) runCatching { x.send(ServerMessage.Moved(host, port)) } }
+
+    fun online() = listOf(HOST) + sessions.values.filter { !it.screen }.map { it.player }.distinct()
 
     @Synchronized
     fun act(a: Action): Outcome {
         val admin = a is Action.Join || a is Action.Leave || a is Action.Rename
         if (paused && !admin) return Outcome.Rejected(Reason("paused", "The game is paused."))
+        if (a is Action.Leave) { roster.remove(a.player); waiting = waiting - a.player }
         val o = Engine.apply(state, a)
         if (o is Outcome.Applied) { state = o.state; last = o.summary }
         return o
@@ -76,8 +105,11 @@ object Host {
 
     suspend fun broadcast() {
         val s = state; val l = last
-        for (x in sessions.values) runCatching { x.send(ServerMessage.View(Views.of(s, x.player, l).copy(online = online(), paused = paused))) }
+        for (x in sessions.values) runCatching { x.send(ServerMessage.View(viewFor(x, s, l))) }
     }
+
+    private fun viewFor(x: Session, s: GameState, l: Summary?) =
+        Views.of(s, x.player.takeIf { !x.screen }, l).copy(online = online(), paused = paused, waiting = waitingPlayers().takeIf { it.isNotEmpty() })
 
     suspend fun remove(player: String) {
         removed += player
@@ -97,6 +129,13 @@ object Host {
                             ws.send(Frame.Text(Wire.encode(ServerMessage.Error("protocol", "Different version."))))
                             ws.close(); return
                         }
+                        if (m.screen) {
+                            val s = Session(m.client, "screen:" + m.client, ws, screen = true)
+                            me = s
+                            sessions[m.client] = s
+                            s.send(ServerMessage.Welcome(PROTOCOL_VERSION, s.player, viewFor(s, state, null), "dev"))
+                            continue
+                        }
                         val id = "w" + m.client.filter { it.isLetterOrDigit() }.take(10)
                         if (id in removed) {
                             if (!m.rejoin) {
@@ -107,16 +146,23 @@ object Host {
                         }
                         val name = m.name.trim().take(24).ifBlank { "Guest" }
                         val existing = state.players.firstOrNull { it.id == id }
-                        if (existing == null) act(Action.Join(HOST, Player(id, name, m.emoji, if (m.color > 0) m.color else state.players.size % 9 + 1)))
-                        else if (existing.name != name || existing.emoji != m.emoji) act(Action.Rename(HOST, id, name, m.emoji))
+                        val p = Player(id, name, m.emoji, roster[id]?.color ?: if (m.color > 0) m.color else state.players.size % 9 + 1)
+                        synchronized(this) {
+                            if (existing == null && roster.containsKey(id)) roster[id] = p
+                            else if (existing == null && state.game != "freestyle") { roster[id] = p; waiting = waiting - id + id }
+                            else if (existing == null) { roster[id] = p; act(Action.Join(HOST, p)) }
+                            else if (existing.name != name || existing.emoji != m.emoji) { roster[id] = p; act(Action.Rename(HOST, id, name, m.emoji)) }
+                        }
                         val s = Session(m.client, id, ws)
                         me = s
                         sessions.put(m.client, s)?.let { old -> if (old.ws !== ws) runCatching { old.ws.close(CloseReason(CLOSE_REPLACED, "replaced")) } }
-                        s.send(ServerMessage.Welcome(PROTOCOL_VERSION, id, Views.of(state, id).copy(online = online(), paused = paused), "dev"))
+                        s.send(ServerMessage.Welcome(PROTOCOL_VERSION, id, viewFor(s, state, null), "dev"))
                         broadcast()
                     }
+                    is ClientMessage.Hosting -> {}
                     is ClientMessage.Act -> {
                         val s = me ?: continue
+                        if (s.screen) continue
                         if (m.action.by != s.player) { s.send(ServerMessage.Rejected(m.id, Reason("not_you", "That isn't your seat."))); continue }
                         when (val o = act(m.action)) {
                             is Outcome.Rejected -> s.send(ServerMessage.Rejected(m.id, o.reason))
@@ -152,9 +198,25 @@ private fun Application.module(webRoot: File) {
             val parts = call.receiveText().trim().split(" ")
             val g = Games.byId(parts[0])
             val seed = parts.getOrNull(1)?.toLongOrNull() ?: System.nanoTime()
-            Host.state = if (g === Freestyle) GameState.freestyle(seed, Host.state.players) else g.setup(seed, Host.state.players.take(g.players.last))
-            Host.last = null; Host.broadcast(); call.respondText("ok")
+            Host.startGame(g, seed)
+            Host.broadcast(); call.respondText("ok")
         }
+        // Hands the table to another dev host at http://127.0.0.1:<port> and tells everyone to follow.
+        post("/dev/handover") {
+            val port = call.receiveText().trim().toInt()
+            val body = Wire.encode(Host.takeOver())
+            val c = java.net.URI("http://127.0.0.1:$port/dev/adopt").toURL().openConnection() as java.net.HttpURLConnection
+            c.requestMethod = "POST"; c.doOutput = true
+            c.outputStream.use { it.write(body.toByteArray()) }
+            check(c.responseCode == 200)
+            Host.moved("127.0.0.1", port)
+            call.respondText("ok")
+        }
+        post("/dev/adopt") {
+            val m = Wire.decodeServer(call.receiveText()) as ServerMessage.TakeOver
+            Host.adopt(m); Host.broadcast(); call.respondText("ok")
+        }
+        get("/dev/waiting") { call.respondText(Host.waiting.joinToString(",")) }
         get("/games") { call.respondText(Games.guidesJson(), ContentType.Application.Json) }
         get("/dev/state") { call.respondText(Wire.json.encodeToString(GameState.serializer(), Host.state), ContentType.Application.Json) }
         get("/{path...}") {

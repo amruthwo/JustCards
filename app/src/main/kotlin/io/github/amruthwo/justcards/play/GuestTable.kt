@@ -46,7 +46,12 @@ data class Profile(val client: String, val name: String, val emoji: String, val 
  * (Android keeps running in the background, unlike a locked iPhone) until the host removes this seat, another
  * window takes it, or [leave] is called. Hidden cards arrive without faces; [Masker] gives them stand-in ids.
  */
-class GuestTable(val host: String, val port: Int, private val profile: Profile) : TableSource {
+class GuestTable(host: String, port: Int, private val profile: Profile) : TableSource {
+    /** Where the host is: changes when hosting moves to another phone. */
+    @Volatile var host: String = host
+        private set
+    @Volatile var port: Int = port
+        private set
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val main = Handler(Looper.getMainLooper())
     private val client = HttpClient(CIO) {
@@ -108,9 +113,10 @@ class GuestTable(val host: String, val port: Int, private val profile: Profile) 
         var lostAt = SystemClock.elapsedRealtime()
         while (true) {
             var closed: Link.Closed? = null
+            var movedNow = false
             try {
                 client.webSocket(host = host, port = port, path = "/ws") {
-                    send(Frame.Text(Wire.encode(ClientMessage.Hello(PROTOCOL_VERSION, profile.client, profile.name, profile.emoji, rejoinNext, profile.color))))
+                    send(Frame.Text(Wire.encode(ClientMessage.Hello(PROTOCOL_VERSION, profile.client, profile.name, profile.emoji, rejoinNext, profile.color, app = "android"))))
                     rejoinNext = false
                     val sender = launch { for (m in outbox) send(Frame.Text(Wire.encode(m))) }
                     try {
@@ -123,10 +129,19 @@ class GuestTable(val host: String, val port: Int, private val profile: Profile) 
                                 is ServerMessage.Rejected -> pending.remove(m.id)?.let { cb -> main.post { cb(m.reason) } }
                                 is ServerMessage.Pong -> {}
                                 is ServerMessage.Error -> closed = Link.Closed(m.code, m.message)
+                                is ServerMessage.Moved -> {
+                                    // Hosting moved: reconnect to the new host straight away, same seat.
+                                    Log.i(TAG, "host moved to ${m.host}:${m.port}")
+                                    host = m.host; port = m.port; failures = 0
+                                    _hostAddress.value = m.host
+                                    movedNow = true
+                                    break
+                                }
+                                is ServerMessage.TakeOver -> main.post { onTakeOver?.invoke(m) }
                             }
                         }
                     } finally { sender.cancel() }
-                    val reason = closeReason.await()
+                    val reason = if (movedNow) null else closeReason.await()
                     when (reason?.code) {
                         CLOSE_REMOVED -> closed = Link.Closed("removed", "The host removed you from the table.")
                         CLOSE_REPLACED -> closed = Link.Closed("replaced", "This seat is open somewhere else.")
@@ -139,6 +154,7 @@ class GuestTable(val host: String, val port: Int, private val profile: Profile) 
                 Log.d(TAG, "connection to $host failed: ${e.message}")
             }
             closed?.let { _link.value = it; return }
+            if (movedNow) continue
             if (_link.value is Link.Live) lostAt = SystemClock.elapsedRealtime()
             _link.value = Link.Connecting(lostAt)
             failures++
@@ -146,9 +162,24 @@ class GuestTable(val host: String, val port: Int, private val profile: Profile) 
         }
     }
 
+    /** Called (on the main thread) when the host hands this phone the table. */
+    var onTakeOver: ((ServerMessage.TakeOver) -> Unit)? = null
+    private val _hostAddress = MutableStateFlow(host)
+    /** Where the host is now (changes when hosting moves). */
+    val hostAddress: StateFlow<String> = _hostAddress.asStateFlow()
+
+    /** Tells the old host this phone is now hosting at [address]:[hostPort], so everyone can follow. */
+    fun reportHosting(address: String, hostPort: Int) { outbox.trySend(ClientMessage.Hosting(address, hostPort)) }
+
+    /** Stops this connection without leaving the seat (this phone has become the host). */
+    fun detach() {
+        job?.cancel()
+        scope.launch { client.close(); scope.cancel() }
+    }
+
     private fun show(v: io.github.amruthwo.justcards.core.PlayerView) {
         val state = masker.apply(v)
-        _table.value = Table(state, v.last, v.game)
+        _table.value = Table(state, v.last, v.game, v.waiting.orEmpty())
         _online.value = v.online?.toSet() ?: v.players.map { it.id }.toSet()
         _paused.value = v.paused
         _ready.value = true

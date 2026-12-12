@@ -12,6 +12,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -170,20 +173,7 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
                     }
                 }
                 HorizontalDivider()
-                Text("Guests", style = MaterialTheme.typography.titleMedium)
-                val seated = table.state.players.filter { it.id != HostTable.HOST }
-                if (seated.isEmpty()) Text("Nobody yet.", style = MaterialTheme.typography.bodyMedium)
-                for (p in seated) {
-                    val on = guests[p.id]?.connected == true
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            "${if (on) "●" else "○"}  ${p.name}${if (on) "" else " (away)"}", Modifier.weight(1f),
-                            fontWeight = if (on) FontWeight.Medium else FontWeight.Normal,
-                        )
-                        // Their cards go face down onto the discard pile.
-                        TextButton(onClick = { Hosting.server(ctx).remove(p.id) }) { Text("Remove") }
-                    }
-                }
+                Players(guests, table.state.players, onDismiss)
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
@@ -206,3 +196,96 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
         }
     }
 }
+
+/**
+ * Who is playing and who is waiting, and the host's controls for them: remove, sit out, next in line, table mode
+ * (the host doesn't play), the number of seats, rotation between games, and handing hosting to another phone.
+ */
+@Composable
+private fun Players(guests: Map<String, io.github.amruthwo.justcards.host.Guest>, seatedPlayers: List<io.github.amruthwo.justcards.core.Player>, close: () -> Unit) {
+    val ctx = LocalContext.current
+    val waiting by HostTable.waiting.collectAsState()
+    val hostPlays by Settings.hostPlays.collectAsState()
+    val rotation by Settings.rotation.collectAsState()
+    val limit by Settings.seatLimit.collectAsState()
+    val handover by io.github.amruthwo.justcards.play.Handover.status.collectAsState()
+    var giveTo by remember { mutableStateOf<io.github.amruthwo.justcards.core.Player?>(null) }
+    val seated = seatedPlayers.filter { it.id != HostTable.HOST }
+    Text("Players", style = MaterialTheme.typography.titleMedium)
+    if (seated.isEmpty() && waiting.isEmpty()) Text("No guests yet.", style = MaterialTheme.typography.bodyMedium)
+    @Composable
+    fun line(p: io.github.amruthwo.justcards.core.Player, note: String, actions: @Composable () -> Unit) {
+        val on = guests[p.id]?.connected == true
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Avatar(p.emoji, p.color, 28.dp)
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(p.name, fontWeight = if (on) FontWeight.Medium else FontWeight.Normal)
+                Text(listOfNotNull(note.ifEmpty { null }, if (on) null else "away", if (guests[p.id]?.app == "android") "Android app" else null).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            actions()
+        }
+    }
+    for (p in seated) line(p, if (HostTable.sitsOut(p.id)) "sits out next game" else "playing") {
+        if (!HostTable.sitsOut(p.id)) TextButton(onClick = { HostTable.standUp(p.id) }) { Text("Sit out") }
+        TextButton(onClick = { Hosting.server(ctx).remove(p.id) }) { Text("Remove") }
+    }
+    waiting.forEachIndexed { i, id ->
+        val p = HostTable.player(id) ?: return@forEachIndexed
+        line(p, "waiting, ${ordinal(i + 1)} in line") {
+            TextButton(onClick = { HostTable.sitDown(id) }) { Text(if (HostTable.game === io.github.amruthwo.justcards.core.Freestyle) "Seat now" else "Next in") }
+            TextButton(onClick = { Hosting.server(ctx).remove(id) }) { Text("Remove") }
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("I'm playing too")
+            Text("Off: this phone becomes the shared table screen, showing only face-up cards, scores and turns. Takes effect at the next game.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(hostPlays, { Settings.setHostPlays(it) })
+    }
+    Text("Seats", style = MaterialTheme.typography.labelLarge)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for ((n, label) in listOf(0 to "As the game allows", 2 to "2", 3 to "3", 4 to "4", 5 to "5", 6 to "6")) {
+            FilterChip(selected = limit == n, onClick = { Settings.setSeatLimit(n) }, label = { Text(label) })
+        }
+    }
+    Text("When people are waiting and the table is full", style = MaterialTheme.typography.labelLarge)
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        for (r in io.github.amruthwo.justcards.core.Rotation.entries) FilterChip(selected = rotation == r, onClick = { Settings.setRotation(r) }, label = { Text(r.label) })
+    }
+    Text(
+        when (rotation) {
+            io.github.amruthwo.justcards.core.Rotation.STAY -> "Waiting players get the next free seat."
+            io.github.amruthwo.justcards.core.Rotation.LOSERS -> "After each game, players who didn't win make room for those waiting."
+            io.github.amruthwo.justcards.core.Rotation.LONGEST -> "After each game, whoever has played longest makes room for those waiting."
+        },
+        style = MaterialTheme.typography.bodySmall,
+    )
+    val androids = (seated + waiting.mapNotNull { HostTable.player(it) }).filter { guests[it.id]?.connected == true && guests[it.id]?.app == "android" }
+    HorizontalDivider()
+    Text("Hand over hosting", style = MaterialTheme.typography.titleMedium)
+    Text("Leaving, or low on battery? Another phone with the Just Cards app can take over. Everyone follows to it and keeps their seat; you join as a player.",
+        style = MaterialTheme.typography.bodySmall)
+    handover?.let { Text(it, fontWeight = FontWeight.Medium) }
+    if (androids.isEmpty()) Text("Nobody here is using the Android app right now.", style = MaterialTheme.typography.bodyMedium)
+    for (p in androids) OutlinedButton(onClick = { giveTo = p }, enabled = handover == null) { Text("Hand over to ${p.name}") }
+    giveTo?.let { p ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { giveTo = null },
+            title = { Text("Hand over to ${p.name}?") },
+            text = { Text("${p.name}'s phone becomes the host. The game carries on from where it is; this phone joins as a player.") },
+            confirmButton = {
+                Button(onClick = {
+                    giveTo = null
+                    if (!io.github.amruthwo.justcards.play.Handover.give(ctx, p.id, p.name)) Unit else close()
+                }) { Text("Hand over") }
+            },
+            dismissButton = { TextButton(onClick = { giveTo = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+private fun ordinal(n: Int) = when (n) { 1 -> "1st"; 2 -> "2nd"; 3 -> "3rd"; else -> "${n}th" }

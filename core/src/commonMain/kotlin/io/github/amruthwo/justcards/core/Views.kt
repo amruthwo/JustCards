@@ -46,6 +46,8 @@ data class PlayerView(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val paused: Boolean = false,
     /** The game being played, as this seat sees it; null at a free-play table. */
     val game: GameView? = null,
+    /** People watching who will be seated at the next game, in order. Null when nobody is waiting. */
+    val waiting: List<Player>? = null,
 )
 
 object Views {

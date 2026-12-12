@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
  * A table as one device shows it, plus what changed last (drives animation) and, in a game, the game as this
  * seat sees it (status line, buttons, hint, scores). Null [game] at a free-play table.
  */
-data class Table(val state: GameState, val last: Summary? = null, val game: GameView? = null)
+data class Table(val state: GameState, val last: Summary? = null, val game: GameView? = null, val waiting: List<io.github.amruthwo.justcards.core.Player> = emptyList())
 
 /** How this device is connected to the table. The host's own table is always [Live]. */
 sealed interface Link {

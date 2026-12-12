@@ -247,11 +247,27 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 ) { actionButtons(Modifier) }
             }
             // What stops play right now, if anything: shown over the table.
+            val handover by io.github.amruthwo.justcards.play.Handover.status.collectAsState()
+            val seatedHere = state.players.any { it.id == me }
+            val place = table.waiting.indexOfFirst { it.id == me }
             val banner = when {
+                handover != null -> handover
                 link is Link.Connecting -> "Reconnecting to ${hostName ?: "the host"}…"
                 paused -> if (source.isHost) "Paused. Players can't move cards until you resume." else "Paused by ${hostName ?: "the host"}"
                 else -> null
             }
+            // At the bottom, clear of the seats: watching, and who is waiting for a seat.
+            val watching = when {
+                seatedHere -> null
+                source.isHost -> "Table screen: you're not playing"
+                place >= 0 -> "You're watching · ${place + 1}${when (place + 1) { 1 -> "st"; 2 -> "nd"; 3 -> "rd"; else -> "th" }} in line for the next game"
+                else -> "You're watching"
+            }
+            val queueLine = listOfNotNull(watching, table.waiting.takeIf { it.isNotEmpty() }?.let { w -> "Waiting: ${w.joinToString { it.name }}" }).joinToString("  ·  ")
+            if (queueLine.isNotEmpty()) Text(
+                queueLine, color = hex(theme.ui.onTable).copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(bottom = if (seatedHere) 64.dp else 12.dp),
+            )
             if (banner != null) Surface(
                 Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 52.dp),
                 shape = RoundedCornerShape(50), color = Color(0xE6202020), contentColor = Color.White,

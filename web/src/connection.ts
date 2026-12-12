@@ -11,6 +11,8 @@ export interface ConnEvents {
   view(v: PlayerView, you: string): void;
   rejected(r: Reason): void;
   state(s: ConnState): void;
+  /** Hosting moved to another phone: go there. */
+  moved(host: string, port: number): void;
 }
 
 export class Connection {
@@ -26,7 +28,7 @@ export class Connection {
   private build = "";
   you = "";
 
-  constructor(private client: string, private who: () => { name: string; emoji: string; color?: number }, private on: ConnEvents) {
+  constructor(private client: string, private who: () => { name: string; emoji: string; color?: number; screen?: boolean }, private on: ConnEvents) {
     document.addEventListener("visibilitychange", () => { if (!document.hidden) this.onVisible(); });
     window.addEventListener("pageshow", (e) => { if ((e as PageTransitionEvent).persisted) this.onVisible(); });
     window.addEventListener("online", () => this.reconnectNow());
@@ -96,6 +98,7 @@ export class Connection {
           if (m.code === "removed") { this.replaced = true; this.on.state("removed"); }
           break;
         case "pong": break;
+        case "moved": this.replaced = true; this.on.moved(m.host, m.port); break;
       }
     };
     sock.onclose = (e) => {

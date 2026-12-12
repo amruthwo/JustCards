@@ -220,3 +220,37 @@ Built while the user was away, together with Phases 3 to 5; none of it has been 
 5. Blackjack: everyone bets, plays, Next round; run someone out of chips to see the top-up.
 6. Start Klondike with guests connected: they watch; then start Crazy Eights and they're seated again.
 7. Kill the host app mid-game and reopen: the game resumes where it was.
+
+## Phase 4: Table mode, queues and handing over hosting (built 2026-12-12, not yet device tested)
+
+### Done
+- **Waiting line**: someone who arrives while a game is on (or when the seats are full) watches and waits in line;
+  everyone sees "Waiting: …", and the watcher sees their place. Watchers see only what's face up. They're seated
+  at the next game.
+- **Host controls** (Invite page, Players): who's playing and who's waiting, Sit out (next game), Next in / Seat
+  now, Remove; number of seats; rotation when people are waiting and the table is full: Keep seats, Losers out, or
+  Longest seated out. The host always keeps their own seat.
+- **Table mode**: turn off "I'm playing too" and, from the next game, the host's phone or tablet is the shared
+  table: every seat along the top, the piles and the table larger, no hand. Any browser can be a table screen too:
+  open the game address with `?screen` (for example `http://justcards.local:8080/?screen` on a laptop or TV).
+  Screens never take a seat and never see a hand.
+- **Hand over hosting**: on the Invite page, pick another player who is using the Android app. Their phone takes
+  the table exactly as it is and starts hosting; every guest follows automatically and keeps their seat
+  (browsers move to the new address and bring their profile along); the old host joins as a player.
+- Protocol: still version 1, optional additions only (hello `screen` and `app`; view `waiting`; messages `moved`,
+  `takeover`, `hosting`).
+- Checked here, with two desktop hosts and four headless browsers: a guest arriving mid-game waits first in line, a
+  `?screen` page watches without a seat, the table moves from one host to the other and all four pages follow
+  with seats, hands and names kept, and the next game seats the waiting guest. Seating rules have unit tests.
+
+### Device test checklist (Phase 4)
+1. Start Crazy Eights with two guests, then join a third (browser): they see "You're watching · 1st in line".
+   Play Again: they're seated.
+2. Invite page, Players: set Seats to 2 and rotation to Losers out; finish a game with three people and check who
+   sits out. Try Longest seated out.
+3. Turn off "I'm playing too", start a game: the S24 Ultra shows the table without a hand. Try the Tab S9 Ultra as
+   the host in table mode, propped up in the middle.
+4. Open `http://<host>:8080/?screen` on the laptop: a big table, no buttons, never seated.
+5. With the Tab S9 Ultra joined in the Android app, an iPhone and a laptop browser: Invite, Hand over to the tablet.
+   Everyone ends up at the tablet's table with their cards, and the S24 Ultra is a player there.
+6. Same, but from an iPhone home-screen icon: note whether it follows inside the icon or opens Safari.

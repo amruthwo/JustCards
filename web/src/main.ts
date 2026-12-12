@@ -8,6 +8,9 @@ import { Areas, layout, Rect, Renderer, Slot } from "./table";
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // ---------------------------------------------------------------- preferences (per browser / home-screen app)
+/** A shared table screen (?screen): watches the public table and never takes a seat. */
+const screenMode = new URLSearchParams(location.search).has("screen");
+if (screenMode) document.body.classList.add("screen");
 const store: Record<string, string> = (() => { try { localStorage.setItem("jc", "1"); return localStorage as unknown as Record<string, string>; } catch { return {}; } })();
 const prefs = {
   get client() { return store.jcClient || (store.jcClient = randomId()); },
@@ -27,6 +30,18 @@ const prefs = {
   set hints(v: boolean) { store.jcHints = v ? "1" : "0"; },
 };
 
+// When hosting moved to another phone, the old page sent us here with our profile in the address (localStorage
+// belongs to the old address). Take it, then tidy the address bar.
+(() => {
+  const m = location.hash.match(/^#jc=(.+)$/);
+  if (!m) return;
+  try {
+    const p = JSON.parse(decodeURIComponent(m[1])) as Record<string, string>;
+    for (const k of ["jcClient", "jcName", "jcEmoji", "jcColor", "jcTheme", "jcFour", "jcHints"]) if (typeof p[k] === "string") store[k] = p[k];
+  } catch { /* ignore a damaged link */ }
+  history.replaceState(null, "", location.pathname + location.search);
+})();
+
 // ---------------------------------------------------------------- state
 let view: PlayerView | null = null;
 let me = "";
@@ -36,7 +51,13 @@ let areas: Areas | null = null;
 let theme: Theme = themeById(prefs.theme);
 const renderer = new Renderer($("cards"));
 
-const conn = new Connection(prefs.client, () => ({ name: prefs.name || "Guest", emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}) }), {
+const conn = new Connection(prefs.client, () => ({ name: prefs.name || (screenMode ? "Table" : "Guest"), emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}), ...(screenMode ? { screen: true } : {}) }), {
+  moved(host, port) {
+    toast("The table moved to another phone. Following…");
+    const carry: Record<string, string> = {};
+    for (const k of ["jcClient", "jcName", "jcEmoji", "jcColor", "jcTheme", "jcFour", "jcHints"]) if (store[k] !== undefined) carry[k] = store[k];
+    setTimeout(() => { location.href = `http://${host}:${port}/${location.search}#jc=${encodeURIComponent(JSON.stringify(carry))}`; }, 600);
+  },
   view(v, you) {
     const prev = view;
     view = v; me = you;
@@ -184,8 +205,17 @@ function drawLabels() {
     you.classList.toggle("turn", view.game?.turn === me);
   }
   const banner = $("banner");
+  const seatedHere = view.players.some((p) => p.id === me);
+  const myPlace = (view.waiting ?? []).findIndex((p) => p.id === me);
+  const nth = (n: number) => `${n}${n === 1 ? "st" : n === 2 ? "nd" : n === 3 ? "rd" : "th"}`;
   banner.textContent = view.paused ? `Paused by ${view.players.find((p) => p.id === "host")?.name ?? "the host"}` : "";
-  banner.hidden = !view.paused;
+  banner.hidden = !banner.textContent;
+  // At the bottom, clear of the seats: whether you're watching, and who is waiting for a seat.
+  const w = view.waiting ?? [];
+  const watching = screenMode ? "" : !seatedHere && myPlace >= 0 ? `You're watching · ${nth(myPlace + 1)} in line for the next game` : !seatedHere ? "You're watching" : "";
+  const wl = $("waitingLine");
+  wl.textContent = [watching, w.length ? `Waiting: ${w.map((p) => p.name).join(", ")}` : ""].filter((x) => x).join("  ·  ");
+  wl.hidden = !wl.textContent;
 }
 
 function avatar(emoji: string, color: number, fallback: number): HTMLElement {
@@ -502,4 +532,4 @@ function askName(then: () => void) {
 // Re-lay out whenever the table area changes size (rotation, fonts loading, the action bar changing height).
 new ResizeObserver(() => draw()).observe($("table"));
 applyTheme();
-if (prefs.name) conn.start(); else askName(() => conn.start());
+if (prefs.name || screenMode) conn.start(); else askName(() => conn.start());

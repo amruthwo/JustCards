@@ -86,6 +86,15 @@ dialog .check { display: flex; gap: 10px; align-items: center; }
 .guide h3 { margin: 12px 0 2px; font-size: 15px; }
 .guide p { margin: 0; line-height: 1.4; }
 
+/* Queue and table screen */
+.waitingLine { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 13px; opacity: .8; pointer-events: none; }
+body.screen #bar, body.screen #settingsBtn, body.screen #youLabel { display: none; }
+body.screen #game { font-size: 20px; text-align: center; }
+body.screen #game .gameRow { justify-content: center; }
+body.screen #guideBtn { display: none; }
+body.screen #hint { display: none; }
+body.screen .seat { font-size: 16px; }
+
 /* A phone on its side: header and actions move into a column on the right, so the cards get the full height. */
 @media (orientation: landscape) and (max-height: 480px) {
   body { grid-template-columns: 1fr 168px; grid-template-rows: auto auto 1fr; }

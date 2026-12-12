@@ -54,6 +54,10 @@ fun App() {
         Nav.table.value = null
     }
     if (source is GuestTable) {
+        androidx.compose.runtime.DisposableEffect(source) {
+            source.onTakeOver = { m -> io.github.amruthwo.justcards.play.Handover.receive(ctx, source, m) }
+            onDispose { source.onTakeOver = null }
+        }
         val ready by source.ready.collectAsState()
         if (!ready) {
             BackHandler(onBack = ::leave)

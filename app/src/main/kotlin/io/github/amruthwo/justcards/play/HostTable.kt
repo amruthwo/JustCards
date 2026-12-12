@@ -15,6 +15,8 @@ import io.github.amruthwo.justcards.core.Games
 import io.github.amruthwo.justcards.core.Outcome
 import io.github.amruthwo.justcards.core.Player
 import io.github.amruthwo.justcards.core.Reason
+import io.github.amruthwo.justcards.core.Rotation
+import io.github.amruthwo.justcards.core.Seating
 import io.github.amruthwo.justcards.core.SaveFile
 import io.github.amruthwo.justcards.core.Saves
 import kotlinx.coroutines.CoroutineScope
@@ -43,8 +45,17 @@ object HostTable {
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var start: GameState
     private val actions = mutableListOf<Action>()
-    /** Everyone who has a seat at this table, even while a game with fewer seats (solitaire) is on. */
+    /** Every guest at this table, seated or waiting (not the host). */
     private val roster = LinkedHashMap<String, Player>()
+    /** When each seated player sat down, for "longest seated out". */
+    private val since = HashMap<String, Long>()
+    /** Players who asked (or were asked by the host) to sit out the next game. */
+    private val sitOut = HashSet<String>()
+    private val _waiting = MutableStateFlow<List<String>>(emptyList())
+    /** Guests watching until a seat frees up, in queue order. */
+    val waiting: StateFlow<List<String>> = _waiting.asStateFlow()
+    fun player(id: String): Player? = roster[id] ?: _table.value.state.players.firstOrNull { it.id == id }
+    fun waitingPlayers(): List<Player> = _waiting.value.mapNotNull { roster[it] }
     private val _table = MutableStateFlow(Table(GameState.freestyle(0, emptyList())))
     val table: StateFlow<Table> = _table.asStateFlow()
     private val _paused = MutableStateFlow(false)
@@ -59,7 +70,7 @@ object HostTable {
             start = restored.start
             actions += restored.actions
             _table.value = Table(restored.snapshot)
-            restored.snapshot.players.forEach { roster[it.id] = it }
+            restored.snapshot.players.filter { it.id != HOST }.forEach { roster[it.id] = it; since[it.id] = 0L }
         } else newTable()
     }
 
@@ -75,20 +86,92 @@ object HostTable {
      */
     @Synchronized
     fun newTable(game: Game = this.game, seed: Long = System.nanoTime()) {
-        val players = (listOf(hostPlayer()) + roster.values.filter { it.id != HOST }).take(game.players.last)
+        val old = if (::start.isInitialized) _table.value.state else null
+        val hostPlays = Settings.hostPlays.value
+        val seated = (old?.players.orEmpty().filter { it.id != HOST && it.id in roster && it.id !in sitOut }.map { roster.getValue(it.id) })
+            .let { if (hostPlays) listOf(hostPlayer()) + it else it }
+        // Anyone in the roster but neither seated nor queued (a solo game was on, or they sat out) waits at the front.
+        val queued = _waiting.value.filter { it in roster }
+        val loose = roster.keys.filter { id -> seated.none { it.id == id } && id !in queued && id !in sitOut }
+        val waitingNow = (loose + queued).mapNotNull { roster[it] }
+        val (players, queue) = Seating.next(
+            seated, waitingNow, seatsFor(game), Settings.rotation.value, since,
+            old?.winners.orEmpty(), if (hostPlays) setOf(HOST) else emptySet(),
+        )
+        val now = System.currentTimeMillis()
+        players.forEach { since.putIfAbsent(it.id, now) }
+        since.keys.retainAll(players.map { it.id }.toSet())
+        _waiting.value = queue.map { it.id } + sitOut.filter { it in roster && it !in queue.map { q -> q.id } }
+        sitOut.clear()
         start = if (game === Freestyle) GameState.freestyle(seed, players) else game.setup(seed, players)
         actions.clear()
         _table.value = Table(start)
         save()
     }
 
-    /** Players who would be seated if [game] started now, or the reason it can't start. */
-    fun canStart(game: Game, guests: Int): String? {
-        val n = 1 + guests
-        return when {
-            n < game.players.first -> "Needs at least ${game.players.first} players."
-            else -> null
-        }
+    /** Seats in [game]: its own maximum, or fewer if the host set a limit. */
+    fun seatsFor(game: Game): Int = Settings.seatLimit.value.takeIf { it > 0 }?.coerceAtMost(game.players.last) ?: game.players.last
+
+    /** How many people would play if a game started now: the host (if playing) and every guest. */
+    fun candidates(): Int = roster.size + if (Settings.hostPlays.value) 1 else 0
+
+    /** Host control: [id] goes to the front of the queue (seated at the next game). */
+    @Synchronized
+    fun nextIn(id: String) { _waiting.value = listOf(id) + (_waiting.value - id) }
+
+    /** Host control: [id] sits out the next game (or, at a free-play table, stands up now and waits). */
+    @Synchronized
+    fun standUp(id: String) {
+        val p = player(id) ?: return
+        if (game === Freestyle && _table.value.state.players.any { it.id == id }) {
+            act(Action.Leave(HOST, id)) // their cards go to the discard pile; act() forgets them, so put them back
+            roster[id] = p
+            _waiting.value = _waiting.value - id + id
+        } else sitOut += id
+        publishRoster()
+    }
+
+    /** Host control: seat a waiting guest now at a free-play table (in a game they are first in line). */
+    @Synchronized
+    fun sitDown(id: String) {
+        val p = roster[id] ?: return
+        if (game === Freestyle) {
+            _waiting.value = _waiting.value - id
+            sitOut -= id
+            since[id] = System.currentTimeMillis()
+            act(Action.Join(HOST, p))
+        } else nextIn(id)
+    }
+
+    fun sitsOut(id: String) = id in sitOut
+
+    /** Bumps the table so views (which carry the queue) are sent again. */
+    private fun publishRoster() { _table.value = _table.value.copy(last = null) }
+
+    /**
+     * Takes over a table handed on by another host ([io.github.amruthwo.justcards.core.ServerMessage.TakeOver]):
+     * ids are already changed so that this phone's seat is [HOST].
+     */
+    @Synchronized
+    fun adopt(state: GameState, guests: List<Player>, queue: List<String>) {
+        roster.clear(); since.clear(); sitOut.clear()
+        guests.filter { it.id != HOST }.forEach { roster[it.id] = it; since[it.id] = 0L }
+        _waiting.value = queue.filter { it in roster }
+        start = state.copy(seq = 0)
+        actions.clear()
+        _paused.value = false
+        _table.value = Table(start)
+        save()
+    }
+
+    /** What to hand to the next host: everyone with ids changed so that [newHost] becomes [HOST] and this phone [meAsGuest]. */
+    @Synchronized
+    fun handover(newHost: String, meAsGuest: String): Triple<GameState, List<Player>, List<String>> {
+        val ids = mapOf(HOST to meAsGuest, newHost to HOST)
+        val s = Seating.renameIds(_table.value.state, ids)
+        val me = hostPlayer().copy(id = meAsGuest)
+        val guests = (roster.values.filter { it.id != newHost } + me).map { it.copy(id = ids[it.id] ?: it.id) }
+        return Triple(s, guests, _waiting.value.map { ids[it] ?: it })
     }
 
     fun setPaused(v: Boolean) { _paused.value = v }
@@ -97,7 +180,7 @@ object HostTable {
     fun act(action: Action): Outcome {
         val admin = action is Action.Join || action is Action.Leave || action is Action.Rename
         if (_paused.value && !admin) return Outcome.Rejected(pausedReason)
-        if (action is Action.Leave) roster.remove(action.player)
+        if (action is Action.Leave) { roster.remove(action.player); _waiting.value = _waiting.value - action.player; since.remove(action.player) }
         val o = Engine.apply(_table.value.state, action)
         if (o is Outcome.Applied) {
             when (action) {
@@ -119,10 +202,19 @@ object HostTable {
         val existing = s.players.firstOrNull { it.id == id }
         // A guest who didn't pick a colour gets the next one round the table.
         val c = roster[id]?.color ?: if (color > 0) color else (roster.size % 9) + 1
-        if (existing == null && game.players.last < 2) {
-            // A solo game is on: they watch, and are seated when the next game starts.
+        val known = roster[id]
+        val seatedNow = s.players.count { it.id != HOST } + if (s.players.any { it.id == HOST }) 1 else 0
+        if (existing == null && known != null) {
+            // Waiting (or watching a solo game): keep their place, just update the profile.
+            roster[id] = known.copy(name = name, emoji = emoji)
+            publishRoster()
+        } else if (existing == null && (game !== Freestyle || seatedNow >= seatsFor(game))) {
+            // A game is on, or the table is full: watch, and wait in line for the next game.
             roster[id] = Player(id, name, emoji, c)
+            _waiting.value = _waiting.value - id + id
+            publishRoster()
         } else if (existing == null) {
+            since[id] = System.currentTimeMillis()
             act(Action.Join(HOST, Player(id, name, emoji, c)))
         } else if (existing.name != name || existing.emoji != emoji) {
             act(Action.Rename(HOST, id, name, emoji))
@@ -157,7 +249,7 @@ class LocalTable(override val online: StateFlow<Set<String>>) : TableSource {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** The host's table plus the game as the host's seat sees it. */
     override val table: StateFlow<Table> = HostTable.table
-        .map { t -> t.copy(game = Games.byId(t.state.game).takeIf { it !== Freestyle }?.view(t.state, HostTable.HOST)) }
+        .map { t -> t.copy(game = Games.byId(t.state.game).takeIf { it !== Freestyle }?.view(t.state, HostTable.HOST), waiting = HostTable.waitingPlayers()) }
         .stateIn(scope, SharingStarted.Eagerly, HostTable.table.value.let { t -> t.copy(game = Games.byId(t.state.game).takeIf { it !== Freestyle }?.view(t.state, HostTable.HOST)) })
     override val paused = HostTable.paused
     override val link: StateFlow<Link> = MutableStateFlow(Link.Live)

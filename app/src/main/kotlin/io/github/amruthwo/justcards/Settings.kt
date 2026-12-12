@@ -30,6 +30,14 @@ object Settings {
     private val _hints = MutableStateFlow(true)
     /** Beginner hints in games: a suggestion line and highlighted cards. */
     val hints: StateFlow<Boolean> = _hints.asStateFlow()
+    private val _hostPlays = MutableStateFlow(true)
+    /** Off = table mode: the host's phone shows the shared table and doesn't take a seat in the next game. */
+    val hostPlays: StateFlow<Boolean> = _hostPlays.asStateFlow()
+    private val _rotation = MutableStateFlow(io.github.amruthwo.justcards.core.Rotation.STAY)
+    val rotation: StateFlow<io.github.amruthwo.justcards.core.Rotation> = _rotation.asStateFlow()
+    private val _seatLimit = MutableStateFlow(0)
+    /** Most players seated in a game (0 = as many as the game allows). */
+    val seatLimit: StateFlow<Int> = _seatLimit.asStateFlow()
     /** This device's id when it joins someone else's table: keeps its seat across reconnects. */
     lateinit var clientId: String
         private set
@@ -44,6 +52,9 @@ object Settings {
         _color.value = prefs.getInt("color", 0)
         _awayMinutes.value = prefs.getInt("awayMinutes", 10)
         _hints.value = prefs.getBoolean("hints", true)
+        _hostPlays.value = prefs.getBoolean("hostPlays", true)
+        _rotation.value = runCatching { io.github.amruthwo.justcards.core.Rotation.valueOf(prefs.getString("rotation", "STAY")!!) }.getOrDefault(io.github.amruthwo.justcards.core.Rotation.STAY)
+        _seatLimit.value = prefs.getInt("seatLimit", 0)
         clientId = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             .also { prefs.edit().putString("clientId", it).apply() }
     }
@@ -57,6 +68,9 @@ object Settings {
     fun setEmoji(v: String) { _emoji.value = v; prefs.edit().putString("emoji", v).apply() }
     fun setColor(v: Int) { _color.value = v; prefs.edit().putInt("color", v).apply() }
     fun setAwayMinutes(v: Int) { _awayMinutes.value = v; prefs.edit().putInt("awayMinutes", v).apply() }
+    fun setHostPlays(v: Boolean) { _hostPlays.value = v; prefs.edit().putBoolean("hostPlays", v).apply() }
+    fun setRotation(v: io.github.amruthwo.justcards.core.Rotation) { _rotation.value = v; prefs.edit().putString("rotation", v.name).apply() }
+    fun setSeatLimit(v: Int) { _seatLimit.value = v; prefs.edit().putInt("seatLimit", v).apply() }
     fun setHints(v: Boolean) { _hints.value = v; prefs.edit().putBoolean("hints", v).apply() }
     fun setHoldLocks(v: Boolean) { _holdLocks.value = v; prefs.edit().putBoolean("holdLocks", v).apply() }
 }
