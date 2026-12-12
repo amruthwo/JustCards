@@ -4,7 +4,7 @@ What the Phase 0 spike and desk research found about the platform limits in the 
 established: **measured** (the spike on a real device), **desk** (documentation or existing code), or
 **pending** (needs the device tests in `docs/PROGRESS.md`).
 
-Last updated: 2026-12-11, after the first round of device tests.
+Last updated: 2026-12-11, after two rounds of device tests.
 
 **Round 1 devices:**
 - Host: Galaxy S24 Ultra (Android 17).
@@ -14,12 +14,19 @@ Last updated: 2026-12-11, after the first round of device tests.
   - a Samsung tablet in Chrome 159, almost certainly the Tab S9 Ultra (2960 x 1848 screen, touch)
 - Data: 214 reports from the host's `results.jsonl`, plus four HTTPS-page reports.
 
-**Not covered yet** (see "Round 2" in `docs/PROGRESS.md`):
-- discovery between two Android phones
-- the host with its screen off
-- local-only and phone hotspots
-- what happens when the local network permission is denied
-- the by-hand sound, haptics and wake checks (no Worked / Didn't answers were recorded)
+**Round 2:**
+- discovery from the Tab S9 Ultra (SM-X910, Android 17), standing in for the Pixel 8
+- the permission-denial test
+- the host's screen off, tested by you, then reproduced over adb with the laptop as guest
+- iPhone sound and haptics, reported by you
+- the two-windows fix, on desktop and tablet
+
+**Still untested** (none blocks Phase 1; they move to the Phase 1 checklist):
+- the iPhone reconnect fix after a long lock
+- an iPhone home screen icon saved from `justcards.local`, after an address change
+- the local-only and regular hotspots with an iPhone
+- the host's screen off with its wake and Wi-Fi locks turned off
+- the video wake fallback
 
 ## Summary
 
@@ -33,7 +40,11 @@ Last updated: 2026-12-11, after the first round of device tests.
 | iPhone opens `http://justcards.local:8080` | **Yes.** The spike's mDNS answer works on iPhone, Linux and Chrome. | measured |
 | WebSocket after lock or app switch (iPhone) | **Always dies while hidden.** Back online **36 to 181 ms** after the page is visible again, once the page detects it. Messages sent while away are lost. | measured |
 | Stuck connection after long background (iPhone) | **Bug found and fixed in the spike.** Two returns took 75 to 77 s to reconnect. | measured |
-| Same browser, two windows | **Bug found and fixed.** The two windows kept kicking each other off (about 200 reconnects in a minute). | measured |
+| Same browser, two windows | **Bug found and fixed.** The two windows kept kicking each other off (about 200 reconnects in a minute). Fix confirmed on desktop and tablet. | measured |
+| Discovery between two Androids | **Works.** Home Wi-Fi: **NSD 35 to 162 ms, UDP broadcast 0.8 to 0.9 s.** Both also find the host on its Wi-Fi Direct hotspot. | measured (round 2) |
+| Local network permission denied | The other Android **can't find** the host. Android **kills the host app** when the permission is revoked. | measured (round 2) |
+| Host with its screen off | **Stays reachable.** Over adb: 8 min screen off, through light idle, answering every second (locks on). The drop in your test came from the **guest** tablet's page going to sleep. | measured (round 2) |
+| iPhone sound and haptics | Beeps work. The `<input switch>` trick gives a haptic tick. `navigator.vibrate` doesn't exist. | reported (round 1 and 2) |
 | "Your turn" buzz | Arrives instantly while the page is visible. Lost while locked, because the socket is dead. | measured |
 | iPhone home screen icon | **Works**, opens standalone. Has **its own storage**, separate from Safari and from other icons. | measured |
 | iPhone over plain HTTP | No wake lock, **no motion events at all**, no vibration, no service worker, no `crypto.randomUUID`, no share sheet, no clipboard. Web Audio and `audioSession` exist. | measured |
@@ -69,6 +80,27 @@ Last updated: 2026-12-11, after the first round of device tests.
 - **Wi-Fi Direct:** the iPhone joined the hotspot by its QR code and loaded the page from `192.168.49.1`. That address is always the same, and the name and password are ours to choose. This is better than the local-only hotspot's random name.
 - **mDNS name:** `justcards.local` loaded on the iPhone. Of three loads, the first didn't get a WebSocket connection within its first minute; the later two connected in 40 to 64 ms. Round 2 checks this again.
 - **Limit:** only one host per network can use the name. The real app should use the plain name when it's free, a suffixed name (`justcards-2.local`) when not, and always offer the numeric address as well.
+
+### Round 2: discovery, permission, host screen off
+- **Discovery:**
+  - The Tab S9 Ultra on the same home Wi-Fi found the host by NSD in 35 ms and 162 ms (two searches), and by UDP broadcast in 768 ms and 871 ms. NSD is faster; UDP is a useful backup.
+  - After the tablet joined the host's Wi-Fi Direct hotspot, both methods found `192.168.49.1`. Their timings (31 s, 55 s) include the manual Wi-Fi switch.
+  - NSD reported the service "lost" during the switch and found it again on the new network. The real app must expect games to disappear and reappear when networks change.
+- **Permission denied:**
+  - With Nearby devices (which includes local network) set to Don't allow, the tablet couldn't find the host.
+  - Revoking the permission while hosting **killed the host app** (`am_kill … permissions revoked`). Android always does this.
+  - Plan: the host must save the game often enough to survive this, and explain the permission when it starts again.
+- **Host screen off:**
+  - You saw guests drop about 5 minutes after the host's screen went off, and faster with the locks off.
+  - The host's log shows Android **did not kill or freeze** the host process.
+  - The guest in that test was the Tab S9 Ultra's browser on the Wi-Fi Direct hotspot. Its page went hidden at 21:44:51, dropped at 21:44:56, kept failing while hidden, then froze. That is the guest sleeping.
+  - Reproduced over adb with the laptop as guest (screen off for 8 min, wake and Wi-Fi locks on): the host answered every ping, including after the phone entered light idle at 22:05:31.
+  - Caveats: wireless adb was connected, which may keep Wi-Fi more awake. My first test client didn't answer the server's keep-alive frames, so the server dropped it every 20 s, and it reconnected each time in 40 to 70 ms. `spike/tools/screenoff_test.py` fixes the client for the locks-off run.
+  - **Rules for the real app:**
+    - The host holds the wake and Wi-Fi locks while a game runs.
+    - The host asks for the battery-optimization exemption, as Slackr does.
+    - Guests reconnect when they wake up; the browser client already does.
+    - Android guests should use the app, which can keep its own connection alive.
 
 ### Plain-HTTP abilities (iPhone vs. Android tablet vs. laptop)
 
@@ -160,7 +192,8 @@ The spike's HTTPS test page (`docs/pages-test/`) checks each of these points on 
    - The client reconnects only while visible, with a 3 s connect timeout.
    - A seat has one connection; taking it over is explicit and the old one doesn't retry.
    - IDs come from `getRandomValues`.
-6. **Server library:** keep Ktor for now. Measure its size in a minified release in Phase 2. Slackr's small server is the fallback.
+6. **Hosting power:** hold the wake and Wi-Fi locks while a game runs, ask for the battery-optimization exemption, and save the game on every turn (Android kills the app if a permission is revoked).
+7. **Server library:** keep Ktor for now. Measure its size in a minified release in Phase 2. Slackr's small server is the fallback.
 
 ## Sources
 
