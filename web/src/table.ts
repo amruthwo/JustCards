@@ -1,0 +1,199 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Lays out and draws the table. A port of app/.../ui/table/TableLayout.kt: keep the two in step.
+import { backSvg, faceSvg } from "./cards";
+import { springEasing, Theme, tokens } from "./design";
+import { CardView, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./protocol";
+
+export interface Rect { x: number; y: number; w: number; h: number }
+export interface Slot { key: string; x: number; y: number; w: number; rot: number; z: number; zone: string; index: number; card: CardView; shown: boolean }
+export interface Areas { deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number }
+
+const ASPECT = tokens.layout.cardAspect;
+
+/** A stable key: the card id when you can see it, otherwise its zone and position. */
+export function keyOf(zone: ZoneView, i: number): string {
+  const c = zone.cards[i];
+  return c.id !== undefined ? `c${c.id}` : `${zone.id}#${i}`;
+}
+
+export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>): { slots: Slot[]; areas: Areas } {
+  const landscape = w > h * 1.15;
+  const handW = Math.min(w / 4.4, h / (landscape ? 3.7 : 4.2) / ASPECT, 132);
+  const cardW = Math.min(handW * 0.82, 104);
+  const handH = handW * ASPECT, cardH = cardW * ASPECT, pad = 12;
+  const slots: Slot[] = [];
+  const zone = (id: string) => v.zones.find((z) => z.id === id);
+  const others = v.players.filter((p) => p.id !== me);
+
+  // My hand: a gentle fan along the bottom.
+  const handTop = h - handH * 1.08 - pad;
+  const handRect = { x: 0, y: handTop - handH * 0.2, w, h: h - (handTop - handH * 0.2) };
+  const mine = zone(handId(me));
+  if (mine && mine.cards.length) {
+    const n = mine.cards.length;
+    const room = w - pad * 2 - handW;
+    const step = n === 1 ? 0 : Math.min(handW * 0.62, room / (n - 1));
+    const left = (w - (step * (n - 1) + handW)) / 2;
+    const lift = handH * tokens.layout.liftFraction;
+    const spread = Math.min(1, n / 10);
+    mine.cards.forEach((c, i) => {
+      const t = n === 1 ? 0 : (i - (n - 1) / 2) / ((n - 1) / 2);
+      const key = keyOf(mine, i);
+      slots.push({
+        key, card: c, zone: mine.id, index: i, w: handW, shown: true,
+        x: left + i * step, y: handTop + t * t * handH * 0.08 * spread - (selected.has(key) ? lift : 0),
+        rot: t * tokens.layout.handMaxRotate * spread, z: 1000 + i,
+      });
+    });
+  }
+
+  // Other players along the top.
+  const seatH = others.length ? cardH * 0.62 + 28 : 0;
+  const seats = new Map<string, Rect>();
+  others.forEach((p, i) => {
+    const seatW = w / others.length;
+    const r = { x: i * seatW, y: 0, w: seatW, h: seatH };
+    seats.set(p.id, r);
+    const z = zone(handId(p.id));
+    if (!z) return;
+    const ow = Math.min(cardW * 0.5, seatW * 0.5);
+    const n = z.cards.length;
+    const step = n <= 1 ? 0 : Math.min(ow * 0.32, (r.w - pad * 2 - ow) / (n - 1));
+    const total = step * (n - 1) + ow;
+    z.cards.forEach((c, k) => slots.push({
+      key: keyOf(z, k), card: c, zone: z.id, index: k, w: ow, shown: true,
+      x: r.x + r.w / 2 - total / 2 + k * step, y: r.y + 24, rot: 0, z: 10 + k,
+    }));
+  });
+
+  // Piles and the table.
+  const midTop = seatH + pad, midBottom = handRect.y - pad;
+  let deck: Rect, discard: Rect, table: Rect;
+  const gap = Math.max(pad * 1.5, 84 - cardW); // room for the pile labels
+  if (landscape) {
+    const y = midTop + (midBottom - midTop - cardH) / 2;
+    deck = { x: pad * 2, y, w: cardW, h: cardH };
+    discard = { x: deck.x + cardW + gap, y, w: cardW, h: cardH };
+    table = { x: discard.x + cardW + pad * 3, y: midTop, w: w - pad * 2 - (discard.x + cardW + pad * 3), h: midBottom - midTop };
+  } else {
+    const pilesW = cardW * 2 + gap, x = (w - pilesW) / 2;
+    deck = { x, y: midTop, w: cardW, h: cardH };
+    discard = { x: x + cardW + gap, y: midTop, w: cardW, h: cardH };
+    table = { x: pad, y: midTop + cardH + pad * 1.5, w: w - pad * 2, h: midBottom - (midTop + cardH + pad * 1.5) };
+  }
+  for (const [id, r, messy] of [[DECK, deck, false], [DISCARD, discard, true]] as const) {
+    const z = zone(id);
+    if (!z) continue;
+    const n = z.cards.length;
+    z.cards.forEach((c, i) => {
+      const nudge = Math.min(Math.floor(i / 8), 4) * 0.8;
+      const rot = messy && c.id !== undefined ? ((c.id * 2654435761) % 7) - 3 : 0;
+      slots.push({ key: keyOf(z, i), card: c, zone: id, index: i, w: cardW, x: r.x - nudge, y: r.y - nudge, rot, z: 100 + i, shown: n - 1 - i < 4 });
+    });
+  }
+  const tz = zone(TABLE);
+  if (tz && tz.cards.length) {
+    const n = tz.cards.length;
+    const tw = Math.min(cardW, table.h / ASPECT), th = tw * ASPECT;
+    const perRow = Math.max(1, Math.floor((table.w - tw) / (tw * 0.34)) + 1);
+    const rows = Math.ceil(n / perRow);
+    const rowStep = rows <= 1 ? 0 : Math.min(th * 0.55, (table.h - th) / (rows - 1));
+    const top = table.y + Math.max(0, (table.h - (th + rowStep * (rows - 1))) / 2);
+    for (let row = 0; row < rows; row++) {
+      const inRow = Math.min(perRow, n - row * perRow);
+      const step = inRow <= 1 ? 0 : Math.min(tw * 1.08, (table.w - tw) / (inRow - 1));
+      const left = table.x + (table.w - (step * (inRow - 1) + tw)) / 2;
+      for (let k = 0; k < inRow; k++) {
+        const i = row * perRow + k;
+        const key = keyOf(tz, i);
+        slots.push({ key, card: tz.cards[i], zone: TABLE, index: i, w: tw, x: left + k * step, y: top + row * rowStep - (selected.has(key) ? th * 0.12 : 0), rot: 0, z: 500 + i, shown: true });
+      }
+    }
+  }
+  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
+}
+
+/** Draws slots into a container, animating cards that moved. Elements are reused by key. */
+export class Renderer {
+  private els = new Map<string, HTMLDivElement>();
+  private faces = new Map<string, string>();
+  private easing = springEasing(tokens.motion.move);
+  private reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  private linearOk = CSS.supports("transition-timing-function", "linear(0, 1)");
+  maxW = 100;
+
+  constructor(private root: HTMLElement) {}
+
+  private transition(): string {
+    if (this.reduced) return "none";
+    const ease = this.linearOk ? this.easing.easing : "cubic-bezier(.3,1.35,.5,1)";
+    return `transform ${this.linearOk ? this.easing.ms : 420}ms ${ease}`;
+  }
+
+  private transform(x: number, y: number, rot: number, w: number) {
+    return `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${w / this.maxW})`;
+  }
+
+  render(slots: Slot[], theme: Theme, opts: { fourColor: boolean; selected: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
+    const seen = new Set<string>();
+    const back = backSvg(theme.card);
+    for (const s of slots) {
+      seen.add(s.key);
+      let el = this.els.get(s.key);
+      const isNew = !el;
+      if (!el) {
+        el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `<div class="inner"><div class="front"></div><div class="back"></div></div>`;
+        el.dataset.key = s.key;
+        this.root.appendChild(el);
+        this.els.set(s.key, el);
+      }
+      el.style.width = `${this.maxW}px`;
+      el.style.height = `${this.maxW * ASPECT}px`;
+      const c = s.card;
+      const faceKey = c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${theme.id}|${opts.fourColor}` : `back|${theme.id}`;
+      if (this.faces.get(s.key) !== faceKey) {
+        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red }, theme.card, { fourColor: opts.fourColor, dark: theme.dark }) : back;
+        (el.querySelector(".back") as HTMLElement).innerHTML = back;
+        this.faces.set(s.key, faceKey);
+      }
+      const inner = el.querySelector(".inner") as HTMLElement;
+      const showFace = !!c.rank;
+      el.classList.toggle("selected", opts.selected.has(s.key));
+      el.classList.toggle("hidden-in-pile", !s.shown);
+      el.style.zIndex = String(opts.dragging === s.key ? 10000 : s.z);
+      el.setAttribute("role", "img");
+      el.setAttribute("aria-label", opts.describe(s));
+      if (opts.dragging === s.key) continue;
+      const target = this.transform(s.x, s.y, s.rot, s.w);
+      if (isNew) {
+        const f = opts.from;
+        el.style.transition = "none";
+        inner.style.transition = "none";
+        el.style.transform = f ? this.transform(f.x, f.y, 0, Math.min(f.w, this.maxW * 0.82)) : target;
+        inner.style.transform = showFace && opts.flipIn && f ? "rotateY(180deg)" : "rotateY(0deg)";
+        void el.offsetWidth; // commit the starting point before animating
+      }
+      el.style.transition = this.transition();
+      inner.style.transition = this.reduced ? "none" : "transform 380ms cubic-bezier(.3,1.2,.5,1)";
+      el.style.transform = target;
+      inner.style.transform = "rotateY(0deg)";
+      if (isNew && !opts.from) el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: this.reduced ? 0 : 180 });
+    }
+    for (const [k, el] of this.els) if (!seen.has(k)) { el.remove(); this.els.delete(k); this.faces.delete(k); }
+  }
+
+  /** Moves a held card straight to the pointer, without animation. */
+  drag(key: string, x: number, y: number, w: number) {
+    const el = this.els.get(key);
+    if (!el) return;
+    el.style.transition = "none";
+    el.style.zIndex = "10000";
+    el.style.transform = this.transform(x, y, 0, w);
+  }
+
+  element(key: string) { return this.els.get(key); }
+
+  clear() { for (const el of this.els.values()) el.remove(); this.els.clear(); this.faces.clear(); }
+}

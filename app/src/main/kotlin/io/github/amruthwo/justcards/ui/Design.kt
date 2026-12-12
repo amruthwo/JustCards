@@ -1,0 +1,79 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.amruthwo.justcards.ui
+
+import android.content.Context
+import androidx.compose.ui.graphics.Color
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** design/cards.json: card geometry shared with the web client. */
+@Serializable
+data class CardGeometry(
+    val width: Float,
+    val height: Float,
+    val radius: Float,
+    val border: Float,
+    val suits: Map<String, String>,
+    val star: String,
+    val index: IndexSpec,
+    val pips: PipSpec,
+    val court: CourtSpec,
+) {
+    @Serializable data class IndexSpec(val x: Float, val rankBaseline: Float, val rankSize: Float, val pipTop: Float, val pipSize: Float)
+    @Serializable data class PipSpec(val size: Float, val aceSize: Float, val layouts: Map<String, List<List<Float>>>)
+    @Serializable data class CourtSpec(val insetX: Float, val insetY: Float, val radius: Float, val letterSize: Float, val pipSize: Float)
+}
+
+/** design/themes.json: colours, motion and layout tokens shared with the web client. */
+@Serializable
+data class DesignTokens(
+    val themes: List<ThemeSpec>,
+    val fourColor: Map<String, String>,
+    val fourColorDark: Map<String, String>,
+    val motion: Motion,
+    val layout: Layout,
+) {
+    @Serializable data class Motion(val move: SpringSpec, val lift: SpringSpec, val dealStaggerMs: Int)
+    @Serializable data class SpringSpec(val damping: Float, val stiffness: Float)
+    @Serializable data class Layout(val cardAspect: Float, val handOverlapMin: Float, val handMaxRotate: Float, val liftFraction: Float)
+}
+
+@Serializable
+data class ThemeSpec(
+    val id: String,
+    val name: String,
+    val dark: Boolean,
+    val table: TableColors,
+    val card: CardColors,
+    val ui: UiColors,
+) {
+    @Serializable data class TableColors(val base: String, val center: String, val line: String)
+    @Serializable data class CardColors(
+        val face: String, val edge: String, val ink: String, val red: String,
+        val court: String, val courtLine: String,
+        val back: String, val backPattern: String, val backAccent: String,
+        val selected: String, val font: String,
+    )
+    @Serializable data class UiColors(
+        val primary: String, val onPrimary: String, val secondary: String, val tertiary: String,
+        val surface: String, val onSurface: String, val onTable: String,
+    )
+}
+
+/** "#RRGGBB" to a Compose colour. */
+fun hex(s: String): Color = Color(0xFF000000 or s.removePrefix("#").toLong(16))
+
+/** Loaded once from assets; tiny files. */
+object Design {
+    private val json = Json { ignoreUnknownKeys = true }
+    lateinit var cards: CardGeometry; private set
+    lateinit var tokens: DesignTokens; private set
+
+    fun load(context: Context) {
+        if (::cards.isInitialized) return
+        cards = json.decodeFromString(context.assets.open("design/cards.json").bufferedReader().readText())
+        tokens = json.decodeFromString(context.assets.open("design/themes.json").bufferedReader().readText())
+    }
+
+    fun theme(id: String): ThemeSpec = tokens.themes.firstOrNull { it.id == id } ?: tokens.themes.first()
+}

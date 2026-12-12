@@ -3,11 +3,57 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2E4C1F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Just Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Just Cards</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<p id="status">Loading…</p>
+<header>
+  <span id="youLabel" class="you"></span>
+  <button id="status" class="pill connecting" type="button">Connecting…</button>
+  <button id="settingsBtn" type="button">Settings</button>
+</header>
+<main id="table">
+  <div id="deckOutline" class="outline"><span id="deckLabel" class="label"></span></div>
+  <div id="discardOutline" class="outline"><span id="discardLabel" class="label"></span></div>
+  <div id="seats"></div>
+  <div id="cards"></div>
+</main>
+<nav id="bar" aria-label="Actions"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<label id="hapticLabel" class="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<dialog id="nameDialog">
+  <form id="nameForm" method="dialog">
+    <h2>Join the table</h2>
+    <label>Your name <input id="firstName" maxlength="24" autocomplete="nickname" required></label>
+    <button class="primary" type="submit">Join</button>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <label>Your name <input id="nameInput" maxlength="24" autocomplete="nickname"></label>
+  <p class="small">Theme</p>
+  <div id="themes" class="row"></div>
+  <label class="check"><input id="fourColor" type="checkbox"> Four-colour suits (clubs green, diamonds blue)</label>
+  <div class="row end"><button id="settingsDone" class="primary" type="button">Done</button></div>
+</dialog>
+
+<dialog id="dealDialog">
+  <h2>Deal to everyone</h2>
+  <p id="dealInfo"></p>
+  <div id="dealCounts" class="row"></div>
+  <div class="row end"><button id="dealCancel" type="button">Cancel</button></div>
+</dialog>
 <script src="app.js"></script>
 </body>
 </html>

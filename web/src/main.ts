@@ -1,6 +1,360 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Placeholder for the Phase 1 web client.
-export const PROTOCOL_VERSION = 1;
+// The browser client: shows what the host sends and sends back what the player does. No game rules here.
+import { Connection, ConnState, randomId } from "./connection";
+import { theme as themeById, tokens, Theme } from "./design";
+import { Action, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./protocol";
+import { Areas, layout, Rect, Renderer, Slot } from "./table";
 
-const el = document.getElementById("status");
-if (el) el.textContent = `Just Cards web client, protocol ${PROTOCOL_VERSION}. Coming in Phase 1.`;
+const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+
+// ---------------------------------------------------------------- preferences (per browser / home-screen app)
+const store: Record<string, string> = (() => { try { localStorage.setItem("jc", "1"); return localStorage as unknown as Record<string, string>; } catch { return {}; } })();
+const prefs = {
+  get client() { return store.jcClient || (store.jcClient = randomId()); },
+  get name() { return store.jcName || ""; },
+  set name(v: string) { store.jcName = v; },
+  get theme() { return store.jcTheme || "classic"; },
+  set theme(v: string) { store.jcTheme = v; },
+  get fourColor() { return store.jcFour === "1"; },
+  set fourColor(v: boolean) { store.jcFour = v ? "1" : "0"; },
+};
+
+// ---------------------------------------------------------------- state
+let view: PlayerView | null = null;
+let me = "";
+let selected = new Set<string>();
+let slots: Slot[] = [];
+let areas: Areas | null = null;
+let theme: Theme = themeById(prefs.theme);
+const renderer = new Renderer($("cards"));
+
+const conn = new Connection(prefs.client, () => ({ name: prefs.name || "Guest", emoji: "🙂" }), {
+  view(v, you) {
+    const prev = view;
+    view = v; me = you;
+    const keys = new Set<string>();
+    for (const z of v.zones) z.cards.forEach((_, i) => keys.add(keyAt(z, i)));
+    selected = new Set([...selected].filter((k) => keys.has(k)));
+    draw(prev ? v.last ?? null : null);
+  },
+  rejected(r) { toast(r.message); },
+  state(s) { setStatus(s); },
+});
+
+function keyAt(z: ZoneView, i: number) { const c = z.cards[i]; return c.id !== undefined ? `c${c.id}` : `${z.id}#${i}`; }
+
+// ---------------------------------------------------------------- drawing
+function applyTheme() {
+  theme = themeById(prefs.theme);
+  const r = document.documentElement.style;
+  r.setProperty("--table", theme.table.base);
+  r.setProperty("--table-center", theme.table.center);
+  r.setProperty("--line", theme.table.line);
+  r.setProperty("--on-table", theme.ui.onTable);
+  r.setProperty("--primary", theme.ui.primary);
+  r.setProperty("--on-primary", theme.ui.onPrimary);
+  r.setProperty("--surface", theme.ui.surface);
+  r.setProperty("--on-surface", theme.ui.onSurface);
+  r.setProperty("--selected", theme.card.selected);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.table.base);
+  renderer.clear();
+}
+
+function zoneRect(id: string | undefined): Rect | null {
+  if (!id || !areas) return null;
+  if (id === DECK) return areas.deck;
+  if (id === DISCARD) return areas.discard;
+  if (id === TABLE) return { x: areas.table.x + areas.table.w / 2 - areas.cardW / 2, y: areas.table.y, w: areas.cardW, h: areas.cardW * 1.4 };
+  if (id === handId(me)) return { x: areas.hand.x + areas.hand.w / 2 - areas.handW / 2, y: areas.hand.y + 20, w: areas.handW, h: areas.handW * 1.4 };
+  const seat = areas.seats.get(id.replace(/^hand:/, ""));
+  return seat ? { x: seat.x + seat.w / 2 - 20, y: seat.y + 24, w: areas.cardW * 0.5, h: areas.cardW * 0.7 } : null;
+}
+
+function describe(s: Slot): string {
+  const c = s.card;
+  let name = "Face-down card";
+  if (c.rank === "JK") name = c.red ? "Red joker" : "Black joker";
+  else if (c.rank) {
+    const r = ({ A: "Ace", J: "Jack", Q: "Queen", K: "King" } as Record<string, string>)[c.rank] ?? c.rank;
+    const suit = ({ S: "spades", H: "hearts", C: "clubs", D: "diamonds" } as Record<string, string>)[c.suit ?? ""] ?? "";
+    name = `${r} of ${suit}`;
+  }
+  if (s.zone === handId(me)) return `${name}, in your hand`;
+  if (s.zone === TABLE) return `${name}, on the table`;
+  if (s.zone === DISCARD) return `${name}, discard pile`;
+  if (s.zone === DECK) return `${name}, deck`;
+  return name;
+}
+
+let dragKey: string | undefined;
+
+function draw(last: PlayerView["last"] | null = null) {
+  if (!view) return;
+  const box = $("table");
+  const w = box.clientWidth, h = box.clientHeight;
+  const out = layout(view, me, w, h, selected);
+  slots = out.slots; areas = out.areas;
+  renderer.maxW = areas.handW;
+  const from = last ? zoneRect(last.from) : null;
+  const flipIn = !!last && (last.type === "draw" || last.type === "deal" || last.type === "flip" || last.from === DECK);
+  renderer.render(slots, theme, { fourColor: prefs.fourColor, selected, dragging: dragKey, from, flipIn, describe });
+  drawLabels();
+  drawBar();
+}
+
+function drawLabels() {
+  if (!view || !areas) return;
+  const z = (id: string) => view!.zones.find((x) => x.id === id);
+  const place = (el: HTMLElement, r: Rect) => { el.style.transform = `translate(${r.x}px, ${r.y}px)`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`; };
+  place($("deckOutline"), areas.deck);
+  place($("discardOutline"), areas.discard);
+  $("deckLabel").textContent = `Deck · ${z(DECK)?.cards.length ?? 0}`;
+  $("discardLabel").textContent = `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
+  const seats = $("seats");
+  seats.innerHTML = "";
+  for (const p of view.players) {
+    const r = areas.seats.get(p.id);
+    if (!r) continue;
+    const n = z(handId(p.id))?.cards.length ?? 0;
+    const el = document.createElement("div");
+    el.className = "seat";
+    el.textContent = `${p.emoji} ${p.name} · ${n}`;
+    el.style.transform = `translate(${r.x + 8}px, ${r.y + 4}px)`;
+    el.style.maxWidth = `${r.w - 16}px`;
+    seats.appendChild(el);
+  }
+  const mine = view.players.find((p) => p.id === me);
+  $("youLabel").textContent = mine ? `${mine.emoji} ${mine.name}` : "";
+}
+
+// ---------------------------------------------------------------- actions
+function act(a: Action) {
+  if (!conn.act(a)) toast("Not connected right now.");
+}
+
+/** Cards in [keys] (all in one zone) by id when visible, otherwise by position. */
+function ref(keys: string[]): { cards: number[] } | { from: string; at: number[] } {
+  const picked = slots.filter((s) => keys.includes(s.key));
+  if (picked.every((s) => s.card.id !== undefined)) return { cards: picked.map((s) => s.card.id!) };
+  return { from: picked[0].zone, at: picked.map((s) => s.index).sort((a, b) => a - b) };
+}
+
+function selectedIn(zone: string) { return slots.filter((s) => s.zone === zone && selected.has(s.key)).map((s) => s.key); }
+
+function button(label: string, onClick: () => void, primary = false) {
+  const b = document.createElement("button");
+  b.textContent = label;
+  if (primary) b.className = "primary";
+  b.onclick = () => { tick(); onClick(); };
+  return b;
+}
+
+function drawBar() {
+  const bar = $("bar");
+  bar.innerHTML = "";
+  if (!view) return;
+  const hand = selectedIn(handId(me));
+  const table = selectedIn(TABLE);
+  const clear = () => { selected.clear(); draw(); };
+  if (hand.length) {
+    bar.append(
+      button("Play", () => { act({ type: "move", by: me, ...ref(hand), to: TABLE }); clear(); }, true),
+      button("Play face down", () => { act({ type: "move", by: me, ...ref(hand), to: TABLE, up: false }); clear(); }),
+      button("Discard", () => { act({ type: "move", by: me, ...ref(hand), to: DISCARD }); clear(); }),
+    );
+    if (hand.length === 1) {
+      const s = slots.find((x) => x.key === hand[0])!;
+      const n = slots.filter((x) => x.zone === handId(me)).length;
+      const left = button("◀", () => act({ type: "move", by: me, ...ref(hand), to: handId(me), index: s.index - 1 }));
+      left.setAttribute("aria-label", "Move left");
+      left.disabled = s.index === 0;
+      const right = button("▶", () => act({ type: "move", by: me, ...ref(hand), to: handId(me), index: s.index + 1 }));
+      right.setAttribute("aria-label", "Move right");
+      right.disabled = s.index >= n - 1;
+      bar.append(left, right);
+    }
+    bar.append(button("Clear", clear));
+  } else if (table.length) {
+    bar.append(
+      button("Take", () => { act({ type: "move", by: me, ...ref(table), to: handId(me) }); clear(); }, true),
+      button("Flip", () => { act({ type: "flip", by: me, ...ref(table) }); clear(); }),
+      button("Discard", () => { act({ type: "move", by: me, ...ref(table), to: DISCARD }); clear(); }),
+      button("Clear", clear),
+    );
+  } else {
+    bar.append(
+      button("Deal", openDeal, true),
+      button("Draw", () => act({ type: "draw", by: me, from: DECK, to: handId(me) })),
+      button("Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })),
+      button("Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })),
+      button("Shuffle", () => act({ type: "shuffle", by: me, zone: DECK })),
+      button("Collect all", () => { act({ type: "gather", by: me }); act({ type: "shuffle", by: me, zone: DECK }); }),
+    );
+  }
+}
+
+function openDeal() {
+  if (!view) return;
+  const deck = view.zones.find((z) => z.id === DECK)?.cards.length ?? 0;
+  const players = view.players.length;
+  const box = $("dealCounts");
+  box.innerHTML = "";
+  for (const k of [1, 2, 3, 5, 7, 8, 10, 13]) {
+    const b = button(String(k), () => {
+      act({ type: "deal", by: me, from: DECK, to: view!.players.map((p) => handId(p.id)), count: k });
+      ($("dealDialog") as HTMLDialogElement).close();
+    });
+    b.disabled = k * players > deck;
+    box.appendChild(b);
+  }
+  $("dealInfo").textContent = `${players} ${players === 1 ? "player" : "players"}, ${deck} cards in the deck. Cards each:`;
+  ($("dealDialog") as HTMLDialogElement).showModal();
+}
+
+// ---------------------------------------------------------------- pointer: tap to select, drag to play or reorder
+const DRAG_START = 8;
+let press: { key: string; x0: number; y0: number; slot: Slot; dx: number; dy: number; moved: boolean; id: number } | null = null;
+
+function draggable(s: Slot) {
+  const z = view?.zones.find((x) => x.id === s.zone);
+  if (!z) return false;
+  if (s.zone === handId(me) || s.zone === TABLE) return true;
+  return (s.zone === DECK || s.zone === DISCARD) && s.index === z.cards.length - 1;
+}
+
+$("cards").addEventListener("pointerdown", (e) => {
+  const el = (e.target as HTMLElement).closest(".card") as HTMLElement | null;
+  if (!el) return;
+  const s = slots.find((x) => x.key === el.dataset.key);
+  if (!s || !draggable(s)) return;
+  const box = $("table").getBoundingClientRect();
+  press = { key: s.key, x0: e.clientX, y0: e.clientY, slot: s, dx: e.clientX - box.left - s.x, dy: e.clientY - box.top - s.y, moved: false, id: e.pointerId };
+  el.setPointerCapture(e.pointerId);
+});
+
+$("cards").addEventListener("pointermove", (e) => {
+  if (!press || e.pointerId !== press.id) return;
+  if (!press.moved && Math.hypot(e.clientX - press.x0, e.clientY - press.y0) < DRAG_START) return;
+  press.moved = true;
+  dragKey = press.key;
+  const box = $("table").getBoundingClientRect();
+  renderer.drag(press.key, e.clientX - box.left - press.dx, e.clientY - box.top - press.dy, press.slot.w);
+});
+
+function endPress(e: PointerEvent, cancelled: boolean) {
+  if (!press || e.pointerId !== press.id) return;
+  const p = press;
+  press = null;
+  dragKey = undefined;
+  if (cancelled) { draw(); return; }
+  if (!p.moved) { tap(p.slot); return; }
+  const box = $("table").getBoundingClientRect();
+  const w = p.slot.w, h = w * 1.4;
+  const cx = e.clientX - box.left - p.dx + w / 2, cy = e.clientY - box.top - p.dy + h / 2;
+  const a = dropAction(p.slot, cx, cy);
+  if (a) { tick(); act(a); }
+  draw();
+}
+$("cards").addEventListener("pointerup", (e) => endPress(e, false));
+$("cards").addEventListener("pointercancel", (e) => endPress(e, true));
+
+function near(x: number, y: number, r: Rect, m: number) { return x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m; }
+
+function dropAction(s: Slot, cx: number, cy: number): Action | null {
+  if (!areas) return null;
+  const hand = handId(me);
+  const m = areas.cardW * 0.35;
+  let to: string;
+  if (near(cx, cy, areas.discard, m)) to = DISCARD;
+  else if (cy > areas.hand.y + areas.handW * 0.25) to = hand;
+  else if (near(cx, cy, areas.deck, m)) to = DECK;
+  else to = TABLE;
+  const others = slots.filter((x) => x.zone === to && x.key !== s.key);
+  const index = to === hand || to === TABLE ? others.filter((x) => x.x + x.w / 2 < cx).length : undefined;
+  if (to === s.zone && (index === undefined || index === s.index)) return null;
+  if (s.zone === DECK && s.card.id === undefined) return to === DECK ? null : { type: "draw", by: me, from: DECK, to };
+  return { type: "move", by: me, ...ref([s.key]), to, index };
+}
+
+function tap(s: Slot) {
+  tick();
+  if (s.zone === DECK) { act({ type: "draw", by: me, from: DECK, to: handId(me) }); return; }
+  if (s.zone === DISCARD) { act({ type: "move", by: me, ...ref([s.key]), to: handId(me) }); return; }
+  // Selection stays in one zone.
+  for (const k of [...selected]) if (slots.find((x) => x.key === k)?.zone !== s.zone) selected.delete(k);
+  if (selected.has(s.key)) selected.delete(s.key); else selected.add(s.key);
+  draw();
+}
+
+// ---------------------------------------------------------------- feedback
+let toastTimer = 0;
+function toast(msg: string) {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t.classList.remove("show"), 2600);
+}
+
+/** A light tap: vibrate where supported; on iPhone, toggling a switch input gives a haptic tick. */
+function tick() {
+  if (navigator.vibrate) { try { navigator.vibrate(8); } catch { /* */ } return; }
+  $<HTMLLabelElement>("hapticLabel").click();
+}
+
+function setStatus(s: ConnState) {
+  const pill = $("status");
+  pill.className = `pill ${s}`;
+  pill.textContent = ({
+    connecting: "Connecting…",
+    connected: "Connected",
+    offline: "Offline, retrying…",
+    replaced: "Open in another tab. Tap to use it here",
+    outdated: "This table runs a different version",
+  } as Record<ConnState, string>)[s];
+}
+$("status").onclick = () => { if ($("status").classList.contains("replaced")) conn.takeBack(); };
+
+// ---------------------------------------------------------------- settings and name
+function openSettings() {
+  $<HTMLInputElement>("nameInput").value = prefs.name;
+  $<HTMLInputElement>("fourColor").checked = prefs.fourColor;
+  const themes = $("themes");
+  themes.innerHTML = "";
+  for (const t of tokens.themes) {
+    const b = button(t.name, () => { prefs.theme = t.id; applyTheme(); openSettings(); draw(); });
+    b.setAttribute("aria-pressed", String(t.id === prefs.theme));
+    themes.appendChild(b);
+  }
+  const d = $("settings") as HTMLDialogElement;
+  if (!d.open) d.showModal();
+}
+$("settingsBtn").onclick = openSettings;
+$("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
+$("settingsDone").onclick = () => {
+  const n = $<HTMLInputElement>("nameInput").value.trim().slice(0, 24);
+  if (n && n !== prefs.name) { prefs.name = n; conn.hello(); }
+  ($("settings") as HTMLDialogElement).close();
+};
+$("dealCancel").onclick = () => ($("dealDialog") as HTMLDialogElement).close();
+
+function askName(then: () => void) {
+  const d = $("nameDialog") as HTMLDialogElement;
+  const input = $<HTMLInputElement>("firstName");
+  input.value = prefs.name;
+  $("nameForm").onsubmit = (e) => {
+    e.preventDefault();
+    const n = input.value.trim().slice(0, 24);
+    if (!n) return;
+    prefs.name = n;
+    d.close();
+    then();
+  };
+  d.showModal();
+  input.focus();
+}
+
+// Re-lay out whenever the table area changes size (rotation, fonts loading, the action bar changing height).
+new ResizeObserver(() => draw()).observe($("table"));
+applyTheme();
+if (prefs.name) conn.start(); else askName(() => conn.start());

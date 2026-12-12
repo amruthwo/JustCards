@@ -5,13 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import io.github.amruthwo.justcards.ui.JustCardsTheme
-import io.github.amruthwo.justcards.ui.PlaceholderScreen
+import io.github.amruthwo.justcards.ui.SandboxScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { JustCardsTheme { PlaceholderScreen() } }
+        setContent { SandboxScreen() }
     }
 }

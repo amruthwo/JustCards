@@ -27,7 +27,7 @@ object FreestyleRules : Rules {
             is Action.Sort -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Reorder -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Shuffle -> if (othersHand(action.zone)) Reasons.notYourHand else null
-            is Action.Deal, is Action.Gather, is Action.Join, is Action.Leave -> null
+            is Action.Deal, is Action.Gather, is Action.Join, is Action.Leave, is Action.Rename -> null
         }
     }
 }

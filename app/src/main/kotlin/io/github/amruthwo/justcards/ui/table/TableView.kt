@@ -1,0 +1,300 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+package io.github.amruthwo.justcards.ui.table
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import io.github.amruthwo.justcards.core.Action
+import io.github.amruthwo.justcards.core.GameState
+import io.github.amruthwo.justcards.core.Summary
+import io.github.amruthwo.justcards.core.Views
+import io.github.amruthwo.justcards.core.ZoneKind
+import io.github.amruthwo.justcards.ui.Design
+import io.github.amruthwo.justcards.ui.ThemeSpec
+import io.github.amruthwo.justcards.ui.cards.CardPainter
+import io.github.amruthwo.justcards.ui.cards.Face
+import io.github.amruthwo.justcards.ui.cards.PlayingCard
+import io.github.amruthwo.justcards.ui.cards.describe
+import io.github.amruthwo.justcards.ui.hex
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+/** Things the table asks the screen to do. */
+interface TableActions {
+    fun act(a: Action)
+    fun toggle(id: Int)
+}
+
+/**
+ * The whole table for player [me]: one layer of cards keyed by card id, so a card that changes zone flies from
+ * where it was to where it now belongs, flipping over on the way if its face becomes visible or hidden.
+ */
+@Composable
+fun TableView(
+    state: GameState,
+    last: Summary?,
+    me: String,
+    selected: Set<Int>,
+    theme: ThemeSpec,
+    painter: CardPainter,
+    reducedMotion: Boolean,
+    connected: Set<String>,
+    actions: TableActions,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val haptics = LocalHapticFeedback.current
+    val scope = rememberCoroutineScope()
+    BoxWithConstraints(modifier) {
+        val w = constraints.maxWidth.toFloat()
+        val h = constraints.maxHeight.toFloat()
+        val layout = remember(w, h, density.density, me) { TableLayout(w, h, density.density, me) }
+        val (slots, areas) = remember(state, selected, layout) { layout.layout(state, selected) }
+        val latestSlots by rememberUpdatedState(slots)
+        val latestAreas by rememberUpdatedState(areas)
+        val latestState by rememberUpdatedState(state)
+        val onTable = hex(theme.ui.onTable)
+        val line = hex(theme.table.line)
+
+        // Felt, and outlines where the piles and table are.
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(Brush.radialGradient(listOf(hex(theme.table.center), hex(theme.table.base)), center = Offset(size.width / 2, size.height * 0.45f), radius = size.maxDimension * 0.75f))
+            val r = CornerRadius(areas.cardWidth * 0.064f)
+            for (pile in listOf(areas.deck, areas.discard)) drawRoundRect(line, pile.topLeft, pile.size, r, style = Stroke(1.5.dp.toPx()))
+        }
+
+        // Labels: pile counts and the other players.
+        val deckCount = state.zone(GameState.DECK)?.cards?.size ?: 0
+        val discardCount = state.zone(GameState.DISCARD)?.cards?.size ?: 0
+        Label("Deck · $deckCount", areas.deck, onTable)
+        Label("Discard · $discardCount", areas.discard, onTable)
+        for ((pid, r) in areas.seats) {
+            val p = state.players.firstOrNull { it.id == pid } ?: continue
+            val n = state.handOf(pid)?.cards?.size ?: 0
+            val online = pid in connected
+            val text = "${p.emoji} ${p.name} · $n${if (!online) " · away" else ""}"
+            Text(
+                text, color = onTable.copy(alpha = if (online) 1f else 0.6f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .offset { IntOffset((r.left + 8.dp.toPx()).roundToInt(), (r.top + 4.dp.toPx()).roundToInt()) }
+                    .width(with(density) { r.width.toDp() } - 16.dp),
+            )
+        }
+
+        val moveSpec: AnimationSpec<Offset> = if (reducedMotion) snap() else spring(Design.tokens.motion.move.damping, Design.tokens.motion.move.stiffness)
+        val floatSpec: AnimationSpec<Float> = if (reducedMotion) snap() else spring(Design.tokens.motion.move.damping, Design.tokens.motion.move.stiffness)
+        val flipSpec: AnimationSpec<Float> = if (reducedMotion) snap() else spring(0.75f, 260f)
+        val inFlight = last?.cards?.toSet().orEmpty()
+        val maxW = areas.handWidth
+        val maxWDp = with(density) { maxW.toDp() }
+
+        for (id in state.cards.keys.sorted()) key(id) {
+            slots[id]?.let { slot ->
+            val zone = state.zone(slot.zone)!!
+            val placed = zone.cards[slot.index]
+            val card = state.cards.getValue(id)
+            val visible = Views.canSee(zone, placed, me)
+            val face = if (visible) Face(card.rank, card.suit, card.red) else Face(null, null, false)
+
+            val pos = remember { Animatable(Offset(slot.x, slot.y), Offset.VectorConverter) }
+            val rot = remember { Animatable(slot.rotation) }
+            val scale = remember { Animatable(slot.width / maxW) }
+            val flip = remember { Animatable(if (visible) 0f else 180f) }
+            var dragging by remember { mutableStateOf(false) }
+
+            LaunchedEffect(slot.x, slot.y, dragging) { if (!dragging) pos.animateTo(Offset(slot.x, slot.y), moveSpec) }
+            LaunchedEffect(slot.rotation, dragging) { rot.animateTo(if (dragging) 0f else slot.rotation, floatSpec) }
+            LaunchedEffect(slot.width / maxW) { scale.animateTo(slot.width / maxW, floatSpec) }
+            LaunchedEffect(visible) { flip.animateTo(if (visible) 0f else 180f, flipSpec) }
+
+            val mine = zone.kind == ZoneKind.HAND && zone.owner == me
+            val isTop = slot.index == zone.cards.lastIndex
+            val draggable = mine || zone.kind == ZoneKind.TABLE || ((zone.id == GameState.DECK || zone.id == GameState.DISCARD) && isTop)
+            val isSelected = id in selected
+            val showFace = flip.value < 90f
+            val shownFace = if (showFace) face else Face(null, null, false)
+            val selColor = hex(theme.card.selected)
+            val radiusPx = Design.cards.radius / Design.cards.width * maxW
+
+            val z = when {
+                dragging -> 10_000f
+                id in inFlight -> 5_000f + slot.z
+                else -> slot.z
+            }
+            val description = buildString {
+                append(describe(face))
+                when {
+                    mine -> append(", in your hand")
+                    zone.kind == ZoneKind.TABLE -> append(", on the table")
+                    zone.id == GameState.DISCARD -> append(", top of the discard pile")
+                    zone.id == GameState.DECK -> append(", top of the deck, $deckCount cards")
+                    zone.kind == ZoneKind.HAND -> append(", in ${state.players.firstOrNull { it.id == zone.owner }?.name}'s hand")
+                }
+            }
+
+            Box(
+                Modifier
+                    .zIndex(z)
+                    .graphicsLayer {
+                        translationX = pos.value.x
+                        translationY = pos.value.y
+                        rotationZ = rot.value
+                        scaleX = scale.value; scaleY = scale.value
+                        transformOrigin = TransformOrigin(0f, 0f)
+                        rotationY = if (showFace) flip.value else flip.value - 180f
+                        cameraDistance = 12f * density.density
+                        alpha = if (slot.shown || dragging) 1f else 0f
+                        shadowElevation = if (dragging) 12.dp.toPx() else if (slot.shown) 1.5.dp.toPx() else 0f
+                        shape = RoundedCornerShape(radiusPx)
+                        clip = false
+                    }
+                    .size(maxWDp, maxWDp * Design.tokens.layout.cardAspect)
+                    .then(if (!slot.shown || (!draggable && !mine)) Modifier else Modifier.semantics {
+                        contentDescription = description
+                        role = Role.Button
+                        this.selected = isSelected
+                        val acts = mutableListOf<CustomAccessibilityAction>()
+                        if (mine || zone.kind == ZoneKind.TABLE) {
+                            onClick(if (isSelected) "Unselect" else "Select") { actions.toggle(id); true }
+                        }
+                        if (mine) {
+                            acts += CustomAccessibilityAction("Play to the table") { actions.act(Action.Move(me, listOf(id), GameState.TABLE)); true }
+                            acts += CustomAccessibilityAction("Discard") { actions.act(Action.Move(me, listOf(id), GameState.DISCARD)); true }
+                        }
+                        if (zone.kind == ZoneKind.TABLE || zone.id == GameState.DISCARD) {
+                            acts += CustomAccessibilityAction("Take into your hand") { actions.act(Action.Move(me, listOf(id), GameState.handId(me))); true }
+                        }
+                        if (zone.id == GameState.DECK) onClick("Draw") { actions.act(Action.Draw(me, GameState.DECK, GameState.handId(me))); true }
+                        customActions = acts
+                    })
+                    .then(if (!draggable) Modifier else Modifier
+                        .pointerInput(id) {
+                            detectTapGestures(onTap = {
+                                val s = latestState
+                                val zid = latestSlots[id]?.zone ?: return@detectTapGestures
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                when (zid) {
+                                    GameState.DECK -> actions.act(Action.Draw(me, GameState.DECK, GameState.handId(me)))
+                                    GameState.DISCARD -> actions.act(Action.Move(me, listOf(id), GameState.handId(me)))
+                                    else -> if (s.zone(zid) != null) actions.toggle(id)
+                                }
+                            })
+                        }
+                        .pointerInput(id) {
+                            var drag = Offset.Zero
+                            detectDragGestures(
+                                onDragStart = { drag = Offset.Zero; dragging = true },
+                                onDragCancel = { dragging = false },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    drag += amount
+                                    val s = latestSlots[id] ?: return@detectDragGestures
+                                    // Snap straight to the finger; the card keeps its size while held.
+                                    scope.launch { pos.snapTo(Offset(s.x, s.y) + drag) }
+                                },
+                                onDragEnd = {
+                                    val s = latestSlots[id]
+                                    dragging = false
+                                    if (s != null) {
+                                        val held = Size(s.width, s.width * Design.tokens.layout.cardAspect)
+                                        val centre = Offset(s.x + drag.x + held.width / 2, s.y + drag.y + held.height / 2)
+                                        drop(id, s, centre, latestState, latestSlots, latestAreas, me)?.let {
+                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            actions.act(it)
+                                        }
+                                    }
+                                },
+                            )
+                        })
+                    .drawWithContent {
+                        drawContent()
+                        if (isSelected) drawRoundRect(selColor, cornerRadius = CornerRadius(radiusPx), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
+                    },
+            ) {
+                PlayingCard(shownFace, painter, Modifier.fillMaxSize())
+            }
+            }
+        }
+    }
+}
+
+/** Turns a drag that ended with the card's centre at [centre] into an action, or null if nothing should happen. */
+private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
+    val hand = GameState.handId(me)
+    val margin = a.cardWidth * 0.35f
+    val target = when {
+        TableLayout.near(centre, a.discard, margin) -> GameState.DISCARD
+        centre.y > a.hand.top + a.handWidth * 0.25f -> hand
+        TableLayout.near(centre, a.deck, margin) -> GameState.DECK
+        centre.y > a.table.top - margin || centre.y < a.hand.top -> GameState.TABLE
+        else -> return null
+    }
+    val others = s.zone(target)?.cards?.mapNotNull { c -> slots[c.id]?.takeIf { c.id != id } }.orEmpty()
+    val index = when (target) {
+        hand, GameState.TABLE -> TableLayout.indexAt(centre.x, others)
+        else -> null
+    }
+    if (target == from.zone && (index == null || index == from.index)) return null
+    return Action.Move(me, listOf(id), target, index)
+}
+
+@Composable
+private fun Label(text: String, r: Rect, color: androidx.compose.ui.graphics.Color) {
+    Text(
+        text, color = color.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, maxLines = 1,
+        modifier = Modifier.offset { IntOffset(r.left.roundToInt(), (r.bottom + 6.dp.toPx()).roundToInt()) },
+    )
+}
+

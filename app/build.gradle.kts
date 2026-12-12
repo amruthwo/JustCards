@@ -70,6 +70,10 @@ android {
         buildConfig = true
     }
 
+    packaging {
+        resources.excludes += listOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/INDEX.LIST", "/META-INF/io.netty.versions.properties")
+    }
+
     // No Google-only encrypted dependency metadata in the APK.
     dependenciesInfo {
         includeInApk = false
@@ -77,25 +81,31 @@ android {
     }
 }
 
-// The web client, bundled into the APK (assets/web/) so the host can serve it to browsers.
-abstract class CopyWebClient @Inject constructor(private val fs: FileSystemOperations) : DefaultTask() {
-    @get:InputFiles abstract val dist: ConfigurableFileCollection
+// The web client (assets/web/) so the host can serve it to browsers, and the shared design files (assets/design/).
+abstract class CopyAppAssets @Inject constructor(private val fs: FileSystemOperations) : DefaultTask() {
+    @get:InputFiles abstract val web: ConfigurableFileCollection
+    @get:InputFiles abstract val design: ConfigurableFileCollection
     @get:OutputDirectory abstract val outputDir: DirectoryProperty
 
     @TaskAction
     fun run() {
-        fs.sync { from(dist); into(outputDir.dir("web")) }
+        fs.sync {
+            into(outputDir)
+            from(web) { into("web") }
+            from(design) { into("design") }
+        }
     }
 }
 
-val copyWebClient = tasks.register<CopyWebClient>("copyWebClient") {
-    dist.from(project(":web").tasks.named("bundle"))
-    outputDir.set(layout.buildDirectory.dir("generated/webClient"))
+val copyAppAssets = tasks.register<CopyAppAssets>("copyAppAssets") {
+    web.from(project(":web").tasks.named("bundle"))
+    design.from(rootProject.fileTree("design") { include("*.json") })
+    outputDir.set(layout.buildDirectory.dir("generated/appAssets"))
 }
 
 androidComponents {
     onVariants { variant ->
-        variant.sources.assets?.addGeneratedSourceDirectory(copyWebClient, CopyWebClient::outputDir)
+        variant.sources.assets?.addGeneratedSourceDirectory(copyAppAssets, CopyAppAssets::outputDir)
     }
 }
 
@@ -118,6 +128,10 @@ dependencies {
     implementation(libs.compose.ui)
     implementation(libs.compose.ui.tooling.preview)
     implementation(libs.compose.material3)
+    implementation(libs.kotlinx.serialization.json)
+    implementation(libs.ktor.server.cio)
+    implementation(libs.ktor.server.websockets)
+    implementation(libs.zxing.core)
     debugImplementation(libs.compose.ui.tooling)
     testImplementation(libs.junit)
 }

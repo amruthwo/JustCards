@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package io.github.amruthwo.justcards.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -13,12 +17,29 @@ sealed interface Action {
     @Serializable @SerialName("draw")
     data class Draw(override val by: String, val from: String, val to: String, val count: Int = 1, val up: Boolean? = null) : Action
 
-    /** Move specific cards to [to], at [index] (null: on top / at the end). Playing a card is a move to the table or discard. */
+    /**
+     * Move specific cards to [to], at [index] (null: on top / at the end). Playing a card is a move to the table or discard.
+     * Cards are named by id in [cards], or, for cards the player can't see (so has no ids for), by position: [at] in [from].
+     */
     @Serializable @SerialName("move")
-    data class Move(override val by: String, val cards: List<Int>, val to: String, val index: Int? = null, val up: Boolean? = null) : Action
+    data class Move(
+        override val by: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val cards: List<Int> = emptyList(),
+        val to: String,
+        val index: Int? = null,
+        val up: Boolean? = null,
+        val from: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val at: List<Int> = emptyList(),
+    ) : Action
 
+    /** Turn cards over: by id in [cards], or by position [at] in [from]. */
     @Serializable @SerialName("flip")
-    data class Flip(override val by: String, val cards: List<Int>) : Action
+    data class Flip(
+        override val by: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val cards: List<Int> = emptyList(),
+        val from: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val at: List<Int> = emptyList(),
+    ) : Action
 
     @Serializable @SerialName("shuffle")
     data class Shuffle(override val by: String, val zone: String) : Action
@@ -41,6 +62,10 @@ sealed interface Action {
     /** A player sits down: adds them and their hand. Done by the host. */
     @Serializable @SerialName("join")
     data class Join(override val by: String, val player: Player) : Action
+
+    /** A player changes their name or emoji. Done by the host (when a guest renames themselves). */
+    @Serializable @SerialName("rename")
+    data class Rename(override val by: String, val player: String, val name: String, val emoji: String) : Action
 
     /** A player leaves: their hand goes onto the discard pile face down. */
     @Serializable @SerialName("leave")

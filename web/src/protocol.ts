@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Wire types. These mirror core/.../Protocol.kt, Views.kt and Actions.kt; ProtocolTest.jsonShapeIsStable pins the JSON.
+import type { SuitCode } from "./design";
+
+export const PROTOCOL_VERSION = 1;
+export const CLOSE_REPLACED = 4000;
+
+export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K" | "JK";
+export type ZoneKind = "deck" | "discard" | "hand" | "table";
+
+/** A card as you see it: no id, rank or suit when you aren't allowed to see its face. */
+export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean }
+export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
+export interface Player { id: string; name: string; emoji: string; color: number }
+export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
+export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary }
+export interface Reason { code: string; message: string }
+
+export type Action =
+  | { type: "draw"; by: string; from: string; to: string; count?: number; up?: boolean }
+  | { type: "move"; by: string; cards?: number[]; to: string; index?: number; up?: boolean; from?: string; at?: number[] }
+  | { type: "flip"; by: string; cards?: number[]; from?: string; at?: number[] }
+  | { type: "shuffle"; by: string; zone: string }
+  | { type: "sort"; by: string; zone: string; mode: "suit" | "rank"; aceHigh?: boolean }
+  | { type: "deal"; by: string; from: string; to: string[]; count: number }
+  | { type: "gather"; by: string; into?: string };
+
+export type ClientMessage =
+  | { t: "hello"; protocol: number; client: string; name: string; emoji: string }
+  | { t: "act"; id: number; action: Action }
+  | { t: "ping"; ts: number };
+
+export type ServerMessage =
+  | { t: "welcome"; protocol: number; you: string; view: PlayerView }
+  | { t: "view"; view: PlayerView }
+  | { t: "rejected"; id: number; reason: Reason }
+  | { t: "pong"; ts: number }
+  | { t: "error"; code: string; message: string; hostProtocol: number };
+
+export const DECK = "deck", DISCARD = "discard", TABLE = "table";
+export const handId = (p: string) => `hand:${p}`;

@@ -10,7 +10,11 @@ sealed interface Outcome {
 /** Applies actions to states. Pure: the same state and action always give the same result, so games replay exactly. */
 object Engine {
 
-    fun apply(state: GameState, action: Action, rules: Rules = FreestyleRules): Outcome {
+    fun apply(state: GameState, raw: Action, rules: Rules = FreestyleRules): Outcome {
+        val action = when (val r = resolve(state, raw)) {
+            is Action -> r
+            else -> return Outcome.Rejected(r as Reason)
+        }
         validate(state, action)?.let { return Outcome.Rejected(it) }
         rules.check(state, action)?.let { return Outcome.Rejected(it) }
         val (next, summary) = perform(state, action)
@@ -25,6 +29,22 @@ object Engine {
                 is Outcome.Rejected -> error("replay failed at seq ${s.seq}: ${o.reason.code}")
             }
         }
+
+    /** Turns cards named by position into cards named by id (returns the action, or a [Reason] if a position is wrong). */
+    private fun resolve(s: GameState, a: Action): Any {
+        fun ids(from: String?, at: List<Int>): List<Int>? {
+            val z = s.zone(from ?: return null) ?: return null
+            if (at.isEmpty() || at.distinct().size != at.size || at.any { it !in z.cards.indices }) return null
+            return at.map { z.cards[it].id }
+        }
+        return when {
+            a is Action.Move && a.cards.isEmpty() && a.from != null ->
+                ids(a.from, a.at)?.let { a.copy(cards = it, from = null, at = emptyList()) } ?: Reasons.cardMissing
+            a is Action.Flip && a.cards.isEmpty() && a.from != null ->
+                ids(a.from, a.at)?.let { a.copy(cards = it, from = null, at = emptyList()) } ?: Reasons.cardMissing
+            else -> a
+        }
+    }
 
     /** Checks the action makes sense at all: zones exist, cards are present, counts are positive. */
     private fun validate(s: GameState, a: Action): Reason? {
@@ -48,6 +68,7 @@ object Engine {
             is Action.Gather -> zoneOk(a.into)
             is Action.Join -> if (s.players.any { it.id == a.player.id }) Reasons.playerExists else null
             is Action.Leave -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
+            is Action.Rename -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
         }
     }
 
@@ -126,6 +147,8 @@ object Engine {
             val hand = Zone(GameState.handId(a.player.id), ZoneKind.HAND, Visibility.OWNER, ZoneLayout.FAN, owner = a.player.id)
             s.copy(players = s.players + a.player, zones = s.zones + hand) to Summary("join", a.by, to = hand.id)
         }
+        is Action.Rename ->
+            s.copy(players = s.players.map { if (it.id == a.player) it.copy(name = a.name, emoji = a.emoji) else it }) to Summary("rename", a.by)
         is Action.Leave -> {
             val hand = s.handOf(a.player)
             var next = s.copy(players = s.players.filterNot { it.id == a.player })

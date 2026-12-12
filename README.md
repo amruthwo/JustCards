@@ -10,8 +10,8 @@ room: living room, dinner table, campfire. It aims to be as simple as real cards
 
 ## Status
 
-Early development. The project foundations are in place and the platform tests are running on real devices.
-There is nothing to play yet. Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md), and what we have
+Early development. There is a free-play table: one deck, no rules, with our own card designs in three themes.
+Other devices on the same Wi-Fi can join it from a browser. Real games come next. Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md), and what we have
 learned about phones and browsers is in [docs/platform-findings.md](docs/platform-findings.md).
 
 ## Building

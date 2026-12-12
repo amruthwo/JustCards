@@ -36,8 +36,84 @@ adb install -r spike/build/outputs/apk/debug/spike-debug.apk
 **Carried into the Phase 1 test list:**
 - iPhone: reconnect after a 3-minute lock, and a home screen icon from `justcards.local` after an address change.
 - Local-only and regular hotspots with an iPhone.
-- Host screen off with the locks off: `python3 spike/tools/screenoff_test.py <host-ip> 600` from the laptop.
+- Host screen off with the locks off (the spike's test script is gone; Phase 1 checks this with the real app).
 - Video wake fallback.
 
-### Next
-Phase 1 starts by deleting the `spike` module (it stays in git history) and copying what it proved into `app` and `web` as the real thing.
+Phase 1 deleted the `spike` module (it stays in git history) and moved what it proved into `app` and `web`.
+
+## Phase 1: Core engine and design system (built 2026-12-11, waiting for device tests)
+
+### Done
+- `core` engine:
+  - Cards, zones, players and a freestyle table.
+  - Actions: draw, move, flip, shuffle, sort, reorder, deal, gather, join, rename, leave.
+  - Rules hook; freestyle stops you touching another player's hand.
+  - Per-player views: hidden cards carry no id, rank or suit, so they can't be followed.
+  - Protocol messages (JSON, protocol version 1) and save files (replayed and checked on load).
+  - The 6-digit join code: it carries the host address and ends in a Damm check digit.
+  - 39 tests, each run on both JVM and JS. One plays 300 random actions and checks no view ever shows a card it shouldn't.
+- Design system:
+  - `design/cards.json`: suit shapes, pip layouts, court cards, joker, back.
+  - `design/themes.json`: the Classic, Minimal and Deluxe themes, four-colour suits, spring and layout values.
+  - The Android app and the web client both read these files.
+- Card art: our own vector deck, drawn in code (Compose Canvas on Android, SVG on the web) from the same geometry.
+- Android app, free play:
+  - Hand fan; tap to select; drag to play, discard or reorder.
+  - Tap the deck to draw, or the discard pile to take its top card.
+  - Deal, sort, shuffle, collect, flip, take.
+  - Spring animations keyed by card id: cards fly between zones and flip over on the way.
+  - Follows the system reduced-motion setting. Screen reader labels and actions on every card.
+  - Theme and four-colour settings.
+  - The table is saved after every change and restored on launch.
+- Hosting: "Open on another device" starts the foreground service and the Ktor server on port 8080.
+  - It asks for the Local network permission.
+  - It shows a QR code, the address, the join code and the list of guests (with Remove).
+  - Stay-awake switch, plus a link to the battery exemption.
+- Web client (plain TypeScript, no framework):
+  - Name prompt; a seat and hand for each browser.
+  - The same layout, art, themes and gestures as the app, plus buttons for everything, including moving a card left or right.
+  - Reconnect rules from Phase 0. Haptic tick (vibrate, or the switch trick on iPhone).
+  - Home screen manifest.
+- Checked here, with the S24 Ultra and a laptop browser:
+  - The app deals, selects, plays and drags.
+  - The browser joins, deals, plays, drags and renames.
+  - Guests can be removed.
+  - Themes work, including landscape in the browser.
+  - The release build (R8) runs and restores a saved table.
+
+### Build
+```
+./gradlew :core:allTests :app:assembleRelease
+adb install -r app/build/outputs/apk/release/app-release.apk
+```
+
+### Device test checklist
+
+The app is called **Just Cards**. Install it on the S24 Ultra; it is the host. Use the same Wi-Fi on every device.
+
+**A. On the phone alone (S24 Ultra)**
+1. Open Just Cards. You see a deck and an empty discard pile.
+2. Tap **Deal**, pick 7, then **Deal 7 each**. Seven cards fan along the bottom.
+3. Tap two cards: they lift with a gold outline. Tap **Play**: they fly to the middle.
+4. Drag a card from your hand onto the discard pile. Drag another sideways inside your hand: it changes place.
+5. Tap the deck: you draw a card. Tap the discard pile: its top card comes back to you.
+6. **Sort > By suit**, then **By rank**. Tap table cards, then **Flip** and **Take**.
+7. **Settings**: try Minimal and Deluxe, and four-colour suits. Rotate the phone to landscape.
+8. Close the app from recents and reopen it: your table is as you left it.
+9. Optional: turn on TalkBack and swipe through the cards; each says what it is, with actions such as "Play to the table".
+
+**B. Guests (Tab S9 Ultra, SM-P200, laptop, iPhone if available)**
+1. On the phone, tap **Open on another device**, then **Start hosting**. Allow Local network and notifications.
+2. On each guest, scan the QR code or type the address. Enter a name. The guest sees the table, and the phone shows the guest's name at the top.
+3. On a guest: Deal, Play, drag to the discard pile, Sort, and use **◀ ▶** on a selected card. Each change shows on every screen within a moment.
+4. On a guest, change the name in **Settings**: the new name shows on the phone.
+5. Open the same address in a second tab on the laptop: the first tab says "Open in another tab". Tap that message to take the seat back.
+6. On the phone's host sheet, **Remove** a guest: their cards go face down onto the discard pile.
+7. iPhone: **Add to Home Screen**, open it from there, and enter a name (home screen apps keep their own storage).
+
+**C. Leftovers from Phase 0**
+1. iPhone: lock it for 3 minutes, unlock: it reconnects within a few seconds.
+2. Host screen off for 10 minutes, with **Stay awake while hosting** on, and then off. Note whether guests stay connected.
+3. If you can: join through the phone's hotspot (Settings > hotspot) from the iPhone.
+
+Please note anything that looks wrong, feels slow, or is hard to understand. Screenshots help.

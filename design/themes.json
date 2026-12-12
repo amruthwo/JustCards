@@ -1,0 +1,52 @@
+{
+  "_comment": "Design tokens shared by the Android app and the web client. SPDX-License-Identifier: GPL-3.0-or-later",
+  "themes": [
+    {
+      "id": "classic",
+      "name": "Classic",
+      "dark": false,
+      "table": { "base": "#2E4C1F", "center": "#41692C", "line": "#5C8746" },
+      "card": {
+        "face": "#FBF6EA", "edge": "#1B1A15", "ink": "#1B1A15", "red": "#C92C25",
+        "court": "#F3E7CB", "courtLine": "#D29F3F",
+        "back": "#8E1F1A", "backPattern": "#E9D6B0", "backAccent": "#D29F3F",
+        "selected": "#D29F3F", "font": "serif"
+      },
+      "ui": { "primary": "#355624", "onPrimary": "#FFFFFF", "secondary": "#C92C25", "tertiary": "#D29F3F", "surface": "#F7F0E3", "onSurface": "#1B1A15", "onTable": "#F7F0E3" }
+    },
+    {
+      "id": "minimal",
+      "name": "Minimal",
+      "dark": false,
+      "table": { "base": "#E6E6E6", "center": "#F4F4F4", "line": "#BDBDBD" },
+      "card": {
+        "face": "#FFFFFF", "edge": "#000000", "ink": "#000000", "red": "#C00000",
+        "court": "#FFFFFF", "courtLine": "#000000",
+        "back": "#111111", "backPattern": "#FFFFFF", "backAccent": "#FFFFFF",
+        "selected": "#0057D9", "font": "sans"
+      },
+      "ui": { "primary": "#111111", "onPrimary": "#FFFFFF", "secondary": "#C00000", "tertiary": "#0057D9", "surface": "#FFFFFF", "onSurface": "#000000", "onTable": "#000000" }
+    },
+    {
+      "id": "deluxe",
+      "name": "Deluxe",
+      "dark": true,
+      "table": { "base": "#0E0D0B", "center": "#1F1B14", "line": "#3A3122" },
+      "card": {
+        "face": "#16130E", "edge": "#C9A449", "ink": "#E3C567", "red": "#E5574B",
+        "court": "#221D14", "courtLine": "#C9A449",
+        "back": "#0F0D09", "backPattern": "#C9A449", "backAccent": "#E3C567",
+        "selected": "#E3C567", "font": "serif"
+      },
+      "ui": { "primary": "#E3C567", "onPrimary": "#16130E", "secondary": "#E5574B", "tertiary": "#C9A449", "surface": "#16130E", "onSurface": "#F2E6C8", "onTable": "#E3C567" }
+    }
+  ],
+  "fourColor": { "S": "#000000", "H": "#C8102E", "C": "#1E7B34", "D": "#1452B8" },
+  "fourColorDark": { "S": "#E3C567", "H": "#E5574B", "C": "#5CC27A", "D": "#6FA4F2" },
+  "motion": {
+    "move": { "damping": 0.82, "stiffness": 420 },
+    "lift": { "damping": 0.62, "stiffness": 900 },
+    "dealStaggerMs": 55
+  },
+  "layout": { "cardAspect": 1.4, "handOverlapMin": 0.28, "handMaxRotate": 10, "liftFraction": 0.16 }
+}

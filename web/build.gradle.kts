@@ -21,6 +21,7 @@ val bundle = tasks.register<NpmTask>("bundle") {
     args.set(listOf("run", "build"))
     inputs.dir("src")
     inputs.dir("static")
+    inputs.dir(rootProject.layout.projectDirectory.dir("design"))
     inputs.files("package.json", "package-lock.json", "tsconfig.json")
     outputs.dir(layout.buildDirectory.dir("dist"))
 }

@@ -172,3 +172,29 @@ class EngineTest {
         }
     }
 }
+
+class PositionTest {
+    @Test
+    fun faceDownTableCardsCanBeNamedByPosition() {
+        val hand = GameState.handId("a")
+        var s = fresh().ok(Action.Draw("a", GameState.DECK, hand, 3))
+        val ids = s.ids(hand)
+        s = s.ok(Action.Move("a", ids, GameState.TABLE, up = false))
+        s = s.ok(Action.Flip("b", from = GameState.TABLE, at = listOf(1)))
+        assertTrue(s.zone(GameState.TABLE)!!.cards[1].up)
+        s = s.ok(Action.Move("b", to = GameState.handId("b"), from = GameState.TABLE, at = listOf(0, 2)))
+        assertEquals(listOf(ids[0], ids[2]), s.ids(GameState.handId("b")))
+        assertEquals("card_missing", s.no(Action.Move("b", to = GameState.DISCARD, from = GameState.TABLE, at = listOf(5))).code)
+        // Positions in someone else's hand are still their hand.
+        assertEquals("not_your_hand", s.no(Action.Move("a", to = GameState.TABLE, from = GameState.handId("b"), at = listOf(0))).code)
+    }
+}
+
+class RenameTest {
+    @Test
+    fun renameChangesOnlyNameAndEmoji() {
+        val s = fresh().ok(Action.Rename("a", "b", "Robert", "🎩"))
+        assertEquals(Player("b", "Robert", "🎩"), s.players.first { it.id == "b" })
+        assertEquals("no_player", s.no(Action.Rename("a", "zz", "X", "🙂")).code)
+    }
+}

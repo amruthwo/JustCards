@@ -1,25 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.amruthwo.justcards.ui
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.graphics.Color
+import androidx.compose.runtime.remember
 
-/** Placeholder theme; the real design system (themes, shapes, motion tokens shared with web) comes in Phase 1. */
-val FeltGreen = Color(0xFF355624)
-private val CardCream = Color(0xFFF7F0E3)
-private val SuitRed = Color(0xFFC92C25)
-
+/** Material colours from one of the shared themes (design/themes.json). */
 @Composable
-fun JustCardsTheme(content: @Composable () -> Unit) {
-    val colors = if (isSystemInDarkTheme()) {
-        darkColorScheme(primary = Color(0xFF9CCB7E), secondary = Color(0xFFFFB4A9), background = Color(0xFF1B1A15))
-    } else {
-        lightColorScheme(primary = FeltGreen, secondary = SuitRed, background = CardCream)
+fun JustCardsTheme(spec: ThemeSpec, content: @Composable () -> Unit) {
+    val colors = remember(spec.id) {
+        val u = spec.ui
+        if (spec.dark) darkColorScheme(
+            primary = hex(u.primary), onPrimary = hex(u.onPrimary), secondary = hex(u.secondary), tertiary = hex(u.tertiary),
+            surface = hex(u.surface), onSurface = hex(u.onSurface), background = hex(spec.table.base), onBackground = hex(u.onTable),
+            surfaceContainer = hex(spec.table.center), surfaceContainerLow = hex(u.surface), surfaceContainerHigh = hex(spec.table.line),
+        ) else lightColorScheme(
+            primary = hex(u.primary), onPrimary = hex(u.onPrimary), secondary = hex(u.secondary), tertiary = hex(u.tertiary),
+            surface = hex(u.surface), onSurface = hex(u.onSurface), background = hex(spec.table.base), onBackground = hex(u.onTable),
+        )
     }
     MaterialExpressiveTheme(colorScheme = colors, motionScheme = MotionScheme.expressive(), content = content)
 }
