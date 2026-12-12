@@ -6,6 +6,9 @@ import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, Zo
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
+/** One-player patience games, played on the host's phone. */
+const SOLITAIRE = ["klondike", "freecell", "spider"];
+
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // ---------------------------------------------------------------- preferences (per browser / home-screen app)
@@ -325,14 +328,32 @@ function drawBar() {
       }
       bar.appendChild(row);
     }
-    for (const o of shown.filter((x) => !isBet(x) && !isBid(x))) {
+    const isRaise = (o: Option) => o.action.type === "choose" && o.action.choice === "raise";
+    for (const o of shown.filter((x) => !isBet(x) && !isBid(x) && !isRaise(x))) {
       const off = o.enabled === false;
       const b = button(o.label, () => tap(o), !!o.primary && !off);
       if (off) { b.classList.add("off"); b.setAttribute("aria-disabled", "true"); }
       bar.appendChild(b);
     }
+    // Poker raises: the sizes on offer as small round buttons after "Raise to", and All in.
+    const raises = shown.filter(isRaise);
+    if (raises.length) {
+      const row = document.createElement("div"); row.className = "chips bids raises";
+      const word = document.createElement("span"); word.className = "word";
+      word.textContent = raises[0].label.startsWith("Bet") ? "Bet" : "Raise to";
+      row.appendChild(word);
+      for (const o of raises) {
+        const allIn = o.label.startsWith("All in");
+        const c = button(allIn ? "All in" : (o.action.type === "choose" ? o.action.value ?? "" : ""), () => tap(o), !!o.primary);
+        c.classList.add("bid");
+        if (allIn) c.classList.add("wide");
+        c.setAttribute("aria-label", o.label);
+        row.appendChild(c);
+      }
+      bar.appendChild(row);
+    }
     if (selected.size) bar.append(button("Clear", () => { selected.clear(); draw(); }));
-    else if ((view.zones.find((z) => z.id === handId(me))?.cards.length ?? 0) > 1 && view.game.id !== "blackjack") {
+    else if ((view.zones.find((z) => z.id === handId(me))?.cards.length ?? 0) > 1 && view.game.id !== "blackjack" && view.game.id !== "holdem") {
       bar.append(more([
         ["Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })],
         ["Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
@@ -513,9 +534,9 @@ function effects(prev: PlayerView, v: PlayerView) {
   if (g?.over && !pg?.over) {
     const names = v.players.filter((p) => g.winners.includes(p.id)).map((p) => p.name);
     const seated = v.players.some((p) => p.id === me);
-    if (g.winners.includes(me)) { play("jingle"); confetti(); toast(g.id === "klondike" ? "Solved! Every card is home." : "You won!", "win"); }
+    if (g.winners.includes(me)) { play("jingle"); confetti(); toast(SOLITAIRE.includes(g.id) ? "Solved!" : "You won!", "win"); }
     else if (names.length) { if (seated) play("womp", 0.7); toast(`${names.join(" and ")} won this one`); }
-    else if (g.id === "klondike") { if (seated) play("womp", 0.7); toast(g.status, "nope"); }
+    else if (SOLITAIRE.includes(g.id)) { if (seated) play("womp", 0.7); toast(g.status, "nope"); }
   }
   if (g?.id === "blackjack" && g.vars.phase === "done" && pg?.vars.phase !== "done") {
     // Your own hand: a jingle and confetti for a win, a womp for a loss, chips for a push.

@@ -9,7 +9,7 @@ import io.github.amruthwo.justcards.core.GameRules.cardName
  * foundations "f0".."f3" are table zones (so clients that don't know Klondike still show every card).
  * Moving cards between columns names the moved run bottom card first.
  */
-object Klondike : Game {
+object Klondike : Solitaire {
     override val id = "klondike"
     override val name = "Klondike"
     override val players = 1..1
@@ -24,8 +24,17 @@ object Klondike : Game {
         GuideSection("Shortcuts", "Tap a card to send it home to a foundation, or to the best column it fits. When every card is face up, Finish plays the rest for you."),
     )
 
-    val columns = (0..6).map { "t$it" }
-    val foundations = (0..3).map { "f$it" }
+    override val columns = (0..6).map { "t$it" }
+    override val foundations = (0..3).map { "f$it" }
+    override val topRow = mapOf(GameState.DECK to 0, GameState.DISCARD to 1) + foundations.mapIndexed { i, f -> f to 3 + i }
+
+    override fun stockTap(s: GameState, player: String): Action = Action.Choose(player, "turn")
+
+    override fun canLift(s: GameState, card: Int): Boolean {
+        val z = s.zoneOf(card) ?: return false
+        val i = z.cards.indexOfFirst { it.id == card }
+        return z.cards[i].up && z.id != GameState.DECK && (z.id in columns || i == z.cards.lastIndex)
+    }
 
     override fun setup(seed: Long, players: List<Player>): GameState {
         val rng = SeededRandom(seed)
@@ -57,13 +66,6 @@ object Klondike : Game {
             in columns -> if (top == null) first.rank == Rank.KING else z.cards.last().up && red(top) != red(first) && first.rank.value == top.rank.value - 1
             else -> false
         }
-    }
-
-    /** The cards that move if [card] is picked up: it and everything above it in a column, or just it. */
-    fun runFrom(s: GameState, card: Int): List<Int> {
-        val z = s.zoneOf(card) ?: return emptyList()
-        val i = z.cards.indexOfFirst { it.id == card }
-        return if (z.id in columns) z.cards.drop(i).map { it.id } else listOf(card)
     }
 
     private fun movable(s: GameState, ids: List<Int>): Reason? {
@@ -136,10 +138,7 @@ object Klondike : Game {
     override fun after(state: GameState, action: Action, summary: Summary): GameState {
         var s = state
         // Uncovered face-down cards turn over.
-        for (c in columns) {
-            val z = s.zone(c)!!
-            if (z.cards.isNotEmpty() && !z.cards.last().up) s = s.withZone(z.copy(cards = z.cards.dropLast(1) + z.cards.last().copy(up = true)))
-        }
+        s = Solitaire.turnUp(s, columns)
         val home = foundations.sumOf { s.zone(it)!!.cards.size }
         val p = s.players.firstOrNull()?.id
         s = s.copy(scores = if (p != null) mapOf(p to home) else emptyMap(), turn = p)
@@ -181,7 +180,7 @@ object Klondike : Game {
     }
 
     /** Where a tap on [card] sends it: home if it can go, else the best column. */
-    fun autoTarget(s: GameState, card: Int): Action.Move? {
+    override fun autoTarget(s: GameState, card: Int): Action.Move? {
         val p = s.turn ?: return null
         val run = runFrom(s, card)
         if (run.isEmpty() || movable(s, run) != null) return null

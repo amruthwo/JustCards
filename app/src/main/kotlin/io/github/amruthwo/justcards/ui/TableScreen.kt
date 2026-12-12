@@ -45,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.animation.togetherWith
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -164,13 +165,13 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     when {
                         me in g.winners -> {
                             Feel.play(Feel.Sound.JINGLE); if (!reducedMotion) confetti++
-                            pops.show(if (g.id == "klondike") "Solved! Every card is home." else "You won!", PopKind.WIN)
+                            pops.show(if (io.github.amruthwo.justcards.core.Solitaire.of(g.id) != null) "Solved!" else "You won!", PopKind.WIN)
                         }
                         names.isNotEmpty() -> {
                             if (mine) Feel.play(Feel.Sound.WOMP, 0.7f)
                             pops.show("${names.joinToString(" and ")} won this one", PopKind.INFO)
                         }
-                        g.id == "klondike" -> { if (mine) Feel.play(Feel.Sound.WOMP, 0.7f); pops.show(g.status, PopKind.NOPE) }
+                        io.github.amruthwo.justcards.core.Solitaire.of(g.id) != null -> { if (mine) Feel.play(Feel.Sound.WOMP, 0.7f); pops.show(g.status, PopKind.NOPE) }
                     }
                 }
                 if (g.id == "blackjack" && g.vars["phase"] == "done" && prevPhase != "done") {
@@ -229,16 +230,26 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             if (bids.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(m, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 for (o in bids) BidButton(o.label, o.enabled, o.primary, small = compact) { tap(o) }
             }
-            for (o in shown - bets.toSet() - bids.toSet()) JcButton(o.label, when { !o.enabled -> Look.OFF; o.primary -> Look.PRIMARY; else -> Look.TONAL }, m, compact) { tap(o) }
+            // Poker raises: the sizes on offer as small round buttons after "Raise to", and All in.
+            val raises = shown.filter { it.action is Action.Choose && (it.action as Action.Choose).choice == "raise" }
+            for (o in shown - bets.toSet() - bids.toSet() - raises.toSet()) JcButton(o.label, when { !o.enabled -> Look.OFF; o.primary -> Look.PRIMARY; else -> Look.TONAL }, m, compact) { tap(o) }
+            if (raises.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(m, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+                Text(if (raises.first().label.startsWith("Bet")) "Bet" else "Raise to", color = hex(theme.ui.onTable), style = MaterialTheme.typography.labelLarge)
+                for (o in raises) {
+                    val allIn = o.label.startsWith("All in")
+                    BidButton(if (allIn) "All in" else (o.action as Action.Choose).value!!, o.enabled, o.primary, small = compact, description = o.label) { tap(o) }
+                }
+            }
             if (selected.isNotEmpty()) JcButton("Clear", Look.QUIET, m, compact) { selected = emptySet() }
-            else if ((state.handOf(me)?.cards?.size ?: 0) > 1 && g.id != "blackjack") Box(m) {
+            else if ((state.handOf(me)?.cards?.size ?: 0) > 1 && g.id != "blackjack" && g.id != "holdem") Box(m) {
                 JcButton("Sort", Look.QUIET, m, compact) { sortMenu = true }
                 DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
                     DropdownMenuItem(text = { Text("By suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
                     DropdownMenuItem(text = { Text("By rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
                 }
             }
-            if (source.isHost && (g.over || g.id == "klondike")) {
+            if (source.isHost && (g.over || io.github.amruthwo.justcards.core.Solitaire.of(g.id) != null)) {
                 JcButton(if (g.over) "Play again" else "New deal", if (g.over) Look.PRIMARY else Look.TONAL, m, compact) { HostTable.newTable(); selected = emptySet() }
             }
             if (source.isHost && g.over) JcButton("Other game", Look.TONAL, m, compact) { showGames = true }
@@ -304,7 +315,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val railStatus: @Composable () -> Unit = {
             if (game != null) Text(game.status, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
         }
-        val restartWord = if (game?.id == "klondike") "New deal" else "Start over"
+        val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
         val tableView: @Composable (Modifier) -> Unit = { m ->
             TableView(
@@ -702,13 +713,14 @@ fun ThemePicker(themeId: String) {
 
 /** A round button with a short label (a bid): tonal, or filled when it's the suggested one. */
 @Composable
-fun BidButton(label: String, enabled: Boolean, suggested: Boolean, small: Boolean = false, onClick: () -> Unit) {
+fun BidButton(label: String, enabled: Boolean, suggested: Boolean, small: Boolean = false, description: String? = null, onClick: () -> Unit) {
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 380
     val cs = MaterialTheme.colorScheme
     androidx.compose.material3.FilledTonalButton(
         onClick = onClick, enabled = enabled, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
-        modifier = Modifier.size(if (small) 40.dp else if (narrow) 44.dp else 48.dp).semantics { contentDescription = if (label == "Nil") "Bid nil" else "Bid $label" },
-        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        modifier = (if (small) 40.dp else if (narrow) 44.dp else 48.dp).let { d -> Modifier.height(d).widthIn(min = d) }
+            .semantics { contentDescription = description ?: if (label == "Nil") "Bid nil" else "Bid $label" },
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (label.length > 3) 12.dp else 0.dp),
         colors = if (suggested) androidx.compose.material3.ButtonDefaults.buttonColors() else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.secondaryContainer),
     ) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge, fontSize = if (label.length > 2) 13.sp else 16.sp) }
 }

@@ -248,6 +248,9 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 /* Bids: round, wrapping buttons. */
 #bar .chips.bids { flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 100%; }
 #bar button.bid { width: 46px !important; height: 46px; min-height: 46px !important; padding: 0 !important; border-radius: 50% !important; font-size: 16px; flex: none; }
+#bar button.bid.wide { width: auto !important; padding: 0 14px !important; border-radius: 23px !important; font-size: 14px; }
+#bar .chips.raises { align-items: center; }
+#bar .chips.raises .word { color: var(--on-table); font-weight: 600; font-size: 14px; }
 @media (orientation: landscape) and (max-height: 480px) {
   #bar .chips.bids { gap: 5px; }
   #bar button.bid { width: 38px !important; height: 38px; min-height: 38px !important; font-size: 14px; }

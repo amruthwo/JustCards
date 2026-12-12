@@ -5,7 +5,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import io.github.amruthwo.justcards.core.GameState
 import io.github.amruthwo.justcards.core.GameView
-import io.github.amruthwo.justcards.core.Klondike
+import io.github.amruthwo.justcards.core.Solitaire
 import io.github.amruthwo.justcards.core.ZoneKind
 import io.github.amruthwo.justcards.ui.Design
 import kotlin.math.exp
@@ -52,7 +52,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     private var handTop = seatedTop
 
     fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false): Pair<Map<Int, Slot>, TableAreas> {
-        if (state.game == Klondike.id) return solitaire(state)
+        Solitaire.of(state.game)?.let { return solitaire(state, it) }
         val seated = state.handOf(me) != null
         handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
         cardW = min(handW * 0.82f, dp(if (seated) 104f else 208f))
@@ -125,33 +125,41 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     }
 
     /**
-     * Klondike: stock and waste top left, four foundations top right, seven columns below, each cascading down
-     * (face-down cards closer together), squeezed if a column grows too long for the screen.
+     * Solitaire: the game's top row (Klondike's stock, waste and foundations; FreeCell's cells and foundations;
+     * Spider's stock and finished runs) and its columns below, each cascading down (face-down cards closer
+     * together), squeezed if a column grows too long for the screen.
      */
-    private fun solitaire(state: GameState): Pair<Map<Int, Slot>, TableAreas> {
-        val slots = HashMap<Int, Slot>(64)
-        val gap = dp(4f)
-        val cw = min((w - dp(8f) - gap * 6) / 7, if (landscape) (h - pad * 3) / 3.4f / aspect else dp(96f))
+    private fun solitaire(state: GameState, game: Solitaire): Pair<Map<Int, Slot>, TableAreas> {
+        val slots = HashMap<Int, Slot>(128)
+        val n = game.across
+        val gap = dp(if (n > 8) 3f else 4f)
+        val cw = min((w - dp(8f) - gap * (n - 1)) / n, if (landscape) (h - pad * 3) / 3.4f / aspect else dp(96f))
         val ch = cw * aspect
-        val left = (w - (cw * 7 + gap * 6)) / 2
+        val left = (w - (cw * n + gap * (n - 1))) / 2
         fun x(i: Int) = left + i * (cw + gap)
         val top = pad
         val piles = HashMap<String, Rect>()
-        val deckRect = Rect(x(0), top, x(0) + cw, top + ch)
-        val wasteRect = Rect(x(1), top, x(1) + cw, top + ch)
-        Klondike.foundations.forEachIndexed { i, f -> piles[f] = Rect(x(3 + i), top, x(3 + i) + cw, top + ch) }
-        state.zone(GameState.DECK)?.let { stackAt(it.id, it.cards.map { c -> c.id }, deckRect, cw, slots) }
-        state.zone(GameState.DISCARD)?.let { stackAt(it.id, it.cards.map { c -> c.id }, wasteRect, cw, slots) }
-        for (f in Klondike.foundations) state.zone(f)?.let { stackAt(it.id, it.cards.map { c -> c.id }, piles.getValue(f), cw, slots) }
+        val nowhere = Rect(-100_000f, -100_000f, -100_000f + cw, -100_000f + ch)
+        var deckRect = nowhere
+        var wasteRect = nowhere
+        for ((zid, i) in game.topRow) {
+            val r = Rect(x(i), top, x(i) + cw, top + ch)
+            when (zid) {
+                GameState.DECK -> deckRect = r
+                GameState.DISCARD -> wasteRect = r
+                else -> piles[zid] = r
+            }
+            state.zone(zid)?.let { stackAt(it.id, it.cards.map { c -> c.id }, r, cw, slots) }
+        }
         val colTop = top + ch + pad * 1.5f
         val room = h - colTop - pad
-        Klondike.columns.forEachIndexed { i, c ->
+        game.columns.forEachIndexed { i, c ->
             val z = state.zone(c) ?: return@forEachIndexed
             val down = z.cards.count { !it.up }
             val up = z.cards.size - down
             // Spread out while there's room (more of each card shows); squeezed below when a column gets long.
             var downStep = ch * 0.14f
-            var upStep = ch * 0.36f
+            var upStep = ch * (if (n > 8) 0.30f else 0.36f)
             val need = down * downStep + (up - 1).coerceAtLeast(0) * upStep + ch
             if (need > room) { val k = (room - ch) / (need - ch); downStep *= k; upStep *= k }
             var y = colTop
@@ -161,8 +169,8 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             }
             piles[c] = Rect(x(i), colTop, x(i) + cw, max(colTop + ch, y - (if (z.cards.lastOrNull()?.up == true) upStep else downStep) + ch))
         }
-        val nowhere = Rect(0f, h * 2, w, h * 2)
-        return slots to TableAreas(deckRect, wasteRect, Rect(0f, colTop, w, h), nowhere, emptyMap(), handW, cw, piles)
+        val offHand = Rect(0f, h * 2, w, h * 2)
+        return slots to TableAreas(deckRect, wasteRect, Rect(0f, colTop, w, h), offHand, emptyMap(), handW, cw, piles)
     }
 
     private val OFF = Rect(-100_000f, -100_000f, -99_000f, -99_000f)

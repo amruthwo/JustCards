@@ -17,11 +17,11 @@ at a campsite with no signal. Nothing leaves the room.
 
 - **Free play.** One deck and no rules: deal, draw, play to the table, discard, flip, shuffle. Drag a card onto a
   friend's seat to hand it to them face down. Play any game you already know, or make one up.
-- **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Blackjack (play money only), Hearts, Spades,
-  Euchre and Klondike solitaire. Every game has a short how-to-play guide. Optional hints suggest a move and
+- **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Blackjack and Texas Hold'em (play money only),
+  Hearts, Spades, Euchre, and three solitaires: Klondike, FreeCell and Spider. Every game has a short how-to-play guide. Optional hints suggest a move and
   highlight the cards, and when a move isn't allowed, the app says why.
-- **Computer players.** Short of people? Computer players fill the empty seats in Hearts, Spades and Euchre, and
-  play against you in Crazy Eights and Go Fish. They only know what a person in their seat would, and they take
+- **Computer players.** Short of people? Computer players fill the empty seats in Hold'em, Hearts, Spades and
+  Euchre, and play against you in Crazy Eights and Go Fish. They only know what a person in their seat would, and they take
   over the hand of anyone who has to leave mid-game.
 - **Join from anything.** Scan the QR code, type the six-digit code at
   [amruthwo.github.io/JustCards](https://amruthwo.github.io/JustCards/), or pick the game from the list in the

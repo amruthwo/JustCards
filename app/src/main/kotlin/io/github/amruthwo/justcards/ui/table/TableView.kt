@@ -65,7 +65,7 @@ import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.Engine
 import io.github.amruthwo.justcards.core.GameState
 import io.github.amruthwo.justcards.core.GameView
-import io.github.amruthwo.justcards.core.Klondike
+import io.github.amruthwo.justcards.core.Solitaire
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import io.github.amruthwo.justcards.core.Outcome
@@ -109,7 +109,8 @@ fun TableView(
     /** Play goes counter-clockwise: the other seats run right to left. */
     ccw: Boolean = false,
 ) {
-    val solitaire = state.game == Klondike.id
+    val patience = Solitaire.of(state.game)
+    val solitaire = patience != null
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -123,7 +124,7 @@ fun TableView(
         // What a drop right now would do, and the held card with the finger's position (card centre).
         var pending by remember { mutableStateOf<Action?>(null) }
         var held by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
-        // Klondike: the cards riding on top of the held one, and how far they have been dragged.
+        // Solitaire: the cards riding on top of the held one, and how far they have been dragged.
         var group by remember { mutableStateOf<Pair<Set<Int>, Offset>?>(null) }
         val (baseSlots, areas) = remember(state, selected, layout, game, ccw) { layout.layout(state, selected, game, ccw) }
         val shown = remember(state, preview) { preview?.let { (Engine.apply(state, it) as? Outcome.Applied)?.state } ?: state }
@@ -143,16 +144,16 @@ fun TableView(
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.radialGradient(listOf(hex(theme.table.center), hex(theme.table.base)), center = Offset(size.width / 2, size.height * 0.45f), radius = size.maxDimension * 0.75f))
             val r = CornerRadius(areas.cardWidth * 0.064f)
-            for (pile in listOf(areas.deck, areas.discard) + areas.piles.filterKeys { it in Klondike.foundations || state.zone(it)?.cards?.isEmpty() == true }.values.map {
+            for (pile in listOf(areas.deck, areas.discard) + areas.piles.filterKeys { (patience != null && it in patience.topRow) || state.zone(it)?.cards?.isEmpty() == true }.values.map {
                 Rect(it.left, it.top, it.right, it.top + areas.cardWidth * Design.tokens.layout.cardAspect)
             }) drawRoundRect(line, pile.topLeft, pile.size, r, style = Stroke(1.5.dp.toPx()))
         }
-        // Klondike: tapping the stock (even when it's empty) turns a card or turns the waste back over.
-        if (solitaire) Box(
+        // Solitaire: tapping the stock (even when it's empty) turns a card, turns the waste back over, or deals a row.
+        if (patience != null && GameState.DECK in patience.topRow) Box(
             Modifier
                 .offset { IntOffset(areas.deck.left.roundToInt(), areas.deck.top.roundToInt()) }
                 .size(with(density) { areas.deck.width.toDp() }, with(density) { areas.deck.height.toDp() })
-                .clickable(remember { MutableInteractionSource() }, null) { actions.act(Action.Choose(me, "turn")) }
+                .clickable(remember { MutableInteractionSource() }, null) { patience.stockTap(latestState, me)?.let { actions.act(it) } }
                 .semantics { contentDescription = "Stock"; role = Role.Button },
         )
 
@@ -221,7 +222,7 @@ fun TableView(
 
             val mine = zone.kind == ZoneKind.HAND && zone.owner == me
             val isTop = slot.index == zone.cards.lastIndex
-            val draggable = if (solitaire) placed.up && zone.id != GameState.DECK && (zone.id in Klondike.columns || isTop)
+            val draggable = if (patience != null) placed.up && patience.canLift(state, id)
                 else mine || zone.kind == ZoneKind.TABLE || ((zone.id == GameState.DECK || zone.id == GameState.DISCARD) && isTop)
             val riding = group?.takeIf { id in it.first }?.second
             // When a riding card is let go, it carries on from where it was dragged instead of jumping back first.
@@ -299,8 +300,8 @@ fun TableView(
                                 val s = latestState
                                 val zid = latestSlots[id]?.zone ?: return@detectTapGestures
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                if (solitaire) {
-                                    Klondike.autoTarget(s, id)?.let { actions.act(it) }
+                                if (patience != null) {
+                                    patience.autoTarget(s, id)?.let { actions.act(it) }
                                     return@detectTapGestures
                                 }
                                 when (zid) {
@@ -315,7 +316,7 @@ fun TableView(
                             detectDragGestures(
                                 onDragStart = {
                                     drag = Offset.Zero; dragging = true
-                                    if (solitaire) group = (Klondike.runFrom(latestState, id) - id).toSet() to Offset.Zero
+                                    if (patience != null) group = (patience.runFrom(latestState, id) - id).toSet() to Offset.Zero
                                 },
                                 onDragCancel = { dragging = false; preview = null; pending = null; held = null; group = null },
                                 onDrag = { change, local ->
@@ -338,7 +339,7 @@ fun TableView(
                                     if (solitaire) {
                                         group = group?.copy(second = drag)
                                         val next = latestAreas.piles.entries.firstOrNull { (pid, r) -> pid != s.zone && r.inflate(latestAreas.cardWidth * 0.3f).contains(centre) }
-                                            ?.let { (pid, _) -> Action.Move(me, Klondike.runFrom(latestState, id), pid) }
+                                            ?.let { (pid, _) -> Action.Move(me, patience!!.runFrom(latestState, id), pid) }
                                         if (next != pending) { if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); pending = next }
                                         return@detectDragGestures
                                     }
@@ -381,8 +382,8 @@ fun TableView(
         // Solved: the victory cascade, once per win (not again when the phone is turned).
         var celebrated by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(-1L) }
         if (solitaire && game?.over == true && me in game.winners && !reducedMotion && celebrated != state.seq) {
-            val piles = Klondike.foundations.mapNotNull { areas.piles[it] }
-            val faces = Klondike.foundations.map { f -> state.zone(f)?.cards.orEmpty().map { c -> state.cards.getValue(c.id).let { Face(it.rank, it.suit, it.red) } } }
+            val piles = patience!!.foundations.mapNotNull { areas.piles[it] }
+            val faces = patience.foundations.map { f -> state.zone(f)?.cards.orEmpty().map { c -> state.cards.getValue(c.id).let { Face(it.rank, it.suit, it.red) } } }
             WinCascade(w, h, areas.cardWidth, areas.cardWidth * Design.tokens.layout.cardAspect, piles, faces, painter) { celebrated = state.seq }
         }
     }

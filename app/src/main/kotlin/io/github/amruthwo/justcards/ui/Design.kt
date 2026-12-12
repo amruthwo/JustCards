@@ -89,5 +89,11 @@ object Design {
         tokens = json.decodeFromString(context.assets.open("design/themes.json").bufferedReader().readText())
     }
 
+    /** For tests on the JVM: the same design files, read as text. */
+    fun loadFrom(cardsJson: String, themesJson: String) {
+        cards = json.decodeFromString(cardsJson)
+        tokens = json.decodeFromString(themesJson)
+    }
+
     fun theme(id: String): ThemeSpec = tokens.themes.firstOrNull { it.id == id } ?: tokens.themes.first()
 }

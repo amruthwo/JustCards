@@ -73,6 +73,8 @@ interface Game : Rules {
     val scoreLabel: String get() = ""
     /** Empty seats up to [players]' minimum are filled with computer players ([Bots]), who play by [bot]. */
     val computers: Boolean get() = false
+    /** How many seats computer players fill up to, when there are fewer people. */
+    val fillTo: Int get() = players.first
 
     fun setup(seed: Long, players: List<Player>): GameState
 

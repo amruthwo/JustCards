@@ -399,3 +399,24 @@ Checklist:
       from the next game (at once if nobody has moved). Seats in the circle stay where they are.
 - [ ] On a guest's phone, the player after them is leftmost along the top (rightmost when counter-clockwise).
 - [ ] ⋮ > End game returns to free play; ⋮ > Start over reshuffles the same game.
+
+## Phase 6 (part 2): Hold'em, FreeCell, Spider (2026-12-12)
+
+- **Texas Hold'em** (`core/Holdem.kt`, with `PokerHands`): no limit, blinds 1/2, 100 chips, a fresh 100 when
+  broke (as in Blackjack), side pots, showdown reveals the hands still in. Computer players fill up to four seats
+  (`Game.fillTo`, new; other games keep their minimum). Raise sizes offered: the minimum, half the pot, the pot,
+  and All in, drawn as round buttons after "Raise to" on both clients. The game never ends; the host ends it.
+- **FreeCell** (`core/FreeCell.kt`): four cells, runs limited by free space, Finish when everything can go home.
+- **Spider** (`core/Spider.kt`): one suit, 104 cards, ten columns, full runs clear away by themselves, no deal
+  over an empty column.
+- `core/Solitaire.kt`: what clients need to lay out and play any patience game (columns, top row, stock tap,
+  what lifts, where a tap sends a card). Klondike moved onto it; the Android layout and table use it instead of
+  naming Klondike. `SolitaireLayoutTest` (app, JVM) checks all three fit phones and tablets both ways.
+- Defaults chosen alone: Spider one suit; Hold'em blinds 1/2 with 100 chips and four seats with computers.
+
+Checklist:
+- [ ] Hold'em with computer players: blinds, raise buttons, a showdown, Next hand; a guest in the browser too.
+- [ ] Hold'em: go all in and lose, then get 100 chips at the next hand.
+- [ ] FreeCell: tap to send cards to cells and home; drag a run; the "not enough free space" message.
+- [ ] Spider: tap the stock to deal; a full run clears away; cards readable on the phone (ten columns).
+- [ ] Klondike still plays as before (it moved onto the shared solitaire code).
