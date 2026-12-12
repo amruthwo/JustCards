@@ -10,19 +10,24 @@ sealed interface Outcome {
 /** Applies actions to states. Pure: the same state and action always give the same result, so games replay exactly. */
 object Engine {
 
-    fun apply(state: GameState, raw: Action, rules: Rules = FreestyleRules): Outcome {
+    /** Applies [raw] under [rules]: the state's own game unless given (freestyle for plain tables). */
+    fun apply(state: GameState, raw: Action, rules: Rules = Games.byId(state.game)): Outcome {
         val action = when (val r = resolve(state, raw)) {
             is Action -> r
             else -> return Outcome.Rejected(r as Reason)
         }
         validate(state, action)?.let { return Outcome.Rejected(it) }
         rules.check(state, action)?.let { return Outcome.Rejected(it) }
-        val (next, summary) = perform(state, action)
-        return Outcome.Applied(next.copy(seq = state.seq + 1), summary)
+        val game = rules as? Game
+        val (next, summary) = if (action is Action.Choose) {
+            game?.choose(state, action) ?: return Outcome.Rejected(GameRules.notInThisGame)
+        } else perform(state, action)
+        val after = game?.after(next, action, summary) ?: next
+        return Outcome.Applied(after.copy(seq = state.seq + 1), summary)
     }
 
     /** Replays [actions] from [start]; throws if any is rejected (a corrupt save). */
-    fun replay(start: GameState, actions: List<Action>, rules: Rules = FreestyleRules): GameState =
+    fun replay(start: GameState, actions: List<Action>, rules: Rules = Games.byId(start.game)): GameState =
         actions.fold(start) { s, a ->
             when (val o = apply(s, a, rules)) {
                 is Outcome.Applied -> o.state
@@ -69,6 +74,7 @@ object Engine {
             is Action.Join -> if (s.players.any { it.id == a.player.id }) Reasons.playerExists else null
             is Action.Leave -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
             is Action.Rename -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
+            is Action.Choose -> null // the game checks its own choices
         }
     }
 
@@ -159,6 +165,7 @@ object Engine {
             }
             next to Summary("leave", a.by, from = hand?.id, to = GameState.DISCARD, count = hand?.cards?.size ?: 0)
         }
+        is Action.Choose -> error("handled by the game")
     }
 
     private fun Action.Deal.up(to: Zone) = defaultUp(to)

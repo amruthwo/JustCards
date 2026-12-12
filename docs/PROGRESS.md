@@ -185,3 +185,38 @@ Built while the user was away, together with Phases 3 to 5; none of it has been 
    seat" to 2 minutes, close a guest's browser, wait: their cards go to the discard pile.
 9. Host Settings: Pause the game; guests see "Paused by …" and can't move cards. Resume.
 10. Force-stop the host app while hosting (Settings > Apps), open it: it offers to resume; guests reconnect.
+
+## Phase 3: Games (built 2026-12-12, not yet device tested)
+
+### Done
+- **Game engine**: a `Game` in `core` sets up the table, judges each move (with a reason in plain words when it
+  isn't allowed), moves play along afterwards (turns, automatic play, scoring, the end), and offers every seat its
+  possible moves as buttons. The host sends each seat its own `game` view (status line, buttons, hint, scores), so
+  the web page and Android guests show games without knowing any rules. A new `choose` action carries game moves
+  such as "ask Bob for 7s", "bet 10" or "hearts". Saves record the game and replay it exactly.
+- **Crazy Eights** (2 to 7): match suit or rank, eights wild with a suit call, draw one then play or pass, the
+  discard pile is reshuffled when the deck runs out.
+- **Go Fish** (2 to 6): ask for a rank you hold, go fish, books laid out on the table, hands refilled.
+- **Blackjack** (1 to 6, play money): bets of 5 to 50, hit, stand and double, the app deals for the house, blackjack
+  pays 3 to 2, broke players get a fresh 100 chips.
+- **Klondike** (solo, Android): draw one, unlimited passes; drag a card or a run, tap a card to send it to the best
+  place, Finish once everything is face up.
+- **On every table**: the host picks the game (Games, or "Choose a game" on a fresh table); a game with fewer seats
+  than players seats the first ones and the rest watch (they keep their seat for the next game). "How to play" for
+  every game, in our own words. Beginner hints (on by default, in Settings) suggest a move and outline the cards.
+  Moves that aren't allowed show greyed; tapping one says why. Seats show whose turn it is and the score.
+- Checked here: about 60 core tests, run on JVM and JS, play hundreds of whole games with random players and check
+  no card is ever lost or doubled, every offered move is accepted, nobody's view shows a hidden card, and saves
+  replay. A bot following Klondike's hints solves some deals. In the browser, against the desktop host: a full game
+  of Crazy Eights to a winner using only the offered buttons, three rounds of Blackjack, and the rules dialog.
+
+### Device test checklist (Phase 3)
+1. On the S24 Ultra, open your table, then Games: the list shows five games with player counts.
+2. Klondike: drag cards and runs between columns, tap cards to send them home, tap the stock (also when empty),
+   New deal. Rotate to landscape. Turn hints off in Settings and back on.
+3. With the Tab S9 Ultra (Android guest) and an iPhone (browser) joined, play Crazy Eights: try an illegal card
+   (it should say why), play an eight and call a suit, draw and pass.
+4. Go Fish with three players: select a card, ask someone, check books appear and the scores count them.
+5. Blackjack: everyone bets, plays, Next round; run someone out of chips to see the top-up.
+6. Start Klondike with guests connected: they watch; then start Crazy Eights and they're seated again.
+7. Kill the host app mid-game and reopen: the game resumes where it was.

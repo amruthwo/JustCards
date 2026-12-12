@@ -148,7 +148,7 @@ class GuestTable(val host: String, val port: Int, private val profile: Profile) 
 
     private fun show(v: io.github.amruthwo.justcards.core.PlayerView) {
         val state = masker.apply(v)
-        _table.value = Table(state, v.last)
+        _table.value = Table(state, v.last, v.game)
         _online.value = v.online?.toSet() ?: v.players.map { it.id }.toSet()
         _paused.value = v.paused
         _ready.value = true

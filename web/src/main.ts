@@ -2,7 +2,7 @@
 // The browser client: shows what the host sends and sends back what the player does. No game rules here.
 import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
-import { Action, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./protocol";
+import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -22,6 +22,9 @@ const prefs = {
   set color(v: number) { store.jcColor = String(v); },
   get fourColor() { return store.jcFour === "1"; },
   set fourColor(v: boolean) { store.jcFour = v ? "1" : "0"; },
+  /** Beginner hints in games (on unless turned off). */
+  get hints() { return store.jcHints !== "0"; },
+  set hints(v: boolean) { store.jcHints = v ? "1" : "0"; },
 };
 
 // ---------------------------------------------------------------- state
@@ -104,9 +107,43 @@ function draw(last: PlayerView["last"] | null = null) {
   renderer.maxW = areas.handW;
   const from = last ? zoneRect(last.from) : null;
   const flipIn = !!last && (last.type === "draw" || last.type === "deal" || last.type === "flip" || last.from === DECK);
-  renderer.render(slots, theme, { fourColor: prefs.fourColor, selected, dragging: dragKey, from, flipIn, describe });
+  const hinted = new Set(prefs.hints ? (view.game?.hint?.cards ?? []).map((id) => `c${id}`) : []);
+  renderer.render(slots, theme, { fourColor: prefs.fourColor, selected, hinted, dragging: dragKey, from, flipIn, describe });
   drawLabels();
+  drawGame();
   drawBar();
+}
+
+/** The game's status line, hint and rules button; hidden at a free-play table. */
+function drawGame() {
+  const g = view?.game;
+  const box = $("game");
+  box.hidden = !g;
+  if (!g) return;
+  $("gameStatus").textContent = g.status;
+  const hint = $("hint");
+  hint.textContent = prefs.hints && g.hint ? `Hint: ${g.hint.text}` : "";
+  hint.hidden = !hint.textContent;
+}
+
+// ---------------------------------------------------------------- rules, fetched once from the host
+let guides: GameGuide[] | null = null;
+async function openGuide() {
+  const g = view?.game;
+  if (!g) return;
+  if (!guides) {
+    try { guides = await (await fetch("games")).json(); } catch { toast("Couldn't load the rules."); return; }
+  }
+  const guide = guides!.find((x) => x.id === g.id);
+  $("guideTitle").textContent = `How to play ${g.name}`;
+  const body = $("guideBody");
+  body.innerHTML = "";
+  for (const sec of guide?.guide ?? []) {
+    const h = document.createElement("h3"); h.textContent = sec.title;
+    const t = document.createElement("p"); t.textContent = sec.text;
+    body.append(h, t);
+  }
+  ($("guideDialog") as HTMLDialogElement).showModal();
 }
 
 function drawLabels() {
@@ -126,10 +163,13 @@ function drawLabels() {
     const n = z(handId(p.id))?.cards.length ?? 0;
     const away = online !== null && !online.has(p.id);
     const el = document.createElement("div");
-    el.className = "seat" + (away ? " away" : "") + (passTo === p.id ? " target" : "");
+    const g = view!.game;
+    const turn = g?.turn === p.id;
+    const score = g && g.scoreLabel !== "cards" && g.scores[p.id] !== undefined ? ` · ${g.scores[p.id]}${g.scoreLabel ? " " + g.scoreLabel : ""}` : "";
+    el.className = "seat" + (away ? " away" : "") + (passTo === p.id || turn ? " target" : "");
     el.append(avatar(p.emoji, p.color, i));
     const t = document.createElement("span");
-    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${p.name} · ${n}${away ? " · away" : ""}`;
+    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name} · ${n}${score}${away ? " · away" : ""}`;
     el.append(t);
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
@@ -138,7 +178,11 @@ function drawLabels() {
   const mine = view.players.find((p) => p.id === me);
   const you = $("youLabel");
   you.innerHTML = "";
-  if (mine) { you.append(avatar(mine.emoji, mine.color, view.players.indexOf(mine)), document.createTextNode(mine.name)); }
+  if (mine) {
+    const sc = view.game?.scoreLabel === "cards" ? undefined : view.game?.scores[me];
+    you.append(avatar(mine.emoji, mine.color, view.players.indexOf(mine)), document.createTextNode(mine.name + (sc !== undefined ? ` · ${sc}${view.game!.scoreLabel ? " " + view.game!.scoreLabel : ""}` : "")));
+    you.classList.toggle("turn", view.game?.turn === me);
+  }
   const banner = $("banner");
   banner.textContent = view.paused ? `Paused by ${view.players.find((p) => p.id === "host")?.name ?? "the host"}` : "";
   banner.hidden = !view.paused;
@@ -174,10 +218,38 @@ function button(label: string, onClick: () => void, primary = false) {
   return b;
 }
 
+/** Whether a game option belongs with the selection: card-less ones with nothing selected, card ones when it holds only their cards. */
+function matches(o: Option, sel: number[]) {
+  const cards = o.cards ?? [];
+  return cards.length === 0 ? sel.length === 0 : sel.length > 0 && sel.every((id) => cards.includes(id));
+}
+
 function drawBar() {
   const bar = $("bar");
   bar.innerHTML = "";
   if (!view) return;
+  if (view.game) {
+    const sel = [...selected].filter((k) => k.startsWith("c")).map((k) => Number(k.slice(1)));
+    for (const o of view.game.options.filter((x) => matches(x, sel))) {
+      const off = o.enabled === false;
+      const b = button(o.label, () => {
+        if (off) { toast(o.reason ?? "Not now."); return; }
+        act(o.action); selected.clear(); draw();
+      }, !!o.primary && !off);
+      if (off) { b.classList.add("off"); b.setAttribute("aria-disabled", "true"); }
+      bar.appendChild(b);
+    }
+    if (selected.size) bar.append(button("Clear", () => { selected.clear(); draw(); }));
+    else if ((view.zones.find((z) => z.id === handId(me))?.cards.length ?? 0) > 1 && view.game.id !== "blackjack") {
+      bar.append(button("Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })),
+        button("Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })));
+    }
+    if (!bar.childElementCount) {
+      const w = document.createElement("span"); w.className = "waiting"; w.textContent = view.game.over ? "Waiting for the host to start the next game." : "Waiting…";
+      bar.appendChild(w);
+    }
+    return;
+  }
   const hand = selectedIn(handId(me));
   const table = selectedIn(TABLE);
   const clear = () => { selected.clear(); draw(); };
@@ -387,6 +459,7 @@ function openSettings() {
     emoji.appendChild(b);
   }
   $<HTMLInputElement>("fourColor").checked = prefs.fourColor;
+  $<HTMLInputElement>("hintsBox").checked = prefs.hints;
   const themes = $("themes");
   themes.innerHTML = "";
   for (const t of tokens.themes) {
@@ -399,6 +472,9 @@ function openSettings() {
 }
 $("settingsBtn").onclick = openSettings;
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
+$("hintsBox").onchange = () => { prefs.hints = $<HTMLInputElement>("hintsBox").checked; draw(); };
+$("guideBtn").onclick = () => { tick(); openGuide(); };
+$("guideDone").onclick = () => ($("guideDialog") as HTMLDialogElement).close();
 $("settingsDone").onclick = () => {
   const n = $<HTMLInputElement>("nameInput").value.trim().slice(0, 24);
   if (n) prefs.name = n;

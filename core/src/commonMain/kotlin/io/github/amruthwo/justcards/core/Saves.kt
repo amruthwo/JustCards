@@ -22,12 +22,12 @@ object Saves {
     fun encode(save: SaveFile): String = Wire.json.encodeToString(SaveFile.serializer(), save)
 
     /** Reads a save. Throws [IllegalArgumentException] if it isn't one, is from a newer version, or doesn't replay. */
-    fun decode(text: String, rules: Rules = FreestyleRules): SaveFile {
+    fun decode(text: String): SaveFile {
         val save = runCatching { Wire.json.decodeFromString(SaveFile.serializer(), text) }
             .getOrElse { throw IllegalArgumentException("not a Just Cards save", it) }
         require(save.app == "justcards") { "not a Just Cards save" }
         require(save.format <= SAVE_FORMAT_VERSION) { "saved by a newer version of Just Cards" }
-        val replayed = runCatching { Engine.replay(save.start, save.actions, rules) }
+        val replayed = runCatching { Engine.replay(save.start, save.actions) }
             .getOrElse { throw IllegalArgumentException("save is damaged", it) }
         require(replayed == save.snapshot) { "save is damaged" }
         return save

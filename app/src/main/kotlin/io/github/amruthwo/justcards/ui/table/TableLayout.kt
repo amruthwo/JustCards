@@ -4,6 +4,7 @@ package io.github.amruthwo.justcards.ui.table
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import io.github.amruthwo.justcards.core.GameState
+import io.github.amruthwo.justcards.core.Klondike
 import io.github.amruthwo.justcards.core.ZoneKind
 import io.github.amruthwo.justcards.ui.Design
 import kotlin.math.exp
@@ -22,6 +23,8 @@ data class TableAreas(
     val seats: Map<String, Rect>,
     val handWidth: Float,
     val cardWidth: Float,
+    /** Extra piles some games have (Klondike's columns and foundations): where a card dropped there lands. */
+    val piles: Map<String, Rect> = emptyMap(),
 )
 
 /**
@@ -42,6 +45,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     private val handTop = h - handH * 1.08f - pad
 
     fun layout(state: GameState, selected: Set<Int>): Pair<Map<Int, Slot>, TableAreas> {
+        if (state.game == Klondike.id) return solitaire(state)
         val slots = HashMap<Int, Slot>(state.cards.size * 2)
         val others = state.players.filter { it.id != me }
 
@@ -94,6 +98,54 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         state.zones.filter { it.kind == ZoneKind.TABLE }.forEach { z -> spread(z.id, z.cards.map { it.id }, tableRect, selected, slots) }
 
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW)
+    }
+
+    /**
+     * Klondike: stock and waste top left, four foundations top right, seven columns below, each cascading down
+     * (face-down cards closer together), squeezed if a column grows too long for the screen.
+     */
+    private fun solitaire(state: GameState): Pair<Map<Int, Slot>, TableAreas> {
+        val slots = HashMap<Int, Slot>(64)
+        val gap = dp(6f)
+        val cw = min((w - pad * 2 - gap * 6) / 7, if (landscape) (h - pad * 3) / 3.4f / aspect else dp(96f))
+        val ch = cw * aspect
+        val left = (w - (cw * 7 + gap * 6)) / 2
+        fun x(i: Int) = left + i * (cw + gap)
+        val top = pad
+        val piles = HashMap<String, Rect>()
+        val deckRect = Rect(x(0), top, x(0) + cw, top + ch)
+        val wasteRect = Rect(x(1), top, x(1) + cw, top + ch)
+        Klondike.foundations.forEachIndexed { i, f -> piles[f] = Rect(x(3 + i), top, x(3 + i) + cw, top + ch) }
+        state.zone(GameState.DECK)?.let { stackAt(it.id, it.cards.map { c -> c.id }, deckRect, cw, slots) }
+        state.zone(GameState.DISCARD)?.let { stackAt(it.id, it.cards.map { c -> c.id }, wasteRect, cw, slots) }
+        for (f in Klondike.foundations) state.zone(f)?.let { stackAt(it.id, it.cards.map { c -> c.id }, piles.getValue(f), cw, slots) }
+        val colTop = top + ch + pad * 1.5f
+        val room = h - colTop - pad
+        Klondike.columns.forEachIndexed { i, c ->
+            val z = state.zone(c) ?: return@forEachIndexed
+            val down = z.cards.count { !it.up }
+            val up = z.cards.size - down
+            var downStep = ch * 0.12f
+            var upStep = ch * 0.27f
+            val need = down * downStep + (up - 1).coerceAtLeast(0) * upStep + ch
+            if (need > room) { val k = (room - ch) / (need - ch); downStep *= k; upStep *= k }
+            var y = colTop
+            z.cards.forEachIndexed { k, p ->
+                slots[p.id] = Slot(x(i), y, cw, 0f, 200f + k, z.id, k)
+                y += if (p.up) upStep else downStep
+            }
+            piles[c] = Rect(x(i), colTop, x(i) + cw, max(colTop + ch, y - (if (z.cards.lastOrNull()?.up == true) upStep else downStep) + ch))
+        }
+        val nowhere = Rect(0f, h * 2, w, h * 2)
+        return slots to TableAreas(deckRect, wasteRect, Rect(0f, colTop, w, h), nowhere, emptyMap(), handW, cw, piles)
+    }
+
+    /** A neat pile at [r] (no mess): only the top few cards are drawn. */
+    private fun stackAt(zone: String, ids: List<Int>, r: Rect, cw: Float, out: MutableMap<Int, Slot>) {
+        ids.forEachIndexed { i, id ->
+            val nudge = min(i / 10, 3) * dp(0.6f)
+            out[id] = Slot(r.left - nudge, r.top - nudge, cw, 0f, 100f + i, zone, i, shown = ids.size - 1 - i < 3)
+        }
     }
 
     /** Spacing of a fan of [n] cards: the step between cards and the left edge. */

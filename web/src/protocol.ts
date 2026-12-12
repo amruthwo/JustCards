@@ -14,7 +14,18 @@ export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCo
 export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
 export interface Player { id: string; name: string; emoji: string; color: number }
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
-export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean }
+export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean; game?: GameView }
+
+/** A move the game offers now (core Game.kt Option). Shown greyed with [reason] when not enabled. */
+export interface Option { label: string; action: Action; enabled?: boolean; reason?: string; cards?: number[]; primary?: boolean }
+export interface Hint { text: string; cards?: number[] }
+export interface GameView {
+  id: string; name: string; turn?: string | null; status: string; scores: Record<string, number>; scoreLabel: string;
+  vars: Record<string, string>; over: boolean; winners: string[]; options: Option[]; hint?: Hint | null;
+}
+export interface GuideSection { title: string; text: string }
+/** GET /games on the host. */
+export interface GameGuide { id: string; name: string; blurb: string; min: number; max: number; guide: GuideSection[] }
 export interface Reason { code: string; message: string }
 
 export type Action =
@@ -24,7 +35,8 @@ export type Action =
   | { type: "shuffle"; by: string; zone: string }
   | { type: "sort"; by: string; zone: string; mode: "suit" | "rank"; aceHigh?: boolean }
   | { type: "deal"; by: string; from: string; to: string[]; count: number }
-  | { type: "gather"; by: string; into?: string };
+  | { type: "gather"; by: string; into?: string }
+  | { type: "choose"; by: string; choice: string; value?: string; target?: string };
 
 export type ClientMessage =
   | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean; color?: number }

@@ -6,7 +6,9 @@ import io.github.amruthwo.justcards.core.CLOSE_REMOVED
 import io.github.amruthwo.justcards.core.CLOSE_REPLACED
 import io.github.amruthwo.justcards.core.ClientMessage
 import io.github.amruthwo.justcards.core.Engine
+import io.github.amruthwo.justcards.core.Freestyle
 import io.github.amruthwo.justcards.core.GameState
+import io.github.amruthwo.justcards.core.Games
 import io.github.amruthwo.justcards.core.Outcome
 import io.github.amruthwo.justcards.core.PROTOCOL_VERSION
 import io.github.amruthwo.justcards.core.Player
@@ -145,6 +147,15 @@ private fun Application.module(webRoot: File) {
         post("/dev/pause") { Host.paused = call.receiveText().trim() == "1"; Host.broadcast(); call.respondText("ok") }
         post("/dev/remove") { Host.remove(call.receiveText().trim()); call.respondText("ok") }
         post("/dev/new") { Host.state = GameState.freestyle(System.nanoTime(), Host.state.players); Host.last = null; Host.broadcast(); call.respondText("ok") }
+        // Starts a game by id ("crazy-eights", "go-fish", "blackjack", "klondike", "freestyle"), seating everyone; body "id" or "id seed".
+        post("/dev/game") {
+            val parts = call.receiveText().trim().split(" ")
+            val g = Games.byId(parts[0])
+            val seed = parts.getOrNull(1)?.toLongOrNull() ?: System.nanoTime()
+            Host.state = if (g === Freestyle) GameState.freestyle(seed, Host.state.players) else g.setup(seed, Host.state.players.take(g.players.last))
+            Host.last = null; Host.broadcast(); call.respondText("ok")
+        }
+        get("/games") { call.respondText(Games.guidesJson(), ContentType.Application.Json) }
         get("/dev/state") { call.respondText(Wire.json.encodeToString(GameState.serializer(), Host.state), ContentType.Application.Json) }
         get("/{path...}") {
             var path = call.parameters.getAll("path")?.joinToString("/").orEmpty()

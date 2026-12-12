@@ -27,6 +27,9 @@ object Settings {
     val color: StateFlow<Int> = _color.asStateFlow()
     /** How long a disconnected guest keeps their seat before their cards go back (0 = forever). */
     val awayMinutes: StateFlow<Int> = _awayMinutes.asStateFlow()
+    private val _hints = MutableStateFlow(true)
+    /** Beginner hints in games: a suggestion line and highlighted cards. */
+    val hints: StateFlow<Boolean> = _hints.asStateFlow()
     /** This device's id when it joins someone else's table: keeps its seat across reconnects. */
     lateinit var clientId: String
         private set
@@ -40,6 +43,7 @@ object Settings {
         _emoji.value = prefs.getString("emoji", "🙂")!!
         _color.value = prefs.getInt("color", 0)
         _awayMinutes.value = prefs.getInt("awayMinutes", 10)
+        _hints.value = prefs.getBoolean("hints", true)
         clientId = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             .also { prefs.edit().putString("clientId", it).apply() }
     }
@@ -53,5 +57,6 @@ object Settings {
     fun setEmoji(v: String) { _emoji.value = v; prefs.edit().putString("emoji", v).apply() }
     fun setColor(v: Int) { _color.value = v; prefs.edit().putInt("color", v).apply() }
     fun setAwayMinutes(v: Int) { _awayMinutes.value = v; prefs.edit().putInt("awayMinutes", v).apply() }
+    fun setHints(v: Boolean) { _hints.value = v; prefs.edit().putBoolean("hints", v).apply() }
     fun setHoldLocks(v: Boolean) { _holdLocks.value = v; prefs.edit().putBoolean("holdLocks", v).apply() }
 }

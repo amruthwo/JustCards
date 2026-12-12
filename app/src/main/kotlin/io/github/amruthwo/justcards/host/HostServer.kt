@@ -134,6 +134,8 @@ class HostServer(private val context: Context) {
     /** Who is connected right now: the host and every guest with a live connection. */
     fun online(): List<String> = listOf(HostTable.HOST) + _guests.value.values.filter { it.connected }.map { it.player }
 
+    private val guides by lazy { io.github.amruthwo.justcards.core.Games.guidesJson() }
+
     private fun viewFor(t: Table, player: String, last: Boolean = true) =
         Views.of(t.state, player, if (last) t.last else null).copy(online = online(), paused = HostTable.paused.value)
 
@@ -155,6 +157,7 @@ class HostServer(private val context: Context) {
         }
         routing {
             webSocket("/ws") { session(this) }
+            get("/games") { call.respondText(guides, io.ktor.http.ContentType.Application.Json) }
             get("/{path...}") {
                 var path = call.parameters.getAll("path")?.joinToString("/").orEmpty()
                 if (path.isEmpty()) path = "index.html"

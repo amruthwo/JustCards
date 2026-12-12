@@ -21,6 +21,10 @@
   <button id="status" class="pill connecting" type="button">Connecting…</button>
   <button id="settingsBtn" type="button">Settings</button>
 </header>
+<div id="game" hidden>
+  <div class="gameRow"><span id="gameStatus"></span><button id="guideBtn" type="button">How to play</button></div>
+  <div id="hint" hidden></div>
+</div>
 <main id="table">
   <div id="deckOutline" class="outline"><span id="deckLabel" class="label"></span></div>
   <div id="discardOutline" class="outline"><span id="discardLabel" class="label"></span></div>
@@ -50,6 +54,7 @@
   <p class="small">Theme</p>
   <div id="themes" class="row"></div>
   <label class="check"><input id="fourColor" type="checkbox"> Four-colour suits (clubs green, diamonds blue)</label>
+  <label class="check"><input id="hintsBox" type="checkbox"> Beginner hints in games</label>
   <p class="small">Court card art: Vectorized Playing Cards 1.3 by Chris Aguilar, <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noopener">LGPL-3.0</a>.</p>
   <div class="row end"><button id="settingsDone" class="primary" type="button">Done</button></div>
 </dialog>
@@ -59,6 +64,11 @@
   <p id="dealInfo"></p>
   <div id="dealCounts" class="row"></div>
   <div class="row end"><button id="dealCancel" type="button">Cancel</button></div>
+</dialog>
+<dialog id="guideDialog">
+  <h2 id="guideTitle">How to play</h2>
+  <div id="guideBody" class="guide"></div>
+  <div class="row end"><button id="guideDone" class="primary" type="button">Got it</button></div>
 </dialog>
 <script src="app.js"></script>
 </body>

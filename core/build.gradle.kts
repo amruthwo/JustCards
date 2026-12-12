@@ -11,7 +11,8 @@ kotlin {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
     }
     js {
-        nodejs()
+        // The games tests play whole games; mocha's default 2 s per test is too short for them.
+        nodejs { testTask { useMocha { timeout = "60s" } } }
     }
 
     sourceSets {

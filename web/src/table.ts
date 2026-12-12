@@ -134,7 +134,7 @@ export class Renderer {
     return `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${w / this.maxW})`;
   }
 
-  render(slots: Slot[], theme: Theme, opts: { fourColor: boolean; selected: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
+  render(slots: Slot[], theme: Theme, opts: { fourColor: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
     const seen = new Set<string>();
     const back = backSvg(theme.card);
     for (const s of slots) {
@@ -161,6 +161,7 @@ export class Renderer {
       const inner = el.querySelector(".inner") as HTMLElement;
       const showFace = !!c.rank;
       el.classList.toggle("selected", opts.selected.has(s.key));
+      el.classList.toggle("hinted", !opts.selected.has(s.key) && !!opts.hinted?.has(s.key));
       el.classList.toggle("hidden-in-pile", !s.shown);
       el.style.zIndex = String(opts.dragging === s.key ? 10000 : s.z);
       el.setAttribute("role", "img");

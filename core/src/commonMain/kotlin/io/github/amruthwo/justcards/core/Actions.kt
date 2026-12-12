@@ -70,6 +70,18 @@ sealed interface Action {
     /** A player leaves: their hand goes onto the discard pile face down. */
     @Serializable @SerialName("leave")
     data class Leave(override val by: String, val player: String) : Action
+
+    /**
+     * A move only the current game understands: "ask" (with [target] and [value], Go Fish), "bet" ([value]), "hit",
+     * "stand", "suit" ([value] S, H, C or D), "pass", "next"... The game checks and performs it.
+     */
+    @Serializable @SerialName("choose")
+    data class Choose(
+        override val by: String,
+        val choice: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val value: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val target: String? = null,
+    ) : Action
 }
 
 @Serializable

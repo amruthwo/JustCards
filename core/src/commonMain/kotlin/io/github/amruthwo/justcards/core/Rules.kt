@@ -28,8 +28,35 @@ object FreestyleRules : Rules {
             is Action.Reorder -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Shuffle -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Deal, is Action.Gather, is Action.Join, is Action.Leave, is Action.Rename -> null
+            is Action.Choose -> GameRules.notInThisGame
         }
     }
+}
+
+/** Free play as a [Game]: one deck, a discard pile, a table row, and nothing enforced but private hands. */
+object Freestyle : Game, Rules by FreestyleRules {
+    override val id = "freestyle"
+    override val name = "Free play"
+    override val players = 1..12
+    override val blurb = "One deck and no rules: deal, draw, play and pass however you like."
+    override val guide = listOf(
+        GuideSection("What it is", "A table with a deck, a discard pile and room to play cards, and nothing enforced. Use it for any game you know, or make one up."),
+        GuideSection("Moving cards", "Tap the deck to draw. Drag a card to the table, the discard pile, or another player's seat to give it to them face down. Tap cards to select them, then use the buttons."),
+        GuideSection("Dealing", "Deal gives every player the same number of cards from the deck. Collect all gathers every card back into the deck and shuffles it."),
+    )
+    override fun setup(seed: Long, players: List<Player>) = GameState.freestyle(seed, players)
+}
+
+/** Every game the host can start. */
+object Games {
+    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, GoFish, Blackjack, Klondike) }
+    fun byId(id: String): Game = all.firstOrNull { it.id == id } ?: Freestyle
+
+    /** Every game's rules, as JSON for GET /games. */
+    fun guidesJson(): String = Wire.json.encodeToString(
+        kotlinx.serialization.builtins.ListSerializer(GameGuide.serializer()),
+        all.map { GameGuide(it.id, it.name, it.blurb, it.players.first, it.players.last, it.guide) },
+    )
 }
 
 object Reasons {

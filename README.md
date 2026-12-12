@@ -12,7 +12,7 @@ room: living room, dinner table, campfire. It aims to be as simple as real cards
 
 Early development. There is a free-play table (one deck, no rules, our own card designs in three themes) that
 other phones and computers join from a browser, from the Android app, or with a 6-digit code at
-[amruthwo.github.io/JustCards](https://amruthwo.github.io/JustCards/). Real games come next. Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md), and what we have
+[amruthwo.github.io/JustCards](https://amruthwo.github.io/JustCards/). It plays Crazy Eights, Go Fish, Blackjack (play money) and Klondike solitaire, with rules guides and beginner hints. Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md), and what we have
 learned about phones and browsers is in [docs/platform-findings.md](docs/platform-findings.md).
 
 ## Building

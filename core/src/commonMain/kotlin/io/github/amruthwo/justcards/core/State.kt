@@ -66,6 +66,17 @@ data class GameState(
     val cards: Map<Int, Card>,
     val zones: List<Zone>,
     val players: List<Player>,
+    /** Which game this is ([Games]); "freestyle" enforces nothing. */
+    val game: String = "freestyle",
+    /** Whose turn it is, in games with turns. */
+    val turn: String? = null,
+    /** Game-specific public facts (the suit called after an eight, the phase of a blackjack round, bets...). */
+    val vars: Map<String, String> = emptyMap(),
+    /** Points, books or chips per player. */
+    val scores: Map<String, Int> = emptyMap(),
+    /** The game is finished; [winners] won it (empty for a draw or a solo game given up). */
+    val over: Boolean = false,
+    val winners: List<String> = emptyList(),
 ) {
     fun zone(id: String): Zone? = zones.firstOrNull { it.id == id }
     fun handOf(player: String): Zone? = zones.firstOrNull { it.kind == ZoneKind.HAND && it.owner == player }
@@ -74,6 +85,21 @@ data class GameState(
     fun zoneOf(cardId: Int): Zone? = zones.firstOrNull { z -> z.cards.any { it.id == cardId } }
 
     fun withZone(z: Zone) = copy(zones = zones.map { if (it.id == z.id) z else it })
+
+    fun card(id: Int): Card = cards.getValue(id)
+    fun top(zoneId: String): Card? = zone(zoneId)?.cards?.lastOrNull()?.let { card(it.id) }
+    fun withVar(k: String, v: String?) = copy(vars = if (v == null) vars - k else vars + (k to v))
+
+    /** The player after [player] in seating order, skipping anyone [skip] says to. */
+    fun nextPlayer(player: String?, skip: (String) -> Boolean = { false }): String? {
+        if (players.isEmpty()) return null
+        val i = players.indexOfFirst { it.id == player }
+        for (k in 1..players.size) {
+            val p = players[(i + k).mod(players.size)].id
+            if (!skip(p)) return p
+        }
+        return null
+    }
 
     companion object {
         const val DECK = "deck"

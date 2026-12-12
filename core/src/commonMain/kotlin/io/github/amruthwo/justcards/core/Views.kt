@@ -44,6 +44,8 @@ data class PlayerView(
     val last: Summary? = null,
     val online: List<String>? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val paused: Boolean = false,
+    /** The game being played, as this seat sees it; null at a free-play table. */
+    val game: GameView? = null,
 )
 
 object Views {
@@ -55,6 +57,11 @@ object Views {
     }
 
     fun of(state: GameState, viewer: String?, last: Summary? = null): PlayerView {
+        val game = Games.byId(state.game).takeIf { it !== Freestyle }?.view(state, viewer)
+        return ofZones(state, viewer, last).copy(game = game)
+    }
+
+    private fun ofZones(state: GameState, viewer: String?, last: Summary?): PlayerView {
         val visibleIds = mutableSetOf<Int>()
         val zones = state.zones.map { z ->
             ZoneView(z.id, z.kind, z.layout, z.visibility, z.owner, z.cards.map { p ->
