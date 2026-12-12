@@ -56,7 +56,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import io.github.amruthwo.justcards.core.Action
+import io.github.amruthwo.justcards.core.Engine
 import io.github.amruthwo.justcards.core.GameState
+import io.github.amruthwo.justcards.core.Outcome
 import io.github.amruthwo.justcards.core.Summary
 import io.github.amruthwo.justcards.core.Views
 import io.github.amruthwo.justcards.core.ZoneKind
@@ -100,8 +102,13 @@ fun TableView(
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val layout = remember(w, h, density.density, me) { TableLayout(w, h, density.density, me) }
-        val (slots, areas) = remember(state, selected, layout) { layout.layout(state, selected) }
-        val latestSlots by rememberUpdatedState(slots)
+        // Where cards are now, and (while a card is dragged) where they would be if it were dropped here: the
+        // other cards make room as you drag, and the drop then matches what you already see.
+        var preview by remember { mutableStateOf<Action?>(null) }
+        val (baseSlots, areas) = remember(state, selected, layout) { layout.layout(state, selected) }
+        val shown = remember(state, preview) { preview?.let { (Engine.apply(state, it) as? Outcome.Applied)?.state } ?: state }
+        val slots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected).first }
+        val latestSlots by rememberUpdatedState(baseSlots)
         val latestAreas by rememberUpdatedState(areas)
         val latestState by rememberUpdatedState(state)
         val onTable = hex(theme.ui.onTable)
@@ -142,7 +149,7 @@ fun TableView(
 
         for (id in state.cards.keys.sorted()) key(id) {
             slots[id]?.let { slot ->
-            val zone = state.zone(slot.zone)!!
+            val zone = shown.zone(slot.zone)!!
             val placed = zone.cards[slot.index]
             val card = state.cards.getValue(id)
             val visible = Views.canSee(zone, placed, me)
@@ -156,7 +163,7 @@ fun TableView(
 
             LaunchedEffect(slot.x, slot.y, dragging) { if (!dragging) pos.animateTo(Offset(slot.x, slot.y), moveSpec) }
             LaunchedEffect(slot.rotation, dragging) { rot.animateTo(if (dragging) 0f else slot.rotation, floatSpec) }
-            LaunchedEffect(slot.width / maxW) { scale.animateTo(slot.width / maxW, floatSpec) }
+            LaunchedEffect(slot.width / maxW, dragging) { if (!dragging) scale.animateTo(slot.width / maxW, floatSpec) }
             LaunchedEffect(visible) { flip.animateTo(if (visible) 0f else 180f, flipSpec) }
 
             val mine = zone.kind == ZoneKind.HAND && zone.owner == me
@@ -237,25 +244,31 @@ fun TableView(
                             var drag = Offset.Zero
                             detectDragGestures(
                                 onDragStart = { drag = Offset.Zero; dragging = true },
-                                onDragCancel = { dragging = false },
+                                onDragCancel = { dragging = false; preview = null },
                                 onDrag = { change, amount ->
                                     change.consume()
                                     drag += amount
+                                    // Positions come from the table as it is (not the preview), so the target doesn't flicker.
                                     val s = latestSlots[id] ?: return@detectDragGestures
                                     // Snap straight to the finger; the card keeps its size while held.
                                     scope.launch { pos.snapTo(Offset(s.x, s.y) + drag) }
+                                    val held = Size(s.width, s.width * Design.tokens.layout.cardAspect)
+                                    val centre = Offset(s.x + drag.x + held.width / 2, s.y + drag.y + held.height / 2)
+                                    val next = drop(id, s, centre, latestState, latestSlots, latestAreas, me)
+                                    if (next != preview) {
+                                        if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        preview = next
+                                    }
                                 },
                                 onDragEnd = {
-                                    val s = latestSlots[id]
-                                    dragging = false
-                                    if (s != null) {
-                                        val held = Size(s.width, s.width * Design.tokens.layout.cardAspect)
-                                        val centre = Offset(s.x + drag.x + held.width / 2, s.y + drag.y + held.height / 2)
-                                        drop(id, s, centre, latestState, latestSlots, latestAreas, me)?.let {
-                                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            actions.act(it)
-                                        }
+                                    val a = preview
+                                    // Commit first, then drop the preview: both land in the same frame, so nothing jumps.
+                                    if (a != null) {
+                                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        actions.act(a)
                                     }
+                                    preview = null
+                                    dragging = false
                                 },
                             )
                         })

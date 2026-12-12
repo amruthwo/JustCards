@@ -27,12 +27,12 @@ export type Action =
   | { type: "gather"; by: string; into?: string };
 
 export type ClientMessage =
-  | { t: "hello"; protocol: number; client: string; name: string; emoji: string }
+  | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean }
   | { t: "act"; id: number; action: Action }
   | { t: "ping"; ts: number };
 
 export type ServerMessage =
-  | { t: "welcome"; protocol: number; you: string; view: PlayerView }
+  | { t: "welcome"; protocol: number; you: string; view: PlayerView; build?: string }
   | { t: "view"; view: PlayerView }
   | { t: "rejected"; id: number; reason: Reason }
   | { t: "pong"; ts: number }

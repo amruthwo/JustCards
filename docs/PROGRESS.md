@@ -125,3 +125,8 @@ Tested on the S24 Ultra, the Tab S9 Ultra, the SM-P200 and a laptop; the iPhone 
 - **Landscape on a phone was small.** When the screen is wide and less than 480 dp tall, the top bar and action bar move into a column on the right, on Android and in the browser. Cards are also sized a little larger in landscape.
 
 **Retest:** drag-reorder in the Android hand; Remove a connected guest (and tap "Tap to rejoin" on that guest); a phone in landscape, both the app and a browser. The iPhone items in sections B and C are still open.
+
+### Round 2 results (2026-12-11)
+- **Remove still reconnected.** Guest pages that were already open ran the old web client, which didn't know close code 4001. The host now remembers removed players and turns their hello away unless it says `rejoin`, which is sent only when the person taps "Tap to rejoin". Guest pages also reload themselves after the host app is updated (the welcome message carries a build id), so old clients don't linger. Checked here: a removed guest stays out after a page reload and comes back only after the tap.
+- **Android drag: cards jumped into place after the drop.** While a card is dragged, the other cards now make room live; the drop matches what is already on screen, so the card just settles.
+- **Landscape:** better. A broader look-and-feel pass is still to be scheduled.

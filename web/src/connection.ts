@@ -22,6 +22,8 @@ export class Connection {
   private startedAt = 0;
   private nextId = 1;
   private replaced = false;
+  private rejoin = false;
+  private build = "";
   you = "";
 
   constructor(private client: string, private who: () => { name: string; emoji: string }, private on: ConnEvents) {
@@ -33,10 +35,12 @@ export class Connection {
   start() { this.connect(); }
 
   /** Take the seat back after it was opened elsewhere, or sit down again after being removed. */
-  takeBack() { this.replaced = false; this.reconnectNow(); }
+  takeBack() { this.rejoin = true; this.replaced = false; this.reconnectNow(); }
 
   /** Re-introduce ourselves (e.g. after a name change). */
-  hello() { this.send({ t: "hello", protocol: PROTOCOL_VERSION, client: this.client, ...this.who() }); }
+  hello() {
+    this.send({ t: "hello", protocol: PROTOCOL_VERSION, client: this.client, ...this.who(), ...(this.rejoin ? { rejoin: true } : {}) });
+  }
 
   act(action: Action): boolean {
     return this.send({ t: "act", id: this.nextId++, action });
@@ -78,10 +82,19 @@ export class Connection {
       try { m = JSON.parse(e.data); } catch { return; }
       this.lastPong = Date.now();
       switch (m.t) {
-        case "welcome": this.you = m.you; this.on.state("connected"); this.on.view(m.view, m.you); break;
+        case "welcome":
+          // The host app was updated while this page was open: load the new web client.
+          if (m.build && this.build && m.build !== this.build) { location.reload(); return; }
+          if (m.build) this.build = m.build;
+          this.rejoin = false;
+          this.you = m.you; this.on.state("connected"); this.on.view(m.view, m.you);
+          break;
         case "view": this.on.view(m.view, this.you); break;
         case "rejected": this.on.rejected(m.reason); break;
-        case "error": if (m.code === "protocol") { this.replaced = true; this.on.state("outdated"); } break;
+        case "error":
+          if (m.code === "protocol") { this.replaced = true; this.on.state("outdated"); }
+          if (m.code === "removed") { this.replaced = true; this.on.state("removed"); }
+          break;
         case "pong": break;
       }
     };

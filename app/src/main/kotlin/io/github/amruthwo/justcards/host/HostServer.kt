@@ -70,10 +70,17 @@ class HostServer(private val context: Context) {
     }
 
     private val sessions = ConcurrentHashMap<String, Session>()
+    /** Players the host removed. Their browsers are turned away until the person taps "rejoin". */
+    private val removed = ConcurrentHashMap.newKeySet<String>()
+    /** Changes with every install or update of the app (see [ServerMessage.Welcome.build]). */
+    private val build = runCatching {
+        context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.toString(36)
+    }.getOrDefault("")
     private val _guests = MutableStateFlow<Map<String, Guest>>(emptyMap())
     val guests: StateFlow<Map<String, Guest>> = _guests.asStateFlow()
 
     fun start() {
+        removed.clear()
         val s = embeddedServer(CIO, port = HOST_PORT, host = "0.0.0.0") { module() }
         s.start(wait = false)
         server = s
@@ -93,6 +100,7 @@ class HostServer(private val context: Context) {
      * with [CLOSE_REMOVED] so the browser stops reconnecting (otherwise it would sit straight back down).
      */
     fun remove(player: String) {
+        removed += player
         Sandbox.act(Action.Leave(Sandbox.HOST, player))
         _guests.update { it - player }
         for ((client, s) in sessions) if (s.player == player) {
@@ -149,7 +157,16 @@ class HostServer(private val context: Context) {
                             return
                         }
                         val name = msg.name.trim().take(24).ifBlank { "Guest" }
-                        val player = Sandbox.seat(playerFor(msg.client), name, msg.emoji.take(8))
+                        val id = playerFor(msg.client)
+                        if (id in removed) {
+                            if (!msg.rejoin) {
+                                ws.send(Frame.Text(Wire.encode(ServerMessage.Error("removed", "The host removed you from the table."))))
+                                ws.close(CloseReason(CLOSE_REMOVED, "removed"))
+                                return
+                            }
+                            removed -= id
+                        }
+                        val player = Sandbox.seat(id, name, msg.emoji.take(8))
                         val s = Session(msg.client, player, ws)
                         me = s
                         // Same browser in another tab or window: the newer one takes the seat, the old one must not reconnect.
@@ -158,7 +175,7 @@ class HostServer(private val context: Context) {
                         }
                         _guests.update { it + (player to Guest(player, name, true)) }
                         val t = Sandbox.table.value
-                        s.send(ServerMessage.Welcome(PROTOCOL_VERSION, player, Views.of(t.state, player, null)))
+                        s.send(ServerMessage.Welcome(PROTOCOL_VERSION, player, Views.of(t.state, player, null), build))
                     }
                     is ClientMessage.Act -> {
                         val s = me ?: continue

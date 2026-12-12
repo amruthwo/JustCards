@@ -3,6 +3,7 @@
 
 package io.github.amruthwo.justcards.core
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -25,9 +26,18 @@ const val HOST_PORT = 8080
 @Serializable
 @JsonClassDiscriminator("t")
 sealed interface ClientMessage {
-    /** First message on every connection. [client] is the browser's or app's own id, kept across reconnects. */
+    /**
+     * First message on every connection. [client] is the browser's or app's own id, kept across reconnects.
+     * [rejoin] is true only when the person asked to sit down again after the host removed them.
+     */
     @Serializable @SerialName("hello")
-    data class Hello(val protocol: Int, val client: String, val name: String, val emoji: String = "🙂") : ClientMessage
+    data class Hello(
+        val protocol: Int,
+        val client: String,
+        val name: String,
+        val emoji: String = "🙂",
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val rejoin: Boolean = false,
+    ) : ClientMessage
 
     /** Do something. [action]'s `by` must be the player id from [ServerMessage.Welcome]. [id] echoes in a rejection. */
     @Serializable @SerialName("act")
@@ -41,9 +51,12 @@ sealed interface ClientMessage {
 @Serializable
 @JsonClassDiscriminator("t")
 sealed interface ServerMessage {
-    /** Reply to hello: which player you are, and everything you can see. */
+    /**
+     * Reply to hello: which player you are, and everything you can see. [build] changes whenever the host app is
+     * updated; a page that sees it change after a reconnect reloads, so nobody keeps running an old web client.
+     */
     @Serializable @SerialName("welcome")
-    data class Welcome(val protocol: Int, val you: String, val view: PlayerView) : ServerMessage
+    data class Welcome(val protocol: Int, val you: String, val view: PlayerView, val build: String = "") : ServerMessage
 
     /** The table changed (or you reconnected). Always the complete view, never a diff. */
     @Serializable @SerialName("view")
@@ -56,7 +69,7 @@ sealed interface ServerMessage {
     @Serializable @SerialName("pong")
     data class Pong(val ts: Double) : ServerMessage
 
-    /** Something stops this connection, e.g. code "protocol" when versions differ ([hostProtocol] says which the host speaks). */
+    /** Something stops this connection: code "protocol" when versions differ, "removed" when the host removed you ([hostProtocol] says which the host speaks). */
     @Serializable @SerialName("error")
     data class Error(val code: String, val message: String, val hostProtocol: Int = PROTOCOL_VERSION) : ServerMessage
 }
