@@ -5,12 +5,6 @@ import { cards as G, CardTheme, SuitCode, tokens } from "./design";
 export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean }
 
 const FONTS = { serif: "Georgia, 'Noto Serif', 'Times New Roman', serif", sans: "system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif" };
-const ORNAMENT: Record<string, string> = {
-  K: "M8 72 L8 30 L28 50 L50 18 L72 50 L92 30 L92 72 Z",
-  Q: "M10 72 L18 34 L34 52 L50 24 L66 52 L82 34 L90 72 Z M50 6 A8 8 0 1 1 49.9 6 Z",
-  J: "M6 72 C10 40 30 26 50 22 C70 26 90 40 94 72 Z M50 22 L50 6",
-};
-
 const cache = new Map<string, string>();
 
 function suitColor(t: CardTheme, suit: SuitCode | undefined, red: boolean, fourColor: boolean, dark: boolean): string {
@@ -57,16 +51,10 @@ export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; 
     const s = 120 / 100;
     parts.push(`<path d="${G.star}" fill="${color}" transform="translate(${W / 2 - 60} ${H / 2 - 66}) scale(${s})"/>`);
     parts.push(`<text x="${W / 2}" y="${H / 2 + 84}" font-size="26" text-anchor="middle" font-weight="700" letter-spacing="3" fill="${color}" font-family="${font}">JOKER</text>`);
-  } else if (rank === "J" || rank === "Q" || rank === "K") {
+  } else if ((rank === "J" || rank === "Q" || rank === "K") && c.suit) {
+    // The figure is a cropped court card from Chris Aguilar's deck (tools/make-courts.sh), fitted into the panel.
     const C = G.court;
-    const x0 = C.insetX, y0 = C.insetY, w = W - 2 * x0, h = H - 2 * y0;
-    parts.push(`<rect x="${x0}" y="${y0}" width="${w}" height="${h}" rx="${C.radius}" fill="${t.court}" stroke="${t.courtLine}" stroke-width="2"/>`);
-    parts.push(`<line x1="${x0 + 10}" y1="${H / 2}" x2="${x0 + w - 10}" y2="${H / 2}" stroke="${t.courtLine}" stroke-width="1.5"/>`);
-    const half = (inner: string) => inner + `<g transform="rotate(180 ${W / 2} ${H / 2})">${inner}</g>`;
-    const orn = `<path d="${ORNAMENT[rank]}" fill="none" stroke="${t.courtLine}" stroke-width="5" stroke-linejoin="round" transform="translate(${W / 2 - 22} ${y0 + 10}) scale(0.44)"/>`;
-    const letter = `<text x="${W / 2 - 18}" y="${H / 2 - 22}" font-size="${C.letterSize * 0.8}" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}">${rank}</text>`;
-    const p = c.suit ? pip(c.suit, W / 2 + 34, H / 2 - 50, C.pipSize * 0.8, false, color) : "";
-    parts.push(half(orn + letter + p));
+    parts.push(`<image href="courts/${rank}${c.suit}.svg" x="${C.insetX}" y="${C.insetY}" width="${W - 2 * C.insetX}" height="${H - 2 * C.insetY}" preserveAspectRatio="xMidYMid meet"/>`);
   } else if (c.suit) {
     const n = rank === "A" ? "1" : rank;
     for (const [fx, fy] of G.pips.layouts[n] ?? []) {

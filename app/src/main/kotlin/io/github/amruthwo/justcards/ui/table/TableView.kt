@@ -105,9 +105,15 @@ fun TableView(
         // Where cards are now, and (while a card is dragged) where they would be if it were dropped here: the
         // other cards make room as you drag, and the drop then matches what you already see.
         var preview by remember { mutableStateOf<Action?>(null) }
+        // What a drop right now would do, and the held card with the finger's position (card centre).
+        var pending by remember { mutableStateOf<Action?>(null) }
+        var held by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
         val (baseSlots, areas) = remember(state, selected, layout) { layout.layout(state, selected) }
         val shown = remember(state, preview) { preview?.let { (Engine.apply(state, it) as? Outcome.Applied)?.state } ?: state }
-        val slots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected).first }
+        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected).first }
+        // Over the hand, the hand opens a gap that follows the finger; elsewhere the preview shows where the card goes.
+        val handGap = held?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
+        val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
         val latestSlots by rememberUpdatedState(baseSlots)
         val latestAreas by rememberUpdatedState(areas)
         val latestState by rememberUpdatedState(state)
@@ -244,7 +250,7 @@ fun TableView(
                             var drag = Offset.Zero
                             detectDragGestures(
                                 onDragStart = { drag = Offset.Zero; dragging = true },
-                                onDragCancel = { dragging = false; preview = null },
+                                onDragCancel = { dragging = false; preview = null; pending = null; held = null },
                                 onDrag = { change, amount ->
                                     change.consume()
                                     drag += amount
@@ -252,16 +258,23 @@ fun TableView(
                                     val s = latestSlots[id] ?: return@detectDragGestures
                                     // Snap straight to the finger; the card keeps its size while held.
                                     scope.launch { pos.snapTo(Offset(s.x, s.y) + drag) }
-                                    val held = Size(s.width, s.width * Design.tokens.layout.cardAspect)
-                                    val centre = Offset(s.x + drag.x + held.width / 2, s.y + drag.y + held.height / 2)
-                                    val next = drop(id, s, centre, latestState, latestSlots, latestAreas, me)
-                                    if (next != preview) {
+                                    val size = Size(s.width, s.width * Design.tokens.layout.cardAspect)
+                                    val centre = Offset(s.x + drag.x + size.width / 2, s.y + drag.y + size.height / 2)
+                                    held = id to centre
+                                    val next = if (inHandArea(centre, latestAreas)) {
+                                        val at = layout.gapAt(latestState, id, centre.x).roundToInt()
+                                        preview = null
+                                        if (s.zone == GameState.handId(me) && at == s.index) null else Action.Move(me, listOf(id), GameState.handId(me), at)
+                                    } else drop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = it }
+                                    if (next != pending) {
                                         if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        preview = next
+                                        pending = next
                                     }
                                 },
                                 onDragEnd = {
-                                    val a = preview
+                                    val a = pending
+                                    pending = null
+                                    held = null
                                     // Commit first, then drop the preview: both land in the same frame, so nothing jumps.
                                     if (a != null) {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
@@ -283,6 +296,9 @@ fun TableView(
         }
     }
 }
+
+/** Whether a held card's centre is over the hand. */
+private fun inHandArea(centre: Offset, a: TableAreas) = centre.y > a.hand.top + a.handWidth * 0.25f
 
 /** Turns a drag that ended with the card's centre at [centre] into an action, or null if nothing should happen. */
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {

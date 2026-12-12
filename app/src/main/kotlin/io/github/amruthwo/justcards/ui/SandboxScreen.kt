@@ -177,6 +177,7 @@ fun SandboxScreen() {
                 ) { actionButtons(Modifier) }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
+            if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
         }
 
         if (showDeal) DealDialog(state, onDismiss = { showDeal = false }) { n ->
@@ -184,7 +185,6 @@ fun SandboxScreen() {
             act(Action.Deal(me, GameState.DECK, state.players.map { GameState.handId(it.id) }, n))
         }
         if (showSettings) SettingsDialog(onDismiss = { showSettings = false }, onNewTable = { Sandbox.newTable(); showSettings = false })
-        if (showHost) HostSheet(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
     }
 }
 
@@ -242,6 +242,11 @@ private fun SettingsDialog(onDismiss: () -> Unit, onNewTable: () -> Unit) {
                     Spacer(Modifier.width(8.dp))
                     Button(onClick = onNewTable) { Text("New table") }
                 }
+                HorizontalDivider()
+                Text(
+                    "Court card art: Vectorized Playing Cards 1.3 by Chris Aguilar, LGPL-3.0-or-later.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         },
         confirmButton = { TextButton(onClick = { Settings.setName(nameField); Sandbox.renameHost(Settings.name.value); onDismiss() }) { Text("Done") } },

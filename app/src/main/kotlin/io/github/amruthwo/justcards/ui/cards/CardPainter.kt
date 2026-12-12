@@ -6,7 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -19,6 +19,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import io.github.amruthwo.justcards.core.Rank
 import io.github.amruthwo.justcards.core.Suit
@@ -28,6 +30,8 @@ import io.github.amruthwo.justcards.ui.ThemeSpec
 import io.github.amruthwo.justcards.ui.hex
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** What a face shows; null rank means a back. */
@@ -113,18 +117,16 @@ class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, 
                 translate(W / 2 - 60, H / 2 - 66) { scale(1.2f, 1.2f, Offset.Zero) { drawPath(star, color) } }
                 text("JOKER", W / 2, H / 2 + 84, 26f, color, spacing = 3f)
             }
-            Rank.JACK, Rank.QUEEN, Rank.KING -> {
-                courtPanel()
-                drawLine(courtLine, Offset(cs.insetX + 10, H / 2), Offset(W - cs.insetX - 10, H / 2), 1.5f)
-                for (flip in listOf(false, true)) rotate(if (flip) 180f else 0f, Offset(W / 2, H / 2)) {
-                    translate(W / 2 - 22, cs.insetY + 10) {
-                        scale(0.44f, 0.44f, Offset.Zero) {
-                            drawPath(ornaments.getValue(f.rank), courtLine, style = Stroke(5f, join = StrokeJoin.Round))
-                        }
-                    }
-                    text(f.rank.label, W / 2 - 18, H / 2 - 22, cs.letterSize * 0.8f, color)
-                    f.suit?.let { pip(it, W / 2 + 34, H / 2 - 50, cs.pipSize * 0.8f, false, color) }
-                }
+            Rank.JACK, Rank.QUEEN, Rank.KING -> f.suit?.let { suit ->
+                // A cropped court card from Chris Aguilar's deck (tools/make-courts.sh), fitted into the panel.
+                val art = Courts.get(f.rank, suit) ?: return@let
+                val bw = W - 2 * cs.insetX; val bh = H - 2 * cs.insetY
+                val k = min(bw / art.width, bh / art.height)
+                val w = art.width * k; val h = art.height * k
+                drawImage(
+                    art, dstOffset = IntOffset((W - w).div(2).roundToInt(), (H - h).div(2).roundToInt()),
+                    dstSize = IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.High,
+                )
             }
             else -> {
                 val n = if (f.rank == Rank.ACE) "1" else f.rank!!.label
@@ -170,12 +172,5 @@ class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, 
         private fun parse(d: String) = PathParser().parsePathString(d).toPath()
         private val paths by lazy { Design.cards.suits.mapValues { parse(it.value) } }
         private val star by lazy { parse(Design.cards.star) }
-        private val ornaments by lazy {
-            mapOf(
-                Rank.KING to parse("M8 72 L8 30 L28 50 L50 18 L72 50 L92 30 L92 72 Z"),
-                Rank.QUEEN to parse("M10 72 L18 34 L34 52 L50 24 L66 52 L82 34 L90 72 Z M50 6 A8 8 0 1 1 49.9 6 Z"),
-                Rank.JACK to parse("M6 72 C10 40 30 26 50 22 C70 26 90 40 94 72 Z M50 22 L50 6"),
-            )
-        }
     }
 }

@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Rect
 import io.github.amruthwo.justcards.core.GameState
 import io.github.amruthwo.justcards.core.ZoneKind
 import io.github.amruthwo.justcards.ui.Design
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 
@@ -38,13 +39,13 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     private val handH = handW * aspect
     private val cardH = cardW * aspect
     private val pad = dp(12f)
+    private val handTop = h - handH * 1.08f - pad
 
     fun layout(state: GameState, selected: Set<Int>): Pair<Map<Int, Slot>, TableAreas> {
         val slots = HashMap<Int, Slot>(state.cards.size * 2)
         val others = state.players.filter { it.id != me }
 
         // Hand: a gentle fan along the bottom.
-        val handTop = h - handH * 1.08f - pad
         val handRect = Rect(0f, handTop - handH * 0.2f, w, h)
         state.handOf(me)?.let { z -> fan(z.id, z.cards.map { it.id }, handTop, selected, slots) }
 
@@ -95,22 +96,59 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW)
     }
 
+    /** Spacing of a fan of [n] cards: the step between cards and the left edge. */
+    private fun fanMetrics(n: Int): Pair<Float, Float> {
+        val room = w - pad * 2 - handW
+        val step = if (n <= 1) 0f else min(handW * 0.62f, room / (n - 1))
+        return step to (w - (step * (n - 1) + handW)) / 2
+    }
+
+    /** Where position [p] (0..n-1, fractional allowed) of a fan of [n] cards lies: x, y and rotation. */
+    private fun fanAt(n: Int, p: Float): Triple<Float, Float, Float> {
+        val (step, left) = fanMetrics(n)
+        val t = if (n <= 1) 0f else (p - (n - 1) / 2f) / ((n - 1) / 2f) // -1..1
+        val spread = min(1f, n / 10f)
+        return Triple(left + p * step, handTop + t * t * handH * 0.08f * spread, t * maxRotate * spread)
+    }
+
     private fun fan(zone: String, ids: List<Int>, top: Float, selected: Set<Int>, out: MutableMap<Int, Slot>) {
         val n = ids.size
-        if (n == 0) return
-        val room = w - pad * 2 - handW
-        val step = if (n == 1) 0f else min(handW * 0.62f, room / (n - 1))
-        val total = step * (n - 1) + handW
-        val left = (w - total) / 2
         val lift = handH * Design.tokens.layout.liftFraction
         ids.forEachIndexed { i, id ->
-            val t = if (n == 1) 0f else (i - (n - 1) / 2f) / ((n - 1) / 2f) // -1..1
-            val spread = min(1f, n / 10f)
-            val rot = t * maxRotate * spread
-            val arc = t * t * handH * 0.08f * spread
-            val up = if (id in selected) lift else 0f
-            out[id] = Slot(left + i * step, top + arc - up, handW, rot, 1000f + i, zone, i)
+            val (x, y, rot) = fanAt(n, i.toFloat())
+            out[id] = Slot(x, y + (top - handTop) - if (id in selected) lift else 0f, handW, rot, 1000f + i, zone, i)
         }
+    }
+
+    /**
+     * Where [held] would go in [me]'s hand if dropped with its centre at [x]: a fractional position 0..n, where n is
+     * the number of other cards in the hand. Rounded, it is the index to insert at.
+     */
+    fun gapAt(state: GameState, held: Int, x: Float): Float {
+        val n = (state.handOf(me)?.cards?.count { it.id != held } ?: 0) + 1
+        val (step, left) = fanMetrics(n)
+        if (step == 0f) return 0f
+        return ((x - handW / 2 - left) / step).coerceIn(0f, (n - 1).toFloat())
+    }
+
+    /**
+     * [me]'s hand with room opening for [held] at fractional position [gap]: each card eases aside according to how
+     * close it is to the finger, so the gap follows the finger smoothly instead of jumping between arrangements.
+     */
+    fun handWithGap(state: GameState, held: Int, gap: Float, selected: Set<Int>): Map<Int, Slot> {
+        val z = state.handOf(me) ?: return emptyMap()
+        val others = z.cards.filter { it.id != held }
+        val n = others.size + 1
+        val lift = handH * Design.tokens.layout.liftFraction
+        val out = HashMap<Int, Slot>()
+        others.forEachIndexed { j, c ->
+            // 0 when well left of the finger, 1 when well right of it, smooth in between.
+            val push = 1f / (1f + exp(-(j + 0.5f - gap) * 6f))
+            val p = j + push
+            val (x, y, rot) = fanAt(n, p)
+            out[c.id] = Slot(x, y - if (c.id in selected) lift else 0f, handW, rot, 1000f + p, z.id, z.cards.indexOfFirst { it.id == c.id })
+        }
+        return out
     }
 
     /** A pile: only the top few cards are drawn, each nudged a little so the pile looks thick. */

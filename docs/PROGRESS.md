@@ -130,3 +130,11 @@ Tested on the S24 Ultra, the Tab S9 Ultra, the SM-P200 and a laptop; the iPhone 
 - **Remove still reconnected.** Guest pages that were already open ran the old web client, which didn't know close code 4001. The host now remembers removed players and turns their hello away unless it says `rejoin`, which is sent only when the person taps "Tap to rejoin". Guest pages also reload themselves after the host app is updated (the welcome message carries a build id), so old clients don't linger. Checked here: a removed guest stays out after a page reload and comes back only after the tap.
 - **Android drag: cards jumped into place after the drop.** While a card is dragged, the other cards now make room live; the drop matches what is already on screen, so the card just settles.
 - **Landscape:** better. A broader look-and-feel pass is still to be scheduled.
+
+### Round 3 results (2026-12-12)
+- **Remove didn't respond to a finger.** The whole host bottom sheet had stopped taking taps (the Stay awake switch too); its drag handling swallowed them. The host controls are now a full-screen page with a Done button. Confirmed working.
+- **Android drag still felt jumpy.** Over the hand, the other cards now ease apart around the finger continuously instead of switching between arrangements. Still not right; to revisit later.
+- **Court cards had no character.** The J, Q and K figures now come from Chris Aguilar's Vectorized Playing Cards 1.3 (LGPL-3.0-or-later), cropped by `tools/make-courts.sh`; credit is in Settings and `ASSETS.md`. The joker is still ours. A custom folk-style deck (the user's reference sheet) is an idea for later.
+- **Look and feel:** the general UI pass is scheduled for Phase 5.
+
+**Retest:** court cards on Android and in a browser, in all three themes and with four-colour suits.

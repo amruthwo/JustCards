@@ -9,6 +9,7 @@ class JustCardsApp : Application() {
     override fun onCreate() {
         super.onCreate()
         Design.load(this)
+        io.github.amruthwo.justcards.ui.cards.Courts.init(this)
         Settings.init(this)
         Sandbox.init(this)
     }

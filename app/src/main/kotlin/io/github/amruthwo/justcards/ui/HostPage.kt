@@ -8,12 +8,17 @@ import android.net.Uri
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings as SystemSettings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,7 +27,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -54,9 +59,9 @@ import kotlinx.coroutines.delay
 
 private const val LOCAL_NETWORK = "android.permission.ACCESS_LOCAL_NETWORK"
 
-/** Start or stop hosting, show where guests should go, and who is connected. */
+/** Start or stop hosting, show where guests should go, and who is connected. A full-screen page over the table. */
 @Composable
-fun HostSheet(onDismiss: () -> Unit, stop: () -> Unit) {
+fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
     val ctx = LocalContext.current
     val running by Hosting.running.collectAsState()
     val error by Hosting.error.collectAsState()
@@ -81,12 +86,19 @@ fun HostSheet(onDismiss: () -> Unit, stop: () -> Unit) {
     val pm = ctx.getSystemService(PowerManager::class.java)
     val batteryExempt = permTick >= 0 && pm.isIgnoringBatteryOptimizations(ctx.packageName)
 
-    ModalBottomSheet(onDismissRequest = onDismiss) {
+    // A plain full-screen page rather than a bottom sheet: the sheet's drag handling sometimes swallowed taps on
+    // the buttons inside it (Remove, the switch), and a page has room for everything without scrolling a sheet.
+    BackHandler(onBack = onDismiss)
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp).padding(bottom = 24.dp),
+            Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp).padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("Open on another device", style = MaterialTheme.typography.headlineSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Open on another device", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss) { Text("Done") }
+            }
             if (!running) {
                 Text("Other phones, tablets and computers on the same Wi-Fi (or on this phone's hotspot) can join this table in their browser. Nothing to install.")
                 if (localDenied && permTick > 0) {
