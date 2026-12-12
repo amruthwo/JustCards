@@ -4,6 +4,7 @@ import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
+import { play, unlockAudio } from "./sound";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -26,6 +27,8 @@ const prefs = {
   get fourColor() { return store.jcFour === "1"; },
   set fourColor(v: boolean) { store.jcFour = v ? "1" : "0"; },
   /** Beginner hints in games (on unless turned off). */
+  get sound() { return store.jcSound !== "0"; },
+  set sound(v: boolean) { store.jcSound = v ? "1" : "0"; },
   get hints() { return store.jcHints !== "0"; },
   set hints(v: boolean) { store.jcHints = v ? "1" : "0"; },
 };
@@ -61,12 +64,13 @@ const conn = new Connection(prefs.client, () => ({ name: prefs.name || (screenMo
   view(v, you) {
     const prev = view;
     view = v; me = you;
+    if (prev) effects(prev, v);
     const keys = new Set<string>();
     for (const z of v.zones) z.cards.forEach((_, i) => keys.add(keyAt(z, i)));
     selected = new Set([...selected].filter((k) => keys.has(k)));
     draw(prev ? v.last ?? null : null);
   },
-  rejected(r) { toast(r.message); },
+  rejected(r) { toast(r.message); if (prefs.sound) play("nope"); },
   state(s) { setStatus(s); },
 });
 
@@ -428,6 +432,23 @@ function tap(s: Slot) {
   draw();
 }
 
+// ---------------------------------------------------------------- sounds for what just happened
+function effects(prev: PlayerView, v: PlayerView) {
+  if (!prefs.sound) return;
+  const t = v.last?.type;
+  if (v.seq !== prev.seq) {
+    if (t === "move" || t === "draw" || t === "deal" || t === "flip") play("card");
+    if (t === "shuffle" || t === "gather") play("shuffle");
+  }
+  const g = v.game, pg = prev.game;
+  if (g && g.turn === me && pg?.turn !== me && !g.over) {
+    play("turn");
+    try { navigator.vibrate?.([40, 80, 60]); } catch { /* not supported */ }
+  }
+  if (g?.over && !pg?.over && g.winners.includes(me)) play("win");
+}
+document.addEventListener("pointerdown", unlockAudio, { capture: true });
+
 // ---------------------------------------------------------------- feedback
 let toastTimer = 0;
 function toast(msg: string) {
@@ -490,6 +511,8 @@ function openSettings() {
   }
   $<HTMLInputElement>("fourColor").checked = prefs.fourColor;
   $<HTMLInputElement>("hintsBox").checked = prefs.hints;
+  $<HTMLInputElement>("soundBox").checked = prefs.sound;
+  $("androidApp").hidden = !/Android/i.test(navigator.userAgent);
   const themes = $("themes");
   themes.innerHTML = "";
   for (const t of tokens.themes) {
@@ -502,6 +525,7 @@ function openSettings() {
 }
 $("settingsBtn").onclick = openSettings;
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
+$("soundBox").onchange = () => { prefs.sound = $<HTMLInputElement>("soundBox").checked; };
 $("hintsBox").onchange = () => { prefs.hints = $<HTMLInputElement>("hintsBox").checked; draw(); };
 $("guideBtn").onclick = () => { tick(); openGuide(); };
 $("guideDone").onclick = () => ($("guideDialog") as HTMLDialogElement).close();

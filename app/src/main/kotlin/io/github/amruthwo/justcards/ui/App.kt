@@ -28,6 +28,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Which table is open, if any. Kept outside composition so it survives rotation. */
 object Nav {
     val table = MutableStateFlow<TableSource?>(null)
+    /** The welcome tour is showing (first launch, or replayed from Settings or Home). */
+    val welcome = MutableStateFlow(false)
 }
 
 @Composable
@@ -38,6 +40,12 @@ fun App() {
     // A running host goes straight to its table (for example after tapping the hosting notification).
     if (current == null && running) Nav.table.value = Hosting.local(ctx)
 
+    val welcome by Nav.welcome.collectAsState()
+    if (welcome || !Settings.seenWelcome) {
+        JustCardsTheme(Design.theme(Settings.theme.collectAsState().value)) { Welcome { Nav.welcome.value = false } }
+        if (!welcome) Nav.welcome.value = true
+        return
+    }
     val source = current
     if (source == null) {
         HomeScreen(

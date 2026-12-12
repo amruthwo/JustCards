@@ -130,6 +130,7 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
                         Avatar(emoji, color, 40.dp)
                     }
                 }
+                TextButton(onClick = { Nav.welcome.value = true }, Modifier.padding(0.dp)) { Text("How Just Cards works") }
 
                 if (Settings.wasHosting && !running) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

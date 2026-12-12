@@ -254,3 +254,42 @@ Built while the user was away, together with Phases 3 to 5; none of it has been 
 5. With the Tab S9 Ultra joined in the Android app, an iPhone and a laptop browser: Invite, Hand over to the tablet.
    Everyone ends up at the tablet's table with their cards, and the S24 Ultra is a player there.
 6. Same, but from an iPhone home-screen icon: note whether it follows inside the icon or opens Safari.
+
+## Phase 5: First public release, v0.1 (built 2026-12-12; release prepared, not published)
+
+### Done
+- **Updates**: Settings, Check for updates asks GitHub for the latest release (only when tapped) and downloads and
+  installs it. When an Android guest joins a host whose phone runs a newer version, it offers to update from that
+  phone, no internet needed. The host serves `/version` and its own APK at `/apk`; Android visitors to the web page
+  get a link to install the app from the host's phone. Same signing key only (Android enforces it).
+- **Sound and feel**: card, shuffle, your-turn, win and not-allowed sounds (made by `tools/make-sounds.py`; the web
+  client synthesizes the same ones), a buzz on your turn and for refused moves, the table gives a little shake on
+  your turn, and shaking the phone shuffles the deck in free play. Each has a switch in Settings; motion follows
+  the system's reduced-motion setting.
+- **Welcome tour**: five pages with screenshots on first launch, replayable from Home ("How Just Cards works") and
+  Settings. The screenshots are of the web client (the phone was locked); swap in Android captures after testing.
+- **README** rewritten with screenshots, features, install and hosting steps, privacy and the Claude Code section;
+  release notes in `docs/release-notes/v0.1.0.md`. Version 0.1.0 (code 2).
+- Release APK: `build/release/JustCards-0.1.0.apk` (git-ignored), signed with the project key. Not published: the
+  GitHub release waits for the go-ahead after device testing.
+
+### Not done in this phase (needs hands on a device)
+- The general UI and look-and-feel pass, and smoother hand dragging on Android: both need someone holding the phone.
+- Android screenshots for the tour and README.
+
+### To publish v0.1 (after the device checklists pass)
+```
+git tag v0.1.0 && git push origin v0.1.0
+gh release create v0.1.0 build/release/JustCards-0.1.0.apk --title "Just Cards 0.1.0" --notes-file docs/release-notes/v0.1.0.md
+```
+
+### Device test checklist (Phase 5)
+1. Fresh install on the Pixel 8: the welcome tour shows, then the profile. Replay it from Home and Settings.
+2. Sounds and vibration on the S24 Ultra: draw, deal, shuffle, your turn (the table wiggles), win, a refused
+   move. Turn each switch off. Shake the phone at a free-play table: the deck shuffles.
+3. With the release published (or a test release), Settings, Check for updates on an older build.
+4. Install 0.0.1 on the S23, join the S24 Ultra running 0.1.0: the S23 offers "Update to 0.1.0" from the host's
+   phone, with Wi-Fi only and no internet.
+5. A phone without the app: open the game page in Chrome, Settings, "Install the Just Cards app from the host's
+   phone".
+6. Read the README on GitHub, and follow the install steps on a phone that has never had the app.

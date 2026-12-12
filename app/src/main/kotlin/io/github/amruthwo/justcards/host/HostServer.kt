@@ -29,6 +29,7 @@ import io.ktor.server.engine.embeddedServer
 import io.ktor.server.response.header
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
+import io.ktor.server.response.respondFile
 import io.ktor.server.routing.get
 import io.ktor.server.routing.routing
 import io.ktor.server.websocket.DefaultWebSocketServerSession
@@ -195,6 +196,14 @@ class HostServer(private val context: Context) {
         }
         routing {
             webSocket("/ws") { session(this) }
+            // Offline updates and installs: what this phone runs, and its own APK (also lets a friend's Android
+            // phone install Just Cards from here, with no internet).
+            get("/version") { call.respondText(Wire.json.encodeToString(io.github.amruthwo.justcards.core.AppBuild.serializer(), io.github.amruthwo.justcards.update.Updater.thisBuild(context)), ContentType.Application.Json) }
+            get("/apk") {
+                val f = io.github.amruthwo.justcards.update.Updater.ownApk(context)
+                call.response.header("Content-Disposition", "attachment; filename=\"JustCards.apk\"")
+                call.respondFile(f)
+            }
             get("/games") { call.respondText(guides, io.ktor.http.ContentType.Application.Json) }
             get("/{path...}") {
                 var path = call.parameters.getAll("path")?.joinToString("/").orEmpty()

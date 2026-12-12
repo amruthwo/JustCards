@@ -1,31 +1,90 @@
 # Just Cards
 
-Just Cards is an offline, private, free and open source way to play card games with friends who are in the same
-room: living room, dinner table, campfire. It aims to be as simple as real cards, but more convenient, and fun.
+**Real card games with the people in the room. No internet, no accounts, no ads.**
 
-- **Android** is the main app and the only device that hosts a game.
-- **iPhone, iPad, laptop and desktop** join through their web browser, served by the Android host over local Wi-Fi
-  or a hotspot. No install, no internet.
-- No accounts, ads, analytics or real money.
+Just Cards turns the phones on the table into a deck of cards. One Android phone hosts; everyone else joins from
+whatever they have: another Android phone, an iPhone, an iPad, a laptop. It works at the kitchen table, on a train,
+at a campsite with no signal. Nothing leaves the room.
 
-## Status
+<p align="center">
+  <img src="docs/images/freeplay.png" width="200" alt="A free-play table: three players, a deck, and a hand of cards">
+  <img src="docs/images/crazy-eights.png" width="200" alt="Crazy Eights with a beginner hint highlighting the playable cards">
+  <img src="docs/images/blackjack.png" width="200" alt="Blackjack with play-money chips">
+  <img src="docs/images/launcher.png" width="200" alt="The join page: type the six-digit code from the host's phone">
+</p>
 
-Early development. There is a free-play table (one deck, no rules, our own card designs in three themes) that
-other phones and computers join from a browser, from the Android app, or with a 6-digit code at
-[amruthwo.github.io/JustCards](https://amruthwo.github.io/JustCards/). It plays Crazy Eights, Go Fish, Blackjack (play money) and Klondike solitaire, with rules guides and beginner hints. A tablet or laptop can be the shared table screen, latecomers wait in line, and hosting can be handed to another phone mid-game. Progress is tracked in [docs/PROGRESS.md](docs/PROGRESS.md), and what we have
-learned about phones and browsers is in [docs/platform-findings.md](docs/platform-findings.md).
+## What you can do
+
+- **Free play.** One deck and no rules: deal, draw, play to the table, discard, flip, shuffle. Drag a card onto a
+  friend's seat to hand it to them face down. Play any game you already know, or make one up.
+- **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Blackjack (play money only) and Klondike
+  solitaire. Every game has a short how-to-play guide. Optional hints suggest a move and highlight the cards, and
+  when a move isn't allowed, the app says why.
+- **Join from anything.** Scan the QR code, type the six-digit code at
+  [amruthwo.github.io/JustCards](https://amruthwo.github.io/JustCards/), or pick the game from the list in the
+  Android app. iPhones and computers play in the browser, served straight from the host's phone.
+- **No Wi-Fi? Make one.** The host's phone can start its own Wi-Fi for the game and show a QR code to join it.
+- **A shared table screen.** A tablet in the middle of the table, or a laptop or TV with `?screen`, shows the
+  face-up cards, scores and whose turn it is, and never anyone's hand.
+- **Seats, lines and rotation.** Latecomers watch and wait for the next game. The host picks how many seats there
+  are and who makes way when people are waiting.
+- **Hand over hosting.** Leaving early? Hand the table to another phone with the app. Everyone follows it,
+  keeping their seat and their cards.
+- **Pause, save, resume.** The game is saved after every move. If the host's phone dies, start it again and
+  everyone reconnects to the same table.
+- **Updates without internet.** A friend whose phone has a newer Just Cards can update yours on the spot, and a
+  friend without the app can install it from the host's phone.
+
+## Install
+
+Just Cards is on GitHub only (not the Play Store, for now).
+
+1. On your Android phone (Android 10 or newer), open the
+   [latest release](https://github.com/amruthwo/JustCards/releases/latest) and download `JustCards-<version>.apk`.
+2. Open the file. Android asks you to allow installing apps from your browser or files app: allow it, then
+   Install.
+3. Open Just Cards, pick a name, an emoji and a colour, and open your table.
+
+Updates: Settings, Check for updates. Or join a friend whose phone has a newer version: the app offers to update
+from their phone, no internet needed.
+
+iPhone, iPad and computers don't install anything: they join a game in the browser. Adding the page to the home
+screen makes it feel like an app.
+
+## Hosting a game
+
+1. Open your table and tap **Invite**, then **Start hosting**.
+2. Friends on the same Wi-Fi scan the QR code, type the code at amruthwo.github.io/JustCards, or open the address
+   shown. Android friends with the app see your game under "Join a game nearby".
+3. No shared Wi-Fi? Tap **Make a Wi-Fi for the game**: friends scan the first QR code to join it, then the second
+   to open the game. Your phone's regular hotspot works too.
+4. Tap **Games** to pick a game, or keep playing free.
+
+A few things that help: keep the host's phone plugged in for long games, and allow Just Cards to run in the
+background when the Invite page suggests it, so guests stay connected with the screen off.
+
+## Privacy
+
+Just Cards has no accounts, ads, analytics, tracking or real money. Games run on your local network between your
+own devices. The app goes online only when you tap Check for updates (it asks GitHub for the latest release), and
+the join page at amruthwo.github.io/JustCards is a plain page from GitHub Pages that works out, in your browser,
+which local address your code stands for. The game itself never touches the internet.
 
 ## Building
 
 Needs a JDK (17 or newer) and the Android SDK. Node.js is downloaded by the build.
 
 ```
-./gradlew :core:allTests          # engine tests
+./gradlew :core:allTests          # engine tests (JVM and JS)
 ./gradlew :app:assembleDebug      # app/build/outputs/apk/debug/
+./gradlew :devhost:run            # a desktop stand-in for the host, serving the web client on port 8080
 ```
 
 Release builds are signed with the project key when `keystore.properties` is present, and with the shared debug
-key otherwise.
+key otherwise. The code is in three parts: `core` (the game engine, Kotlin Multiplatform, no Android), `app` (the
+Android app and host) and `web` (the browser client, plain TypeScript, no game rules). Progress and test checklists
+are in [docs/PROGRESS.md](docs/PROGRESS.md); what we've learned about phones and browsers is in
+[docs/platform-findings.md](docs/platform-findings.md).
 
 ## How this was made
 
@@ -36,4 +95,5 @@ fix: please report them in the issues.
 ## License
 
 Code: GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See
-[LICENSE](LICENSE). Artwork and other assets are listed with their sources and licenses in [ASSETS.md](ASSETS.md).
+[LICENSE](LICENSE). Court card figures are from Chris Aguilar's Vectorized Playing Cards 1.3 (LGPL-3.0-or-later).
+All artwork, sounds and other assets are listed with their sources and licenses in [ASSETS.md](ASSETS.md).

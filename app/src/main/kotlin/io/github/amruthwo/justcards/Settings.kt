@@ -30,6 +30,13 @@ object Settings {
     private val _hints = MutableStateFlow(true)
     /** Beginner hints in games: a suggestion line and highlighted cards. */
     val hints: StateFlow<Boolean> = _hints.asStateFlow()
+    private val _sound = MutableStateFlow(true)
+    private val _haptics = MutableStateFlow(true)
+    private val _shake = MutableStateFlow(true)
+    val sound: StateFlow<Boolean> = _sound.asStateFlow()
+    val haptics: StateFlow<Boolean> = _haptics.asStateFlow()
+    /** Shake the phone to shuffle the deck (free play), and the screen gives a little shake on your turn. */
+    val shake: StateFlow<Boolean> = _shake.asStateFlow()
     private val _hostPlays = MutableStateFlow(true)
     /** Off = table mode: the host's phone shows the shared table and doesn't take a seat in the next game. */
     val hostPlays: StateFlow<Boolean> = _hostPlays.asStateFlow()
@@ -53,6 +60,9 @@ object Settings {
         _awayMinutes.value = prefs.getInt("awayMinutes", 10)
         _hints.value = prefs.getBoolean("hints", true)
         _hostPlays.value = prefs.getBoolean("hostPlays", true)
+        _sound.value = prefs.getBoolean("sound", true)
+        _haptics.value = prefs.getBoolean("haptics", true)
+        _shake.value = prefs.getBoolean("shake", true)
         _rotation.value = runCatching { io.github.amruthwo.justcards.core.Rotation.valueOf(prefs.getString("rotation", "STAY")!!) }.getOrDefault(io.github.amruthwo.justcards.core.Rotation.STAY)
         _seatLimit.value = prefs.getInt("seatLimit", 0)
         clientId = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16)
@@ -64,10 +74,16 @@ object Settings {
     fun setName(v: String) { _name.value = v.trim().take(24); prefs.edit().putString("name", _name.value).apply() }
     /** True from the moment hosting starts until it is stopped on purpose: if the app was killed, offer to resume. */
     val wasHosting: Boolean get() = prefs.getBoolean("wasHosting", false)
+    /** The welcome tour has been seen (or skipped) once. */
+    val seenWelcome: Boolean get() = prefs.getBoolean("seenWelcome", false)
+    fun setSeenWelcome(v: Boolean) { prefs.edit().putBoolean("seenWelcome", v).apply() }
     fun setWasHosting(v: Boolean) { prefs.edit().putBoolean("wasHosting", v).apply() }
     fun setEmoji(v: String) { _emoji.value = v; prefs.edit().putString("emoji", v).apply() }
     fun setColor(v: Int) { _color.value = v; prefs.edit().putInt("color", v).apply() }
     fun setAwayMinutes(v: Int) { _awayMinutes.value = v; prefs.edit().putInt("awayMinutes", v).apply() }
+    fun setSound(v: Boolean) { _sound.value = v; prefs.edit().putBoolean("sound", v).apply() }
+    fun setHaptics(v: Boolean) { _haptics.value = v; prefs.edit().putBoolean("haptics", v).apply() }
+    fun setShake(v: Boolean) { _shake.value = v; prefs.edit().putBoolean("shake", v).apply() }
     fun setHostPlays(v: Boolean) { _hostPlays.value = v; prefs.edit().putBoolean("hostPlays", v).apply() }
     fun setRotation(v: io.github.amruthwo.justcards.core.Rotation) { _rotation.value = v; prefs.edit().putString("rotation", v.name).apply() }
     fun setSeatLimit(v: Int) { _seatLimit.value = v; prefs.edit().putInt("seatLimit", v).apply() }

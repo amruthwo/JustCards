@@ -54,6 +54,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.amruthwo.justcards.Settings
+import androidx.compose.ui.graphics.graphicsLayer
 import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.Freestyle
 import io.github.amruthwo.justcards.core.Game
@@ -117,7 +118,37 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     if (live != selected) selected = live
 
     androidx.activity.compose.BackHandler { if (source.isHost) onLeave() else confirmLeave = true }
-    fun act(a: Action) = source.act(a) { reason -> scope.launch { snackbar.showSnackbar(reason.message) } }
+    fun act(a: Action) = source.act(a) { reason ->
+        Feel.play(Feel.Sound.NOPE, 0.5f); Feel.buzz(Feel.Buzz.NOPE)
+        scope.launch { snackbar.showSnackbar(reason.message) }
+    }
+
+    // Sounds and buzzes for what just happened, and a little shake of the table when it becomes your turn.
+    val shakeX = remember { androidx.compose.animation.core.Animatable(0f) }
+    val shakeOn by Settings.shake.collectAsState()
+    var prevTurn by remember { mutableStateOf<String?>(null) }
+    var prevOver by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(table) {
+        when (table.last?.type) {
+            "move", "draw", "deal", "flip" -> Feel.play(Feel.Sound.CARD, 0.7f)
+            "shuffle", "gather" -> Feel.play(Feel.Sound.SHUFFLE)
+        }
+        val g = table.game
+        if (g?.turn == me && prevTurn != me && !g.over) {
+            Feel.play(Feel.Sound.TURN, 0.6f); Feel.buzz(Feel.Buzz.TURN)
+            if (shakeOn && !reducedMotion) for (x in listOf(10f, -8f, 6f, -4f, 2f, 0f)) shakeX.animateTo(x, androidx.compose.animation.core.tween(45))
+        }
+        if (g?.over == true && !prevOver && me in g.winners) Feel.play(Feel.Sound.WIN)
+        prevTurn = g?.turn; prevOver = g?.over == true
+    }
+    // Shake the phone to shuffle the deck at a free-play table.
+    androidx.compose.runtime.DisposableEffect(shakeOn, table.game == null) {
+        val d = if (shakeOn && table.game == null) Feel.ShakeDetector(ctx) {
+            source.act(Action.Shuffle(me, GameState.DECK))
+            scope.launch { snackbar.showSnackbar("Shuffled the deck") }
+        }.also { it.start() } else null
+        onDispose { d?.stop() }
+    }
     val actions = object : TableActions {
         override fun act(a: Action) = act(a)
         override fun toggle(id: Int) {
@@ -208,7 +239,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             TableView(
                 state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
                 reducedMotion = reducedMotion, connected = online,
-                actions = actions, modifier = m, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(),
+                actions = actions, modifier = m.graphicsLayer { translationX = shakeX.value * density }, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(),
             )
         }
         BoxWithConstraints(Modifier.fillMaxSize().background(hex(theme.table.base))) {
@@ -275,6 +306,21 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(banner, style = MaterialTheme.typography.labelLarge)
                     if (paused && source.isHost) TextButton(onClick = { HostTable.setPaused(false) }) { Text("Resume") }
+                }
+            }
+            if (source is GuestTable) {
+                val hostAt by source.hostAddress.collectAsState()
+                var newer by remember(hostAt) { mutableStateOf<io.github.amruthwo.justcards.core.AppBuild?>(null) }
+                var dismissed by remember(hostAt) { mutableStateOf(false) }
+                androidx.compose.runtime.LaunchedEffect(hostAt) { newer = io.github.amruthwo.justcards.update.Updater.checkPeer(ctx, hostAt, source.port) }
+                newer?.takeIf { !dismissed }?.let { b ->
+                    Surface(Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = 96.dp, start = 16.dp, end = 16.dp),
+                        shape = RoundedCornerShape(16.dp), tonalElevation = 6.dp, shadowElevation = 6.dp) {
+                        Box(Modifier.padding(14.dp)) {
+                            io.github.amruthwo.justcards.update.PeerUpdate(hostName ?: "The host", b.versionName,
+                                io.github.amruthwo.justcards.update.Updater.peerApkUrl(hostAt, source.port)) { dismissed = true }
+                        }
+                    }
                 }
             }
             SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 72.dp))
@@ -370,6 +416,20 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     for (t in Design.tokens.themes) FilterChip(selected = t.id == themeId, onClick = { Settings.setTheme(t.id) }, label = { Text(t.name) })
                 }
                 val hints by Settings.hints.collectAsState()
+                val sound by Settings.sound.collectAsState()
+                val haptics by Settings.haptics.collectAsState()
+                val shake by Settings.shake.collectAsState()
+                for ((label, sub, value, set) in listOf(
+                    Quad("Sound", "Cards, shuffles, your turn", sound, Settings::setSound),
+                    Quad("Vibration", "A buzz on your turn and for moves that aren't allowed", haptics, Settings::setHaptics),
+                    Quad("Shake", "Shake the phone to shuffle in free play; the table wiggles on your turn", shake, Settings::setShake),
+                )) Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(label)
+                        Text(sub, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Switch(value, { set(it) })
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("Beginner hints")
@@ -408,6 +468,9 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                         Button(onClick = onNewTable) { Text("Start over") }
                     }
                 }
+                HorizontalDivider()
+                TextButton(onClick = { Nav.welcome.value = true; onDismiss() }) { Text("Show the welcome tour") }
+                io.github.amruthwo.justcards.update.GitHubUpdates()
                 HorizontalDivider()
                 Text(
                     "Court card art: Vectorized Playing Cards 1.3 by Chris Aguilar, LGPL-3.0-or-later.",
@@ -486,3 +549,5 @@ fun GuideDialog(g: Game, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onDismiss) { Text("Got it") } },
     )
 }
+
+private data class Quad(val a: String, val b: String, val c: Boolean, val d: (Boolean) -> Unit)
