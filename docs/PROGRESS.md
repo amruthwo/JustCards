@@ -667,5 +667,14 @@ Now the frame is found from line profiles along the middle of each side (a dark 
 outside it), and the margin is the card's own paper colour. Measured on all 78: sides differ by at most 1 px (of 400).
 Scans are kept in build/tarot-src/ so the cut can be redone offline. Tarot trumps version 3.
 
-- [ ] Tarot trumps: Card packs > Browse the gallery shows Update (version 3); after it, the cards are centred and the older version is gone.
+- [x] Tarot trumps: Card packs > Browse the gallery shows Update (version 3); after it, the cards are centred and the older version is gone.
 - [ ] Tarot reading and French Tarot: the pictures look centred, with even borders.
+
+## Fixed while testing (2026-12-12)
+
+- Android: selecting several cards dropped earlier picks (user, Ladder Rummy: couldn't select all the 9s).
+  Each card's gesture handler is made once per card id and kept the screen's `actions` of that moment, whose
+  `toggle` saw the table as it was then: picks of cards drawn later looked like another zone and were cleared.
+  `TableView` now calls `latestActions` (rememberUpdatedState), like `latestState`. Reproduced over adb before the
+  fix (each tap on a 9 replaced the previous pick); after it the user laid down two sets of three.
+- [ ] Select several cards drawn at different times (Ladder Rummy, free play): all stay selected.

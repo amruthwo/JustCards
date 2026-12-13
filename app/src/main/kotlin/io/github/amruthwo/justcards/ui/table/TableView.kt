@@ -138,6 +138,9 @@ fun TableView(
         val latestSlots by rememberUpdatedState(baseSlots)
         val latestAreas by rememberUpdatedState(areas)
         val latestState by rememberUpdatedState(state)
+        // The same for the actions: a card's gesture handlers are made once (keyed by its id), and the actions they call
+        // carry the screen's state of that moment (tapping a card drawn later dropped the cards selected before it).
+        val latestActions by rememberUpdatedState(actions)
         val onTable = hex(theme.ui.onTable)
         val line = hex(theme.table.line)
 
@@ -162,7 +165,7 @@ fun TableView(
             Modifier
                 .offset { IntOffset(areas.deck.left.roundToInt(), areas.deck.top.roundToInt()) }
                 .size(with(density) { areas.deck.width.toDp() }, with(density) { areas.deck.height.toDp() })
-                .clickable(remember { MutableInteractionSource() }, null) { patience.stockTap(latestState, me)?.let { actions.act(it) } }
+                .clickable(remember { MutableInteractionSource() }, null) { patience.stockTap(latestState, me)?.let { latestActions.act(it) } }
                 .semantics { contentDescription = "Stock"; role = Role.Button },
         )
 
@@ -307,19 +310,19 @@ fun TableView(
                         this.selected = isSelected
                         val acts = mutableListOf<CustomAccessibilityAction>()
                         if (mine || zone.kind == ZoneKind.TABLE) {
-                            onClick(if (isSelected) "Unselect" else "Select") { actions.toggle(id); true }
+                            onClick(if (isSelected) "Unselect" else "Select") { latestActions.toggle(id); true }
                         }
                         if (mine) {
-                            acts += CustomAccessibilityAction("Play to the table") { actions.act(Action.Move(me, listOf(id), GameState.TABLE)); true }
-                            acts += CustomAccessibilityAction("Discard") { actions.act(Action.Move(me, listOf(id), GameState.DISCARD)); true }
+                            acts += CustomAccessibilityAction("Play to the table") { latestActions.act(Action.Move(me, listOf(id), GameState.TABLE)); true }
+                            acts += CustomAccessibilityAction("Discard") { latestActions.act(Action.Move(me, listOf(id), GameState.DISCARD)); true }
                             for (p in state.players) if (p.id != me) {
-                                acts += CustomAccessibilityAction("Give to ${p.name}") { actions.act(Action.Move(me, listOf(id), GameState.handId(p.id), up = false)); true }
+                                acts += CustomAccessibilityAction("Give to ${p.name}") { latestActions.act(Action.Move(me, listOf(id), GameState.handId(p.id), up = false)); true }
                             }
                         }
                         if (zone.kind == ZoneKind.TABLE || zone.id == GameState.DISCARD) {
-                            acts += CustomAccessibilityAction("Take into your hand") { actions.act(Action.Move(me, listOf(id), GameState.handId(me))); true }
+                            acts += CustomAccessibilityAction("Take into your hand") { latestActions.act(Action.Move(me, listOf(id), GameState.handId(me))); true }
                         }
-                        if (zone.id == GameState.DECK) onClick("Draw") { actions.act(Action.Draw(me, GameState.DECK, GameState.handId(me))); true }
+                        if (zone.id == GameState.DECK) onClick("Draw") { latestActions.act(Action.Draw(me, GameState.DECK, GameState.handId(me))); true }
                         customActions = acts
                     })
                     .then(if (!draggable) Modifier else Modifier
@@ -329,13 +332,13 @@ fun TableView(
                                 val zid = latestSlots[id]?.zone ?: return@detectTapGestures
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 if (patience != null) {
-                                    patience.autoTarget(s, id)?.let { actions.act(it) }
+                                    patience.autoTarget(s, id)?.let { latestActions.act(it) }
                                     return@detectTapGestures
                                 }
                                 when (zid) {
-                                    GameState.DECK -> actions.act(Action.Draw(me, GameState.DECK, GameState.handId(me)))
-                                    GameState.DISCARD -> actions.act(Action.Move(me, listOf(id), GameState.handId(me)))
-                                    else -> if (s.zone(zid) != null) actions.toggle(id)
+                                    GameState.DECK -> latestActions.act(Action.Draw(me, GameState.DECK, GameState.handId(me)))
+                                    GameState.DISCARD -> latestActions.act(Action.Move(me, listOf(id), GameState.handId(me)))
+                                    else -> if (s.zone(zid) != null) latestActions.toggle(id)
                                 }
                             })
                         }
@@ -388,7 +391,7 @@ fun TableView(
                                     // Commit first, then drop the preview: both land in the same frame, so nothing jumps.
                                     if (a != null) {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                        actions.act(a)
+                                        latestActions.act(a)
                                     }
                                     preview = null
                                     dragging = false
