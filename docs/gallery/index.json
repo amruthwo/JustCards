@@ -56,8 +56,8 @@
   },
   {
    "id": "justcards.tarot-trumps",
-   "version": 2,
-   "versionName": "2.0",
+   "version": 3,
+   "versionName": "3.0",
    "kind": "deck",
    "name": "Tarot trumps",
    "summary": "The 22 trumps of the 1909 Rider-Waite-Smith tarot. An example of a picture deck with credits.",
@@ -72,9 +72,9 @@
    "uses": [],
    "format": "1.0",
    "license": "CC0-1.0",
-   "file": "packs/justcards.tarot-trumps-2.jcdx",
-   "size": 1555451,
-   "sha256": "6b512e180f56a8330661a4d402ef45583e9f306ffed010d69d1e01d0beaa5fde",
+   "file": "packs/justcards.tarot-trumps-3.jcdx",
+   "size": 1553100,
+   "sha256": "ec994b3347299655a1ed10beb8d43b1e801e45adaa259063cb902263eda0c1db",
    "thumbnail": "thumbs/justcards.tarot-trumps.webp"
   },
   {

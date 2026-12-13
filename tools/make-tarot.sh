@@ -43,38 +43,66 @@ if missing:
 def info(args):
     return subprocess.run(["magick", *args, "info:"], check=True, capture_output=True, text=True).stdout.strip()
 
+def frame(src, iw, ih):
+    """
+    The printed black frame: on each side, the outermost long dark line with paper outside it, looked for along the
+    middle of the card (the scan's own edges and corners can be dark and are not the frame). A side whose frame the
+    scan cuts off counts from the scan's edge.
+    """
+    import numpy as np
+    raw = subprocess.run(["magick", src, "-colorspace", "gray", "-depth", "8", "gray:-"], check=True, capture_output=True).stdout
+    dark = np.frombuffer(raw, np.uint8).reshape(ih, iw) < 115
+    cols = dark[int(ih * 0.2):int(ih * 0.8), :].mean(axis=0)
+    rows = dark[:, int(iw * 0.2):int(iw * 0.8)].mean(axis=1)
+    def side(frac, n, reverse):
+        idx = range(n - 1, -1, -1) if reverse else range(n)
+        idx = list(idx)[:int(n * 0.2)]
+        for k, i in enumerate(idx):
+            # A line at least two pixels thick (not a speck), with paper somewhere in the few pixels outside it.
+            if frac[i] > 0.45 and k >= 2 and k + 1 < len(idx) and frac[idx[k + 1]] > 0.45 \
+                    and min(frac[j] for j in idx[max(0, k - 8):k]) < 0.1:
+                return i
+        return idx[0]
+    left, right = side(cols, iw, False), side(cols, iw, True)
+    top, bottom = side(rows, ih, False), side(rows, ih, True)
+    return right - left + 1, bottom - top + 1, left, top
+
 def recentre(src, dst, aspect=250 / 419, out_w=400):
     """Cuts the scan around its printed frame (the outermost dark ink) with an even margin of paper, centred."""
     iw, ih = map(int, info([src, "-format", "%w %h"]).split())
-    # The frame: dark pixels, specks removed, then the box around them.
-    fw, fh, fx, fy = map(int, re.findall(r"-?\d+", info([src, "-colorspace", "gray", "-threshold", "30%", "-negate",
-        "-morphology", "Open", "Square:1", "-negate", "-fuzz", "1%", "-trim", "-format", "%w %h %X %Y"])))
-    if fw < iw * 0.7 or fh < ih * 0.7:  # no clear frame found: keep the whole scan
-        fw, fh, fx, fy = iw, ih, 0, 0
-    # The paper: the scan's median colour outside the frame (or a plain cream when the scan is cut inside it).
+    fw, fh, fx, fy = frame(src, iw, ih)
+    # The paper: the median colour of a thin band just outside the frame (a plain cream when the scan cuts the frame).
+    import numpy as np
+    raw = subprocess.run(["magick", src, "-depth", "8", "rgb:-"], check=True, capture_output=True).stdout
+    px = np.frombuffer(raw, np.uint8).reshape(ih, iw, 3)
+    band = [px[fy + fh // 4:fy + 3 * fh // 4, x] for x in (fx - 6, fx - 5, fx - 4, fx + fw + 3, fx + fw + 4, fx + fw + 5) if 0 <= x < iw]
+    band += [px[y, fx + fw // 4:fx + 3 * fw // 4] for y in (fy - 6, fy - 5, fy - 4, fy + fh + 3, fy + fh + 4, fy + fh + 5) if 0 <= y < ih]
     paper = "#EEE4CB"
-    if fx >= 4 and fy >= 4:
-        paper = info([src, "-crop", f"{max(2, fx - 2)}x{ih // 2}+0+{ih // 4}", "+repage", "-resize", "1x1!", "-format", "#%[hex:u.p{0,0}]"])[:7]
+    if band:
+        c = np.median(np.concatenate(band), axis=0).astype(int)
+        if c.mean() > 170: paper = "#%02X%02X%02X" % tuple(c)
+    # The printed card, frame and all, centred on a sheet of that paper with an even margin, in the deck's shape.
     m = round(fw * 0.035)
     w, h = fw + 2 * m, fh + 2 * m
     if w / h < aspect: w = round(h * aspect)
     else: h = round(w / aspect)
-    cx, cy = fx + fw / 2, fy + fh / 2
-    x0, y0 = round(cx - w / 2), round(cy - h / 2)
-    # Take what the scan has of that box; paper fills whatever lies beyond its edges.
-    subprocess.run(["magick", "-size", f"{w}x{h}", f"xc:{paper}", "(", src, "-crop", f"{w}x{h}{x0:+d}{y0:+d}", "+repage", ")",
-                    "-geometry", f"{max(0, x0) - x0:+d}{max(0, y0) - y0:+d}", "-composite",
+    subprocess.run(["magick", "-size", f"{w}x{h}", f"xc:{paper}", "(", src, "-crop", f"{fw}x{fh}+{fx}+{fy}", "+repage", ")",
+                    "-geometry", f"+{(w - fw) // 2}+{(h - fh) // 2}", "-composite",
                     "-resize", f"{out_w}x{round(out_w / aspect)}!", "-strip", "-quality", "74", dst], check=True)
 
 os.makedirs("web/static/tarot", exist_ok=True)
 os.makedirs("assets/cards-tarot", exist_ok=True)
 rows = []
-with tempfile.TemporaryDirectory() as tmp:
+# The downloads are kept in build/tarot-src/ (git-ignored), so the cutting can be redone without fetching again.
+tmp = "build/tarot-src"
+os.makedirs(tmp, exist_ok=True)
+if True:
     for key, title in files.items():
         url, sha1, page = meta[title]
         src = os.path.join(tmp, key + ".png")
-        with open(src, "wb") as f:
-            f.write(urllib.request.urlopen(urllib.request.Request(url, headers=UA)).read())
+        if not os.path.exists(src):
+            with open(src, "wb") as f:
+                f.write(urllib.request.urlopen(urllib.request.Request(url, headers=UA)).read())
         recentre(src, f"web/static/tarot/{key}.webp")
         rows.append(f"| {key} | [{title[5:]}]({page}) | {sha1} |")
 with open("assets/cards-tarot/SOURCES.md", "w") as f:

@@ -661,6 +661,11 @@ Tarot pictures re-centred: the user saw art off-centre on some cards. The source
 printing often sits off-centre on its card). `tools/make-tarot.sh` now cuts each of the 78 scans around its printed
 black frame with an even paper margin, all at 400 x 670 (the trumps pack's 250:419 shape), and the built-in tarot,
 web and app use them. Tarot trumps pack is now version 2 in the gallery (version 1 file removed; check passes with --base).
+Version 2 was still off on many cards (user): the frame was found by trimming to the corner colour, and many scans
+have dark corners or faint frame lines, and the even margin picked up the scan's background past the card's edge.
+Now the frame is found from line profiles along the middle of each side (a dark line at least 2 px thick with paper
+outside it), and the margin is the card's own paper colour. Measured on all 78: sides differ by at most 1 px (of 400).
+Scans are kept in build/tarot-src/ so the cut can be redone offline. Tarot trumps version 3.
 
-- [ ] Tarot trumps: Card packs > Browse the gallery shows Update; after it, the cards are centred, version 2 replaces 1.
+- [ ] Tarot trumps: Card packs > Browse the gallery shows Update (version 3); after it, the cards are centred and the older version is gone.
 - [ ] Tarot reading and French Tarot: the pictures look centred, with even borders.

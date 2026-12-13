@@ -120,8 +120,8 @@ write("tarot-trumps", "manifest.json", manifest("justcards.tarot-trumps", "Tarot
                 "author": "Pamela Colman Smith", "source": "https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck",
                 "license": "LicenseRef-PD", "changes": "Cut around each card's printed frame with an even margin (the printing "
                 "often sits off-centre on the card), resized to 400 x 670 and converted to WebP"}], audience="mixed",
-      # 2: the pictures re-centred on their printed frames (tools/make-tarot.sh).
-      version=2))
+      # 2: the pictures re-centred on their printed frames (tools/make-tarot.sh); 3: the frame found reliably on every card.
+      version=3))
 print("wrote", ", ".join(sorted(os.listdir(OUT))))
 
 # Thumbnails: examples/thumbs/<folder>.webp, drawn by the deck builder's own thumbnail code (see docs/PROGRESS.md).
