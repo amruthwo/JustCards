@@ -5,7 +5,7 @@
 // - close code 4000 means this seat was opened in another tab or window: don't fight over it.
 import { Action, ClientMessage, CLOSE_REMOVED, CLOSE_REPLACED, PlayerView, PROTOCOL_VERSION, Reason, ServerMessage } from "./protocol";
 
-export type ConnState = "connecting" | "connected" | "offline" | "replaced" | "removed" | "outdated";
+export type ConnState = "connecting" | "connected" | "offline" | "replaced" | "removed" | "outdated" | "solo";
 
 export interface ConnEvents {
   view(v: PlayerView, you: string): void;

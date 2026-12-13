@@ -62,7 +62,10 @@ let theme: Theme = themeById(prefs.theme);
 const renderer = new Renderer($("cards"));
 onPacksLoaded(() => draw());
 
-const conn = new Connection(prefs.client, () => ({ name: prefs.name || (screenMode ? "Table" : "Guest"), emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}), ...(screenMode ? { screen: true } : {}) }), {
+/** The solo build (web/src/solo.ts) plays on a table in the page instead of a host's: same calls and events. */
+type Conn = Pick<Connection, "start" | "hello" | "act" | "takeBack" | "you"> & { guides?: () => GameGuide[]; menu?: () => void };
+const solo = (globalThis as { jcLocal?: new (...a: ConstructorParameters<typeof Connection>) => Conn }).jcLocal;
+const conn: Conn = new (solo ?? Connection)(prefs.client, () => ({ name: prefs.name || (screenMode ? "Table" : "Guest"), emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}), ...(screenMode ? { screen: true } : {}) }), {
   moved(host, port) {
     toast("The table moved to another phone. Following…");
     const carry: Record<string, string> = {};
@@ -210,7 +213,8 @@ async function openGuide() {
   const g = view?.game;
   if (!g) return;
   // Fetched again when this game isn't in the list: the host may have added a pack since.
-  if (!guides || !guides.some((x) => x.id === g.id)) {
+  if (conn.guides) guides = conn.guides();
+  else if (!guides || !guides.some((x) => x.id === g.id)) {
     try { guides = await (await fetch("games")).json(); } catch { toast("Couldn't load the rules."); return; }
   }
   const guide = guides!.find((x) => x.id === g.id);
@@ -716,11 +720,13 @@ function setStatus(s: ConnState) {
     replaced: "Open in another tab. Tap to use it here",
     removed: "Removed by the host. Tap to rejoin",
     outdated: "This table runs a different version",
+    solo: "Games",
   } as Record<ConnState, string>)[s];
 }
 $("status").onclick = () => {
   const c = $("status").classList;
   if (c.contains("replaced") || c.contains("removed")) conn.takeBack();
+  if (c.contains("solo")) conn.menu?.();
 };
 
 // ---------------------------------------------------------------- settings and name

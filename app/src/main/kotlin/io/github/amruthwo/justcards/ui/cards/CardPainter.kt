@@ -113,7 +113,7 @@ class CardPainter(
             "JOKER".forEachIndexed { i, ch -> text(ch.toString(), ix.x, 40f + i * 30f, 30f, color) }
             return
         }
-        text(f.rank!!.label, ix.x, ix.rankBaseline, ix.rankSize, color, maxWidth = ix.rankSize * 0.92f)
+        text(f.rank!!.label, ix.x, ix.rankBaseline, ix.rankSize, color, maxWidth = ix.rankSize * 0.82f)
         f.suit?.let { pip(it, ix.x, ix.pipTop + ix.pipSize / 2, ix.pipSize, false, color) }
     }
 

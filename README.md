@@ -29,6 +29,9 @@ at a campsite with no signal. Nothing leaves the room.
 - **Computer players.** Short of people? Computer players fill the empty seats in the poker games, Hearts, Spades
   Euchre and French Tarot, and play against you in Crazy Eights, Switcheroo, Ladder Rummy and Go Fish. They only know what a person in their seat would, and they take
   over the hand of anyone who has to leave mid-game.
+- **Play solo anywhere.** [amruthwo.github.io/JustCards/play](https://amruthwo.github.io/JustCards/play/) plays
+  the games with computer players, Blackjack and the tarot reading right in the browser, on any phone, tablet or
+  computer, iPhones included. After one visit it works without internet.
 - **Your own decks and games.** Make a deck from your own pictures, or a game with its own table, deal, turns, scores
   and tokens, in the [deck builder](https://amruthwo.github.io/JustCards/builder/) in any browser. Nothing is uploaded.
   Save it as a `.jcdx` file and open it on an Android phone, or get packs other people made from the

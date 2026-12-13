@@ -38,3 +38,16 @@ tasks.register<NpmTask>("builder") {
     inputs.dir(rootProject.layout.projectDirectory.dir("core/build/dist/js/productionLibrary"))
     outputs.file(rootProject.layout.projectDirectory.file("docs/builder/builder.js"))
 }
+
+// Solo play on GitHub Pages (docs/play/): the web client with the engine running in the page (web/src/solo.ts).
+// The output is committed, as for the deck builder.
+tasks.register<NpmTask>("solo") {
+    description = "Builds solo play for the website into docs/play/."
+    dependsOn(tasks.named("npmInstall"), ":core:jsNodeProductionLibraryDistribution")
+    args.set(listOf("run", "solo"))
+    inputs.dir("src")
+    inputs.dir("static")
+    inputs.dir(rootProject.layout.projectDirectory.dir("design"))
+    inputs.dir(rootProject.layout.projectDirectory.dir("core/build/dist/js/productionLibrary"))
+    outputs.dir(rootProject.layout.projectDirectory.dir("docs/play"))
+}

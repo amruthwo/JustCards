@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#2E4C1F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Just Cards">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Just Cards</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <span id="youLabel" class="you"></span>
+  <button id="status" class="pill connecting" type="button">Connecting…</button>
+  <button id="settingsBtn" type="button">Settings</button>
+</header>
+<div id="game" hidden>
+  <div class="gameRow"><span id="gameStatus"></span><button id="guideBtn" type="button">How to play</button></div>
+  <div id="hint" hidden></div>
+  <div id="reading" hidden></div>
+</div>
+<main id="table">
+  <div id="deckOutline" class="outline"><span id="deckLabel" class="label"></span></div>
+  <div id="discardOutline" class="outline"><span id="discardLabel" class="label"></span></div>
+  <div id="seats"></div>
+  <div id="cards"></div>
+  <div id="banner" class="banner" role="status" hidden></div>
+  <div id="waitingLine" class="waitingLine" hidden></div>
+</main>
+<nav id="bar" aria-label="Actions"></nav>
+<div id="toast" role="status" aria-live="polite"></div>
+<label id="hapticLabel" class="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
+
+<dialog id="nameDialog">
+  <form id="nameForm" method="dialog">
+    <h2>Join the table</h2>
+    <label>Your name <input id="firstName" maxlength="24" autocomplete="nickname" required></label>
+    <button class="primary" type="submit">Join</button>
+  </form>
+</dialog>
+
+<dialog id="settings">
+  <h2>Settings</h2>
+  <label>Your name <input id="nameInput" maxlength="24" autocomplete="nickname"></label>
+  <p class="small">Colour</p>
+  <div id="colors" class="row"></div>
+  <p class="small">Emoji</p>
+  <div id="emojis" class="row emojis"></div>
+  <p class="small" id="themeName">Theme</p>
+  <div id="themes" class="row"></div>
+  <label class="check"><input id="fourColor" type="checkbox"> Four-colour suits (clubs green, diamonds blue)</label>
+  <label class="check"><input id="hintsBox" type="checkbox"> Beginner hints in games</label>
+  <label class="check"><input id="soundBox" type="checkbox"> Sound</label>
+  <p id="androidApp" class="small" hidden>On Android? <a href="apk" download="JustCards.apk">Install the Just Cards app from the host's phone</a>. No internet needed; Android will ask you to allow the install.</p>
+  <p class="credit">Court card art: Vectorized Playing Cards 1.3 by Chris Aguilar, <a href="https://www.gnu.org/licenses/lgpl-3.0.html" target="_blank" rel="noopener">LGPL-3.0</a>.</p>
+  <div class="row end"><button id="settingsDone" class="primary" type="button">Done</button></div>
+</dialog>
+
+<dialog id="dealDialog">
+  <h2>Deal to everyone</h2>
+  <p id="dealInfo"></p>
+  <div id="dealCounts" class="row"></div>
+  <div class="row end"><button id="dealCancel" type="button">Cancel</button></div>
+</dialog>
+<dialog id="guideDialog">
+  <h2 id="guideTitle">How to play</h2>
+  <div id="guideBody" class="guide"></div>
+  <div class="row end"><button id="guideDone" class="primary" type="button">Got it</button></div>
+</dialog>
+<script src="app.js"></script>
+</body>
+</html>

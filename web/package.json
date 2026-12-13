@@ -4,7 +4,8 @@
   "license": "GPL-3.0-or-later",
   "scripts": {
     "build": "tsc --noEmit && esbuild src/main.ts --bundle --minify --target=es2020,safari15 --outfile=build/dist/app.js && node -e \"require('fs').cpSync('static','build/dist',{recursive:true})\"",
-    "builder": "tsc --noEmit && esbuild src/builder/main.ts --bundle --minify --target=es2020,safari16 --outfile=../docs/builder/builder.js"
+    "builder": "tsc --noEmit && esbuild src/builder/main.ts --bundle --minify --target=es2020,safari16 --outfile=../docs/builder/builder.js",
+    "solo": "tsc --noEmit && esbuild src/solo.ts --bundle --minify --target=es2020,safari15 --outfile=build/solo/app.js && node -e \"const fs=require('fs');fs.rmSync('../docs/play',{recursive:true,force:true});fs.cpSync('static','../docs/play',{recursive:true});fs.copyFileSync('build/solo/app.js','../docs/play/app.js')\" && node solo-files.cjs"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

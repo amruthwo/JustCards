@@ -26,7 +26,7 @@ function index(rank: string, suit: SuitCode | undefined, color: string, font: st
       `<text x="${ix.x}" y="${40 + i * 30}" font-size="30" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}">${ch}</text>`);
     return letters.join("");
   }
-  const narrow = rank === "10" ? ` textLength="${ix.rankSize * 0.92}" lengthAdjust="spacingAndGlyphs"` : "";
+  const narrow = rank === "10" ? ` textLength="${ix.rankSize * 0.82}" lengthAdjust="spacingAndGlyphs"` : "";
   const text = `<text x="${ix.x}" y="${ix.rankBaseline}" font-size="${ix.rankSize}" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}"${narrow}>${rank}</text>`;
   return text + (suit ? pip(suit, ix.x, ix.pipTop + ix.pipSize / 2, ix.pipSize, false, color) : "");
 }

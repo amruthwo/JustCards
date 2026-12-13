@@ -277,3 +277,15 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 .md ul, .md ol { padding-left: 1.3em; }
 .md blockquote { border-left: 3px solid currentColor; padding-left: 10px; opacity: .85; }
 .md code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; background: rgba(127,127,127,.18); padding: 0 4px; border-radius: 4px; }
+/* Solo play on the website (web/src/local.ts). */
+#soloGames { max-width: min(560px, 94vw); }
+#soloGames .groupName { margin: 14px 0 6px; font-weight: 700; opacity: .8; }
+.soloList { display: flex; flex-direction: column; gap: 8px; }
+.soloList button { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; }
+.soloList button span { font-weight: 400; font-size: 13px; opacity: .8; }
+#soloGames > button.primary { width: 100%; margin: 4px 0 6px; }
+.solo #status.pill.solo { cursor: pointer; }
+.soloList button { white-space: normal; }
+/* Solo play: the pill is the Games button, with its word even on narrow phones. */
+.pill.solo, header .pill.solo { font-size: 13px; width: auto; padding: 4px 14px; background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 700; }
+.pill.solo::before, header .pill.solo::before { content: none; }

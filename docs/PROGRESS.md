@@ -593,3 +593,25 @@ Checklist:
 - [ ] Android guest (not the host) in Switcheroo and French Tarot: the cards show their faces.
 - [ ] Android guest in a pack game it doesn't have: cards, backs and How to play all come from the host.
 - [ ] A pack rule sheet with headings, lists and bold looks right on Android and in the browser.
+
+## While away (2026-12-12): court figures, release notes, solo play on the website (not device tested)
+
+- **Court figures** match Aguilar's own proportions: the panel is 71% of the card's width (was 66%), with a slightly
+  smaller corner index (`design/cards.json` index and court) and a narrower "10" (both clients).
+- **Release notes** for v0.3.0 drafted in `docs/release-notes/v0.3.0.md` (not published, version not bumped).
+- **Solo play on Pages** (`docs/play/`, built by `./gradlew :web:solo`, output committed):
+  - The usual web client, with the engine running in the page. `core/src/jsMain/.../LocalTable.kt` applies
+    moves, moves the computer players, and builds the view. `web/src/local.ts` stands in for the connection.
+  - The status pill becomes "Games", which opens a picker; when a game ends, the picker offers "Play again".
+  - The table is kept in localStorage after every move. Games: everything with computer players, Blackjack
+    and the tarot reading.
+  - Solitaires are left out until the web client gets their layout: only Android draws it so far.
+  - Offline: the page registers the site's service worker and fetches its whole file list (`files.json`,
+    tarot pictures included) into cache `jc-play`. Tested headless: after one visit it reloads and plays with the
+    network off. The host-served client is unchanged (64 KB). The solo bundle is 838 KB, about 200 KB compressed.
+  - The join page links to it.
+
+Checklist:
+- [ ] Court cards on the phone, tablet and browser: bigger figures, and the corner index still readable in a fanned hand.
+- [ ] iPhone Safari: open /play, play a game of Hearts, add to the home screen, airplane mode, open it again.
+- [ ] A laptop browser: Switcheroo and Blackjack solo; reload mid-game and carry on.
