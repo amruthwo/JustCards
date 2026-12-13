@@ -155,6 +155,15 @@ class PackTest {
         } }, hidden.map { it.back })
     }
 
+    /** A deck of another shape with the theme's back still names its deck, so clients draw that back at its shape. */
+    @Test fun shapedDecksNameTheirDeckForTheThemeBack() {
+        val plain = read(pack(back = """{"style":"builtin"}""", id = "tester.plain"))
+        val tall = read(pack(back = """{"style":"builtin"}""", shape = """"shape":{"width":250,"height":430,"radius":12},""", id = "tester.tall"))
+        Packs.register(plain); Packs.register(tall)
+        assertEquals(null, Packs.backOf("pack/${plain.key}/pantry/jam-1"))
+        assertEquals("pack/${tall.key}/pantry", Packs.backOf("pack/${tall.key}/pantry/jam-1"))
+    }
+
     @Test fun anUnknownPackFallsBackToFreePlay() {
         assertEquals(Freestyle, Games.byId("pack:0123456789abcdef"))
     }
@@ -186,6 +195,9 @@ class PackTest {
         game: String? = defaultGame,
         extraFiles: Map<String, ByteArray> = emptyMap(),
         queenExtra: String = "",
+        back: String = """{"background":"#2B2D42","elements":[{"type":"rect","x":20,"y":20,"w":210,"h":310,"radius":10,"stroke":"#FFFFFF","strokeWidth":4}]}""",
+        shape: String = "",
+        id: String = "tester.pantry",
     ): List<PackEntry> {
         val deck = """
             {"id":"pantry","name":"Pantry deck",
@@ -196,7 +208,7 @@ class PackTest {
                 {"type":"ellipse","x":35,"y":85,"w":180,"h":180,"fill":"#FFFFFF"},
                 {"type":"text","text":"$styleText","x":125,"y":205,"size":100,"align":"centre","font":"display","colour":"{suit.colour}"},
                 {"type":"symbol","name":"{suit.symbol}","x":100,"y":260,"w":50,"h":50}]}},
-             "back":{"background":"#2B2D42","elements":[{"type":"rect","x":20,"y":20,"w":210,"h":310,"radius":10,"stroke":"#FFFFFF","strokeWidth":4}]},
+             "back":$back,$shape
              "cards":[
                {"id":"jam-1","suit":"jam","rank":"1","count":2,"face":$face},
                {"id":"jam-2","suit":"jam","rank":"2","count":2,"face":{"style":"big"}},
@@ -213,7 +225,7 @@ class PackTest {
             if (game != null) put("game.json", game.encodeToByteArray())
             putAll(extraFiles)
         }
-        var m = PackWriter.manifest("tester.pantry", "Pantry", kind, if (kind == "game") 2..6 else null)
+        var m = PackWriter.manifest(id, "Pantry", kind, if (kind == "game") 2..6 else null)
         if (requires.isNotEmpty()) m = JsonObject(m + ("requires" to kotlinx.serialization.json.JsonArray(requires.map { JsonPrimitive(it) })))
         return PackWriter.entries(m, files)
     }

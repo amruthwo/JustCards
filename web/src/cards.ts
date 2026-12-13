@@ -178,24 +178,26 @@ function switchSvg(face: string, t: CardTheme): string {
 }
 
 /** An SVG string for the back of a card in this theme. */
-export function backSvg(t: CardTheme): string {
-  const key = `b|${JSON.stringify(t)}`;
+/** The theme's back; [W] x [H] in card units for a pack deck of another shape (the pattern is cut to fit, not squashed). */
+export function backSvg(t: CardTheme, W: number = G.width, H: number = G.height, R: number = G.radius): string {
+  const key = `b|${W}|${H}|${R}|${JSON.stringify(t)}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  const W = G.width, H = G.height, b = G.border, m = 14;
+  const b = G.border, m = 14;
+  const id = `jcb-${t.back.slice(1)}${W === G.width && H === G.height ? "" : `-${Math.round(W)}x${Math.round(H)}`}`;
   const lines: string[] = [];
   // A diagonal lattice inside the frame.
   for (let k = -H; k < W + H; k += 22) {
     lines.push(`M${k} ${m} L${k + (H - 2 * m)} ${H - m}`, `M${k + (H - 2 * m)} ${m} L${k} ${H - m}`);
   }
-  const clip = `<clipPath id="jcb-${t.back.slice(1)}"><rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" rx="10"/></clipPath>`;
+  const clip = `<clipPath id="${id}"><rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" rx="10"/></clipPath>`;
   const medallion = (["S", "H", "C", "D"] as SuitCode[]).map((s, i) => {
     const a = (i * Math.PI) / 2 - Math.PI / 2;
     return pip(s, W / 2 + Math.cos(a) * 24, H / 2 + Math.sin(a) * 24, 24, false, t.backAccent);
   }).join("");
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-back"><defs>${clip}</defs>` +
-    `<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${G.radius}" fill="${t.back}" stroke="${t.edge}" stroke-width="${b}"/>` +
-    `<g clip-path="url(#jcb-${t.back.slice(1)})"><path d="${lines.join(" ")}" stroke="${t.backPattern}" stroke-width="1.6" opacity="0.55" fill="none"/></g>` +
+    `<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${R}" fill="${t.back}" stroke="${t.edge}" stroke-width="${b}"/>` +
+    `<g clip-path="url(#${id})"><path d="${lines.join(" ")}" stroke="${t.backPattern}" stroke-width="1.6" opacity="0.55" fill="none"/></g>` +
     `<rect x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" rx="10" fill="none" stroke="${t.backPattern}" stroke-width="2.5"/>` +
     `<circle cx="${W / 2}" cy="${H / 2}" r="44" fill="${t.back}" stroke="${t.backAccent}" stroke-width="3"/>${medallion}</svg>`;
   cache.set(key, svg);

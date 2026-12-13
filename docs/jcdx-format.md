@@ -433,8 +433,10 @@ This section describes the implementation; it doesn't change the file format.
 - **Guests:** the host serves each deck ready to draw at `/packs/<key>/deck/<deck>.json`, with styles filled in,
   symbols turned into paths and text in one language. It serves the pictures at `/packs/<key>/img/...`, with
   "never changes" caching. Clients draw from those; they never read the pack format themselves.
-- **Card shape:** a deck's shape is fitted inside the app's standard card, centred, with the theme's card colour
-  around it. Cards on the table keep one size whatever their shape.
+- **Card shape:** a deck's cards are drawn at their own shape, as large as fits in the app's standard card space
+  and centred: a tarot-shaped card is as tall as the others and narrower, with the table showing at its sides. Cards
+  on the table keep one size of space whatever their shape. A deck that uses the theme's back shows that back at the
+  standard shape.
 - **Backs:** each face-down pack card names its back in the view (`CardView.back`): `pack/<key>/<deck>` for its
   deck's back, or `pack/<key>/<deck>/<card>` for a card with a back of its own. Cards without one show the theme's
   back. Game `vars.back` (one pack deck with its own back) is still set, for older clients.

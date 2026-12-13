@@ -3,6 +3,7 @@ package io.github.amruthwo.justcards.ui.cards
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -68,7 +69,13 @@ class CardPainter(
         val s = size.width / g.width
         scale(s, s, pivot = Offset.Zero) {
             when {
-                f.rank == null -> (f.back ?: backRef).let { ref -> if (ref == null || !pack.drawBack(this, ref)) drawBack() }
+                f.rank == null -> (f.back ?: backRef).let { ref ->
+                    if (ref == null || !pack.drawBack(this, ref)) {
+                        // A pack deck of another shape (tarot) that uses the theme's back: drawn at its shape.
+                        val r = ref?.let { pack.outline(it) }
+                        if (r == null) drawBack() else translate(r.left - g.border / 2, r.top - g.border / 2) { drawBack(r.width + g.border, r.height + g.border, pack.radius(it = ref)) }
+                    }
+                }
                 f.face?.startsWith("pack/") == true -> pack.drawFace(this, f.face)
                 f.face?.startsWith("tarot/") == true -> drawTarot(f.face)
                 f.face?.startsWith("switch/") == true -> drawSwitch(f.face)
@@ -239,9 +246,19 @@ class CardPainter(
         drawRoundRect(courtLine, tl, sz, CornerRadius(cs.radius), style = Stroke(2f))
     }
 
-    private fun DrawScope.drawBack() {
-        val W = g.width; val H = g.height; val m = 14f
-        cardShape(back)
+    /**
+     * Where a card's visible edge is, in card units, when it isn't the whole card: a pack card of another shape
+     * (face or back). The table's shadow and selection outline follow it. Null for a full-size card.
+     */
+    fun outline(f: Face): Rect? = (if (f.rank == null) f.back ?: backRef else f.face)?.let { pack.outline(it) }
+    fun outlineRadius(f: Face): Float = (if (f.rank == null) f.back ?: backRef else f.face)?.let { pack.radius(it) } ?: g.radius
+
+    /** The theme's back, [W] x [H] card units (another size for a pack deck of another shape: cut to fit, not squashed). */
+    private fun DrawScope.drawBack(W: Float = g.width, H: Float = g.height, R: Float = g.radius) {
+        val m = 14f
+        val b = g.border
+        drawRoundRect(back, Offset(b / 2, b / 2), Size(W - b, H - b), CornerRadius(R))
+        drawRoundRect(edge, Offset(b / 2, b / 2), Size(W - b, H - b), CornerRadius(R), style = Stroke(b))
         val frame = Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(m, m, W - m, H - m, CornerRadius(10f))) }
         clipPath(frame) {
             var k = -H

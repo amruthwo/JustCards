@@ -257,6 +257,14 @@ fun TableView(
             val shownFace = if (showFace) face else backFace
             val selColor = hex(theme.card.selected)
             val radiusPx = Design.cards.radius / Design.cards.width * maxW
+            // A pack card of another shape (tarot) is narrower than its space: shadow and outline follow its edge.
+            val unit = maxW / Design.cards.width
+            val edgeRect = painter.outline(shownFace)?.let { androidx.compose.ui.geometry.Rect(it.left * unit, it.top * unit, it.right * unit, it.bottom * unit) }
+            val edgeRadius = if (edgeRect == null) radiusPx else painter.outlineRadius(shownFace) * unit
+            val cardShape = remember(edgeRect, edgeRadius) {
+                if (edgeRect == null) RoundedCornerShape(radiusPx)
+                else androidx.compose.foundation.shape.GenericShape { _, _ -> addRoundRect(androidx.compose.ui.geometry.RoundRect(edgeRect, CornerRadius(edgeRadius))) }
+            }
 
             val z = when {
                 dragging -> 10_000f
@@ -289,7 +297,7 @@ fun TableView(
                         cameraDistance = 12f * density.density
                         alpha = if (slot.shown || dragging) 1f else 0f
                         shadowElevation = if (dragging) 12.dp.toPx() else if (slot.shown) 1.5.dp.toPx() else 0f
-                        shape = RoundedCornerShape(radiusPx)
+                        shape = cardShape
                         clip = false
                     }
                     .size(maxWDp, maxWDp * Design.tokens.layout.cardAspect)
@@ -390,8 +398,10 @@ fun TableView(
                         })
                     .drawWithContent {
                         drawContent()
-                        if (isSelected) drawRoundRect(selColor, cornerRadius = CornerRadius(radiusPx), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
-                        else if (id in hinted) drawRoundRect(selColor.copy(alpha = 0.7f), cornerRadius = CornerRadius(radiusPx), style = Stroke(2.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
+                        val at = edgeRect?.topLeft ?: Offset.Zero
+                        val sz = edgeRect?.size ?: size
+                        if (isSelected) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
+                        else if (id in hinted) drawRoundRect(selColor.copy(alpha = 0.7f), at, sz, CornerRadius(edgeRadius), style = Stroke(2.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
                     },
             ) {
                 PlayingCard(shownFace, painter, Modifier.fillMaxSize())

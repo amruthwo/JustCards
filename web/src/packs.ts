@@ -2,6 +2,7 @@
 // Cards from .jcdx packs. The host sends each deck ready to draw (core pack/Faces.kt DrawDeck) at
 // /packs/<key>/deck/<deck>.json; this draws it as SVG. Mirrors app/.../ui/cards/PackPainter.kt: change both together.
 import { cards as G, CardTheme, SuitCode } from "./design";
+import { backSvg } from "./cards";
 
 interface Shape { width: number; height: number; radius: number }
 interface DrawCorner { label: string; suit?: SuitCode; path?: string; viewBox?: number[]; colour?: string }
@@ -144,17 +145,27 @@ function corner(c: DrawCorner, t: CardTheme): string {
   return s;
 }
 
-/**
- * Puts a face drawn in [shape] units into a standard card, fitted and centred. A nested svg clips it to the shape
- * (no clipPath ids: the same back is shown many times, and repeated ids break clipping).
- */
-function inCard(inner: string, shape: Shape, t: CardTheme, extra = ""): string {
+/** Where a deck of [shape] sits in a standard card: as large as fits, centred (a tarot shape: full height, narrower). */
+function fitted(shape: Shape) {
   const W = G.width, H = G.height, b = G.border;
   const s = Math.min((W - b) / shape.width, (H - b) / shape.height);
   const w = shape.width * s, h = shape.height * s;
+  return { s, w, h, x: (W - w) / 2, y: (H - h) / 2 };
+}
+
+/**
+ * Draws a face in [shape] units at its own shape inside a standard card's space, fitted and centred: the card is as
+ * tall as ours and narrower (or the other way round), and the table shows around it, not a border. A nested svg
+ * clips it to the shape (no clipPath ids: the same back is shown many times, and repeated ids break clipping).
+ */
+function inCard(inner: string, shape: Shape, t: CardTheme, extra = ""): string {
+  const W = G.width, H = G.height, b = G.border;
+  const f = fitted(shape);
+  const r = Math.min(shape.radius * f.s, G.radius);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">` +
-    `<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${G.radius}" fill="${t.face}" stroke="${t.edge}" stroke-width="${b}"/>` +
-    `<svg x="${(W - w) / 2}" y="${(H - h) / 2}" width="${w}" height="${h}" viewBox="0 0 ${shape.width} ${shape.height}" overflow="hidden">${inner}</svg>${extra}</svg>`;
+    `<rect x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" rx="${r}" fill="${t.face}"/>` +
+    `<svg x="${f.x}" y="${f.y}" width="${f.w}" height="${f.h}" viewBox="0 0 ${shape.width} ${shape.height}" overflow="hidden">${inner}</svg>` +
+    `<rect x="${f.x + b / 2}" y="${f.y + b / 2}" width="${f.w - b}" height="${f.h - b}" rx="${r}" fill="none" stroke="${t.edge}" stroke-width="${b}"/>${extra}</svg>`;
 }
 
 /** The SVG for a pack card's face, or a plain placeholder while its deck is on its way. */
@@ -166,7 +177,9 @@ export function packFaceSvg(face: string, t: CardTheme): string {
 
 /** One card of a ready-to-draw deck as SVG, its pictures from [img]. Used by the table and the deck builder. */
 export function drawCardSvg(deck: DrawDeck, card: DrawCard, t: CardTheme, key = "", img: ImageUrl = hostImage): string {
-  const c = card.corner ? corner(card.corner, t) : "";
+  // Corner tabs keep their size and follow the card's edge in.
+  const f = fitted(deck.shape);
+  const c = card.corner ? `<g transform="translate(${f.x - G.border / 2} ${f.y - G.border / 2})">${corner(card.corner, t)}</g>` : "";
   const W = G.width, H = G.height;
   return inCard(faceParts(card.face, deck.shape, key, t, img), deck.shape, t, c ? `${c}<g transform="rotate(180 ${W / 2} ${H / 2})">${c}</g>` : "");
 }
@@ -188,5 +201,13 @@ export function packBackSvg(ref: string | undefined, t: CardTheme): string | nul
   if (!deck) return null;
   const own = p.length === 4 ? deck.cards.find((c) => c.id === p[3])?.back : null;
   if (own) return inCard(faceParts(own, deck.shape, p[1], t), deck.shape, t).replace('class="art-face"', 'class="art-back"');
-  return drawBackSvg(deck, t, p[1]);
+  return drawBackSvg(deck, t, p[1]) ?? shapedThemeBack(deck.shape, t);
+}
+
+/** The theme's back at a deck's own shape (core names the deck for this only when its shape isn't ours). */
+function shapedThemeBack(shape: Shape, t: CardTheme): string | null {
+  if (Math.abs(shape.width * G.height - shape.height * G.width) < 0.01 * shape.width * G.height) return null;
+  const f = fitted(shape), b = G.border;
+  const inner = backSvg(t, f.w + b, f.h + b, Math.min(shape.radius * f.s, G.radius)).replace("<svg ", `<svg x="${f.x - b / 2}" y="${f.y - b / 2}" width="${f.w + b}" height="${f.h + b}" `);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${G.width} ${G.height}" class="art-back">${inner}</svg>`;
 }

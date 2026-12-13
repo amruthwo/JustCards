@@ -3,6 +3,7 @@ package io.github.amruthwo.justcards.ui.cards
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
@@ -11,6 +12,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -24,6 +26,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.sp
 import io.github.amruthwo.justcards.core.pack.DrawCorner
+import io.github.amruthwo.justcards.core.pack.DrawDeck
 import io.github.amruthwo.justcards.core.pack.DrawElement
 import io.github.amruthwo.justcards.core.pack.DrawFace
 import io.github.amruthwo.justcards.core.pack.Shape
@@ -53,9 +56,11 @@ class PackPainter(private val theme: ThemeSpec, private val measurer: TextMeasur
         val card = deck?.cards?.firstOrNull { it.id == p[3] }
         if (deck == null || card == null) { frame(); return@with }
         inCard(card.face, deck.shape, p[1])
+        // Corner tabs keep their size and follow the card's edge in.
+        val (_, at) = fitted(deck.shape)
         card.corner?.let { c ->
-            corner(c)
-            rotate(180f, Offset(g.width / 2, g.height / 2)) { corner(c) }
+            translate(at.x - g.border / 2, at.y - g.border / 2) { corner(c) }
+            rotate(180f, Offset(g.width / 2, g.height / 2)) { translate(at.x - g.border / 2, at.y - g.border / 2) { corner(c) } }
         }
     }
 
@@ -81,20 +86,51 @@ class PackPainter(private val theme: ThemeSpec, private val measurer: TextMeasur
         drawRoundRect(edge, Offset(b / 2, b / 2), Size(g.width - b, g.height - b), CornerRadius(g.radius), style = Stroke(b))
     }
 
-    /** The face fitted and centred in a standard card, clipped to its shape. */
-    private fun DrawScope.inCard(f: DrawFace, shape: Shape, key: String) {
-        frame()
+    /** The deck a pack ref ("pack/<key>/<deck>[/<card>]") names, if it is here. */
+    private fun deckOf(ref: String): DrawDeck? {
+        val p = ref.split("/")
+        return if ((p.size == 3 || p.size == 4) && p[0] == "pack") PackArt.deck(p[1], p[2]) else null
+    }
+
+    /** A pack card's visible edge in card units when its deck has another shape than ours, else null. */
+    fun outline(ref: String): Rect? {
+        val d = deckOf(ref) ?: return null
+        if (d.shape.standard) return null
+        val (s, at) = fitted(d.shape)
+        return Rect(at, Size(d.shape.width.toFloat() * s, d.shape.height.toFloat() * s))
+    }
+
+    /** The corner radius of a pack card's edge, in card units. */
+    fun radius(it: String): Float = deckOf(it)?.let { d -> min(d.shape.radius.toFloat() * fitted(d.shape).first, g.radius) } ?: g.radius
+
+    /** Where a deck of [shape] sits in a standard card: its scale and top-left corner (as large as fits, centred). */
+    private fun fitted(shape: Shape): Pair<Float, Offset> {
         val b = g.border
         val sw = shape.width.toFloat(); val sh = shape.height.toFloat()
         val s = min((g.width - b) / sw, (g.height - b) / sh)
-        translate((g.width - sw * s) / 2, (g.height - sh * s) / 2) {
+        return s to Offset((g.width - sw * s) / 2, (g.height - sh * s) / 2)
+    }
+
+    /**
+     * The face at its own shape inside a standard card's space, fitted and centred: as tall as our cards and narrower
+     * (or the other way round), with the table showing around it, not a border. Same as web/src/packs.ts inCard.
+     */
+    private fun DrawScope.inCard(f: DrawFace, shape: Shape, key: String) {
+        val b = g.border
+        val sw = shape.width.toFloat(); val sh = shape.height.toFloat()
+        val (s, at) = fitted(shape)
+        val r = min(shape.radius.toFloat() * s, g.radius)
+        val size = Size(sw * s, sh * s)
+        drawRoundRect(faceColour, at, size, CornerRadius(r))
+        translate(at.x, at.y) {
             scale(s, s, Offset.Zero) {
-                clipRect(0f, 0f, sw, sh) {
-                    drawRoundRect(f.background?.let(::colour) ?: faceColour, Offset.Zero, Size(sw, sh), CornerRadius(shape.radius.toFloat()))
+                clipPath(androidx.compose.ui.graphics.Path().apply { addRoundRect(androidx.compose.ui.geometry.RoundRect(0f, 0f, sw, sh, CornerRadius(r / s))) }) {
+                    drawRoundRect(f.background?.let(::colour) ?: faceColour, Offset.Zero, Size(sw, sh), CornerRadius(r / s))
                     for (e in f.elements) element(e, key, sw)
                 }
             }
         }
+        drawRoundRect(edge, at + Offset(b / 2, b / 2), Size(size.width - b, size.height - b), CornerRadius(r), style = Stroke(b))
     }
 
     private fun DrawScope.paint(e: DrawElement, draw: (Color, androidx.compose.ui.graphics.drawscope.DrawStyle) -> Unit) {

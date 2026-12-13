@@ -101,7 +101,10 @@ data class Manifest(
 }
 
 @Serializable
-data class Shape(val width: Double = 250.0, val height: Double = 350.0, val radius: Double = 16.0)
+data class Shape(val width: Double = 250.0, val height: Double = 350.0, val radius: Double = 16.0) {
+    /** The same proportions as the app's own cards (250 x 350), so it fills a card's space. */
+    val standard: Boolean get() = kotlin.math.abs(width * 350.0 - height * 250.0) < 0.01 * width * 350.0
+}
 
 @Serializable
 data class SuitDef(val id: String, val name: Text, val colour: String, val symbol: String)

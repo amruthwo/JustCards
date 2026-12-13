@@ -78,6 +78,9 @@ object Packs {
             d == null -> null
             d.cards.firstOrNull { it.id == cardId }?.back?.let { !builtin(it) } == true -> face
             !builtin(d.back) -> "pack/$key/$deckId"
+            // The theme's back, drawn at the deck's own shape (a tarot deck): the shape shows anyway, so naming
+            // the deck gives nothing away.
+            !d.shape.standard -> "pack/$key/$deckId"
             else -> null
         }
         backs = backs + (face to (ref ?: ""))
