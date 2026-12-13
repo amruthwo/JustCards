@@ -70,7 +70,7 @@ class PatienceTest {
         assertTrue(Spider.columns.all { s.zone(it)!!.cards.last().up })
         // Build K..2 in t0 and the ace on t1; moving the ace on completes the run, which clears away.
         val spades = s.cards.values.groupBy { it.rank }
-        val run = Rank.entries.filter { it != Rank.JOKER }.sortedByDescending { it.value }.map { spades.getValue(it).first().id }
+        val run = Rank.standard.sortedByDescending { it.value }.map { spades.getValue(it).first().id }
         val others = s.allCards().filter { it !in run }
         s = s.copy(zones = s.zones.map { z ->
             when (z.id) {

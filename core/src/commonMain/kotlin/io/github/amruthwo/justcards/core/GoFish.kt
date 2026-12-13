@@ -40,7 +40,7 @@ object GoFish : Game {
         return s
     }
 
-    private fun rankOf(v: String?): Rank? = Rank.entries.firstOrNull { it.label == v && it != Rank.JOKER }
+    private fun rankOf(v: String?): Rank? = Rank.standard.firstOrNull { it.label == v }
     private fun ranksIn(s: GameState, p: String) = s.handOf(p)?.cards?.map { s.card(it.id).rank }.orEmpty()
 
     override fun check(state: GameState, action: Action): Reason? {

@@ -18,6 +18,8 @@ data class CardView(
     val rank: Rank? = null,
     val suit: Suit? = null,
     val red: Boolean? = null,
+    /** The card's face in a deck file, for cards that aren't plain playing cards; sent only when set. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val face: String? = null,
 )
 
 @Serializable
@@ -75,7 +77,7 @@ object Views {
                 if (canSee(z, p, viewer)) {
                     val c = state.cards.getValue(p.id)
                     visibleIds += p.id
-                    CardView(p.up, c.id, c.rank, c.suit, c.red)
+                    CardView(p.up, c.id, c.rank, c.suit, c.red, c.face)
                 } else CardView(p.up)
             })
         }

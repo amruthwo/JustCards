@@ -29,11 +29,22 @@ enum class Rank(val value: Int, val label: String) {
     @SerialName("Q") QUEEN(12, "Q"),
     @SerialName("K") KING(13, "K"),
     @SerialName("JK") JOKER(0, "★"),
+    /** A tarot knight (cavalier), between the jack and the queen. Games order it themselves. */
+    @SerialName("C") KNIGHT(0, "C"),
+    /** A card with no rank or suit of its own (a tarot trump, a Switcheroo card): its [Card.face] says what it is. */
+    @SerialName("X") SPECIAL(0, "?");
+
+    companion object {
+        /** Ace to king: the ranks of a standard deck. */
+        val standard: List<Rank> = entries.take(13)
+    }
 }
 
 /**
  * One physical card. [id] is unique within a game and stable for its whole life.
- * A joker has no suit; [suit] is null and [red] tells the two jokers apart.
+ * A joker has no suit; [suit] is null and [red] tells the two jokers apart. [face], when set, names the card in a
+ * deck file (design/decks/<deck>.json): "tarot/major-13", "tarot/cups-knight", "switch/teal-7". Clients draw such
+ * cards from that file; a [Rank.SPECIAL] card has nothing else to go on.
  */
 @Serializable
 data class Card(
@@ -41,12 +52,18 @@ data class Card(
     val rank: Rank,
     val suit: Suit? = null,
     val red: Boolean = suit?.red ?: false,
+    val face: String? = null,
 ) {
     init {
-        require((rank == Rank.JOKER) == (suit == null)) { "only jokers have no suit" }
+        require((rank == Rank.JOKER || rank == Rank.SPECIAL) == (suit == null)) { "only jokers and special cards have no suit" }
+        require(rank != Rank.SPECIAL || face != null) { "a special card needs a face" }
     }
 
-    override fun toString() = if (rank == Rank.JOKER) (if (red) "RJ" else "BJ") else "${rank.label}${suit!!.name.first()}"
+    override fun toString() = when (rank) {
+        Rank.JOKER -> if (red) "RJ" else "BJ"
+        Rank.SPECIAL -> face!!
+        else -> "${rank.label}${suit!!.name.first()}"
+    }
 }
 
 object Decks {
@@ -54,8 +71,102 @@ object Decks {
     fun standard(jokers: Int = 0, firstId: Int = 0): List<Card> {
         var id = firstId
         val cards = mutableListOf<Card>()
-        for (suit in Suit.entries) for (rank in Rank.entries) if (rank != Rank.JOKER) cards += Card(id++, rank, suit)
+        for (suit in Suit.entries) for (rank in Rank.standard) cards += Card(id++, rank, suit)
         repeat(jokers) { i -> cards += Card(id++, Rank.JOKER, null, red = i % 2 == 1) }
         return cards
+    }
+
+    /** Where a special card goes when a hand is sorted: Switcheroo by colour then value, tarot trumps by number. */
+    fun order(c: Card): Int {
+        val f = c.face ?: return c.id
+        if (f.startsWith("switch/")) {
+            val v = SwitchDeck.value(f)
+            val col = SwitchDeck.colour(f)?.let { SwitchDeck.colours.indexOf(it) } ?: 4
+            val vi = v.toIntOrNull() ?: (10 + listOf("skip", "reverse", "draw2", "wild", "wild4", "swap").indexOf(v))
+            return col * 100 + vi
+        }
+        return TarotDeck.major(c) ?: c.id
+    }
+
+    /** A card's name from its [Card.face]: "The Tower", "Knight of Cups", "Teal Skip". */
+    fun name(face: String?): String = when {
+        face == null -> "card"
+        face.startsWith("tarot/") -> TarotDeck.name(face)
+        face.startsWith("switch/") -> SwitchDeck.name(face)
+        else -> face.substringAfterLast("/")
+    }
+}
+
+/**
+ * The 78-card tarot: 22 major arcana ([Rank.SPECIAL], faces "tarot/major-0" to "tarot/major-21") and four suits of
+ * fourteen (ace to 10, page, knight, queen, king) on the usual pairing: wands are clubs, cups hearts, swords spades,
+ * pentacles diamonds. Faces "tarot/<suit>-<rank>" name the Rider-Waite pictures clients draw.
+ */
+object TarotDeck {
+    val majors = listOf(
+        "The Fool", "The Magician", "The High Priestess", "The Empress", "The Emperor", "The Hierophant", "The Lovers",
+        "The Chariot", "Strength", "The Hermit", "Wheel of Fortune", "Justice", "The Hanged Man", "Death", "Temperance",
+        "The Devil", "The Tower", "The Star", "The Moon", "The Sun", "Judgement", "The World",
+    )
+    val suits = linkedMapOf(Suit.CLUBS to "wands", Suit.HEARTS to "cups", Suit.SPADES to "swords", Suit.DIAMONDS to "pentacles")
+    val ranks = Rank.standard.take(10) + listOf(Rank.JACK, Rank.KNIGHT, Rank.QUEEN, Rank.KING)
+    fun rankWord(r: Rank) = when (r) {
+        Rank.ACE -> "ace"; Rank.JACK -> "page"; Rank.KNIGHT -> "knight"; Rank.QUEEN -> "queen"; Rank.KING -> "king"; else -> r.label
+    }
+
+    /** All 78, majors first, ids from [firstId]. */
+    fun cards(firstId: Int = 0): List<Card> {
+        var id = firstId
+        val out = majors.indices.map { Card(id++, Rank.SPECIAL, null, face = "tarot/major-$it") }.toMutableList()
+        for ((suit, word) in suits) for (r in ranks) out += Card(id++, r, suit, face = "tarot/$word-${rankWord(r)}")
+        return out
+    }
+
+    /** The major arcana number of [c] (0 for the Fool), or null for a suit card. */
+    fun major(c: Card): Int? = c.face?.takeIf { it.startsWith("tarot/major-") }?.removePrefix("tarot/major-")?.toIntOrNull()
+
+    fun name(face: String): String {
+        val key = face.removePrefix("tarot/")
+        key.removePrefix("major-").toIntOrNull()?.takeIf { key.startsWith("major-") }?.let { return majors[it] }
+        val (suit, rank) = key.split("-").let { it[0] to it.getOrElse(1) { "" } }
+        val r = when (rank) { "ace" -> "Ace"; "page" -> "Page"; "knight" -> "Knight"; "queen" -> "Queen"; "king" -> "King"; else -> numberWord(rank) }
+        return "$r of ${suit.replaceFirstChar { it.uppercase() }}"
+    }
+
+    private fun numberWord(n: String) = when (n) {
+        "2" -> "Two"; "3" -> "Three"; "4" -> "Four"; "5" -> "Five"; "6" -> "Six"; "7" -> "Seven"; "8" -> "Eight"; "9" -> "Nine"; "10" -> "Ten"; else -> n
+    }
+}
+
+/**
+ * Switcheroo's own deck, 104 cards: four colours (coral sun, gold star, teal wave, plum moon), each with two of
+ * every number from 1 to 9 and two each of Skip, Reverse and Draw 2; plus four Wilds, two Wild Draw 4 and two Swaps.
+ * Faces: "switch/<colour>-<n|skip|reverse|draw2>", "switch/wild", "switch/wild4", "switch/swap".
+ */
+object SwitchDeck {
+    val colours = listOf("coral", "gold", "teal", "plum")
+    val actions = listOf("skip", "reverse", "draw2")
+
+    fun cards(firstId: Int = 0): List<Card> {
+        var id = firstId
+        val out = mutableListOf<Card>()
+        for (c in colours) repeat(2) {
+            for (n in 1..9) out += Card(id++, Rank.SPECIAL, null, face = "switch/$c-$n")
+            for (a in actions) out += Card(id++, Rank.SPECIAL, null, face = "switch/$c-$a")
+        }
+        repeat(4) { out += Card(id++, Rank.SPECIAL, null, face = "switch/wild") }
+        repeat(2) { out += Card(id++, Rank.SPECIAL, null, face = "switch/wild4") }
+        repeat(2) { out += Card(id++, Rank.SPECIAL, null, face = "switch/swap") }
+        return out
+    }
+
+    /** The card's colour, or null for a wild card. */
+    fun colour(face: String?): String? = face?.removePrefix("switch/")?.substringBefore("-", "")?.takeIf { it in colours }
+    /** "7", "skip", "reverse", "draw2", "wild", "wild4" or "swap". */
+    fun value(face: String?): String = face?.removePrefix("switch/")?.let { if ("-" in it) it.substringAfter("-") else it }.orEmpty()
+
+    fun name(face: String): String {
+        val v = when (val x = value(face)) { "skip" -> "Skip"; "reverse" -> "Reverse"; "draw2" -> "Draw 2"; "wild" -> "Wild"; "wild4" -> "Wild Draw 4"; "swap" -> "Swap"; else -> x }
+        return colour(face)?.let { "${it.replaceFirstChar { c -> c.uppercase() }} $v" } ?: v
     }
 }

@@ -438,3 +438,41 @@ Checklist:
 - [ ] Five-card draw: discard two, take one back, draw; the four-with-an-ace rule; computer players' draws.
 - [ ] Euchre: go alone (both rounds); partner shows "sitting out"; three-card tricks; 4 points for all five.
 - [ ] Game list: search "poker", "solitaire", a typo-free partial name; the filter; each sort; landscape.
+
+## New games before Phase 7: Switcheroo, Ladder Rummy, tarot (2026-12-12, not device tested)
+
+- **Card format and protocol 2.** Cards can carry a `face` naming a picture in a deck (`tarot/major-16`,
+  `tarot/cups-knight`, `switch/teal-7`); new ranks `KNIGHT` ("C") and `SPECIAL` ("X", no suit, the face says what it
+  is). `PROTOCOL_VERSION` is 2: older Android guests are told to update. Options can be `selection` moves (the client
+  sends the selected cards), used for laying down melds and setting aside the tarot dog.
+- **Switcheroo** (`core/Switcheroo.kt`, deck `SwitchDeck`): our own 104-card deck, four colours with a symbol each
+  (coral sun, gold star, teal wave, plum moon), Skip, Reverse, Draw 2, Wild, Wild Draw 4 and an original Swap card
+  (wild, then trade hands with anyone). Card art drawn by both clients from `design/cards.json` (`switch`).
+- **Ladder Rummy** (`core/LadderRummy.kt`): two decks and four jokers, ten cards, eight goals of sets and runs (runs any
+  suits), lay the whole goal down at once, then add to any meld; can't discard the card just taken from the pile.
+  Melds lie in groups on the table (`vars.groups`, `grouped()` in both clients). A game takes many rounds.
+- **Tarot reading** (`core/TarotReading.kt`, lines in `TarotMeanings.kt`, our own words): one card, past-present-
+  future, or a five-card cross; turn cards one by one; some land upside down. "For fun only" in the status, guide and
+  every reading. The reading shows in a panel under the status (`vars.reading`).
+- **French Tarot** (`core/FrenchTarot.kt`, standalone, on the trick table vars): four players, 18 cards and a dog of
+  six, bids Petite to Garde contre, the taker sets six aside, must follow, trump and overtrump, the Excuse, oudler
+  targets 56/51/41/36, four hands a game. Bonuses (handfuls, little one at the end, slam) left out on purpose.
+- **Tarot art**: 78 Rider-Waite-Smith scans (1910 'Pamela-A' printing, public domain) from Wikimedia Commons by
+  `tools/make-tarot.sh`, which checks each file is marked public domain; list in `assets/cards-tarot/SOURCES.md`.
+  One copy (`web/static/tarot/`, 5 MB); the app reads it from its copy of the web client. Tarot cards get a corner
+  tab (trump number, or rank and French suit pip) so a fanned hand can be read.
+- New game group "Tarot" (reading and French Tarot).
+- Defaults chosen alone: Switcheroo 7 cards, no stacking of draw cards, Wild Draw 4 playable any time; Ladder Rummy
+  goals and points (5/10/15/25); one in three tarot cards upside down; French Tarot four hands.
+
+Checklist:
+- [ ] Older phone as guest (v0.1.2) is asked to update (protocol 2).
+- [ ] Switcheroo with computer players: Skip, Reverse (two players: plays again), Draw 2, Wild, Wild Draw 4, Swap
+  (pick a player); the colour symbols readable on a small phone; "1 card!" badge.
+- [ ] Ladder Rummy: select your goal's cards and Lay down; add to melds; the "you just took that card" refusal;
+  Next round; melds readable on the phone and tablet.
+- [ ] Tarot reading: each spread, Turn the next card, Turn them all, an upside-down card, the reading panel (phone
+  portrait and landscape, tablet, browser).
+- [ ] French Tarot with three computers: bidding, setting six aside (kings refused), overtrump refusal, Excuse,
+  the result line, four hands to the end. Hand of 18 readable from the corner tabs.
+- [ ] Tarot pictures sharp enough on the tablet; first load time in the browser.

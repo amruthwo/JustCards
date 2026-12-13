@@ -91,7 +91,7 @@ object Klondike : Solitaire {
                     fits(state, cards, action.to) -> null
                     action.to in foundations -> Reason("home", if (state.zone(action.to)!!.cards.isEmpty()) "A foundation starts with an ace." else "Foundations build up by suit: the next card of the same suit.")
                     state.zone(action.to)!!.cards.isEmpty() -> Reason("king", "Only a king can go into an empty column.")
-                    else -> Reason("column", "Columns build down in alternating colours: a ${cardName(cards.first())} needs a ${if (red(cards.first())) "black" else "red"} ${Rank.entries.firstOrNull { it.value == cards.first().rank.value + 1 && it != Rank.JOKER }?.label ?: "card"}.")
+                    else -> Reason("column", "Columns build down in alternating colours: a ${cardName(cards.first())} needs a ${if (red(cards.first())) "black" else "red"} ${Rank.standard.firstOrNull { it.value == cards.first().rank.value + 1 }?.label ?: "card"}.")
                 }
             }
             is Action.Draw, is Action.Flip -> Reason("stock", "Tap the stock to turn a card over.")

@@ -39,7 +39,7 @@ interface Solitaire : Game {
         fun red(c: Card) = c.suit == Suit.HEARTS || c.suit == Suit.DIAMONDS
 
         /** The rank one above [r] ("a 6 needs a 7"), for messages. */
-        fun above(r: Rank) = Rank.entries.firstOrNull { it.value == r.value + 1 && it != Rank.JOKER }
+        fun above(r: Rank) = Rank.standard.firstOrNull { it.value == r.value + 1 }
 
         /** Turns the top card of every column in [columns] face up, if it is face down. */
         fun turnUp(state: GameState, columns: List<String>): GameState {

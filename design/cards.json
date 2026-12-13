@@ -28,5 +28,34 @@
       "10": [[0.32, 0.2], [0.68, 0.2], [0.5, 0.3], [0.32, 0.4], [0.68, 0.4], [0.32, 0.6], [0.68, 0.6], [0.5, 0.7], [0.32, 0.8], [0.68, 0.8]]
     }
   },
-  "court": { "insetX": 42, "insetY": 40, "radius": 10, "letterSize": 96, "pipSize": 54 }
+  "court": { "insetX": 42, "insetY": 40, "radius": 10, "letterSize": 96, "pipSize": 54 },
+  "switch": {
+    "_comment": "Switcheroo's own deck: card colour, the colour's symbol (also for colour-blind players), action glyphs. Paths in a 100 x 100 box, nonzero fill.",
+    "colours": {
+      "coral": "#E4572E",
+      "gold": "#D99A1E",
+      "teal": "#16907E",
+      "plum": "#7A4E9C"
+    },
+    "wild": "#2B2D42",
+    "symbols": {
+      "coral": "M50 25 A25 25 0 1 1 49.9 25 Z M98.0 50.0 L81.5 55.4 L81.5 44.6 Z M83.9 83.9 L68.5 76.1 L76.1 68.5 Z M50.0 98.0 L44.6 81.5 L55.4 81.5 Z M16.1 83.9 L23.9 68.5 L31.5 76.1 Z M2.0 50.0 L18.5 44.6 L18.5 55.4 Z M16.1 16.1 L31.5 23.9 L23.9 31.5 Z M50.0 2.0 L55.4 18.5 L44.6 18.5 Z M83.9 16.1 L76.1 31.5 L68.5 23.9 Z",
+      "gold": "M50 2 L61 37 L98 37 L68 59 L79 95 L50 73 L21 95 L32 59 L2 37 L39 37 Z",
+      "teal": "M4 34 Q19 18 34 34 T64 34 T96 34 L96 50 Q81 34 66 50 T36 50 T4 50 Z M4 62 Q19 46 34 62 T64 62 T96 62 L96 78 Q81 62 66 78 T36 78 T4 78 Z",
+      "plum": "M62 6 A44 44 0 1 0 62 94 A56 56 0 0 1 62 6 Z"
+    },
+    "glyphs": {
+      "skip": "M50 6 A44 44 0 1 1 49.9 6 Z M50 20 A30 30 0 1 0 50.1 20 Z M22 70 L70 22 L78 30 L30 78 Z",
+      "reverse": "M14 28 L60 28 L60 14 L86 36 L60 58 L60 44 L14 44 Z M86 56 L40 56 L40 42 L14 64 L40 86 L40 72 L86 72 Z",
+      "swap": "M20 86 L20 40 L8 40 L28 12 L48 40 L36 40 L36 86 Z M64 14 L64 60 L52 60 L72 88 L92 60 L80 60 L80 14 Z"
+    },
+    "panel": {
+      "size": 176,
+      "radius": 38
+    },
+    "centreText": 112,
+    "cornerText": 40,
+    "cornerSymbol": 30,
+    "wheel": 64
+  }
 }

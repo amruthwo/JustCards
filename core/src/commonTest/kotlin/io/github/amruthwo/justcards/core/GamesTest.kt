@@ -127,7 +127,7 @@ class GamesTest {
     fun goFishAsking() {
         val s = GoFish.setup(9, listOf(ann, ben))
         val mine = s.handOf("a")!!.cards.map { s.card(it.id).rank }.toSet()
-        val notMine = Rank.entries.first { it != Rank.JOKER && it !in mine }
+        val notMine = Rank.standard.first { it !in mine }
         assertEquals("not_held", s.rejected(Action.Choose("a", "ask", notMine.label, "b")).code)
         assertEquals("bad_target", s.rejected(Action.Choose("a", "ask", mine.first().label, "a")).code)
         assertEquals("ask_instead", s.rejected(Action.Draw("a", GameState.DECK, GameState.handId("a"))).code)

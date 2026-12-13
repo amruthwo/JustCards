@@ -18,7 +18,7 @@ class HoldemTest {
     /** Cards from "AS KH 10D" style names; ids are made up but distinct. */
     private fun cards(s: String) = s.split(" ").mapIndexed { i, t ->
         val suit = when (t.last()) { 'S' -> Suit.SPADES; 'H' -> Suit.HEARTS; 'C' -> Suit.CLUBS; else -> Suit.DIAMONDS }
-        Card(i, Rank.entries.first { it.label == t.dropLast(1) && it != Rank.JOKER }, suit)
+        Card(i, Rank.standard.first { it.label == t.dropLast(1) }, suit)
     }
     private fun best(s: String) = PokerHands.best(cards(s))
 

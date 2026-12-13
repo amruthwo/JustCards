@@ -105,7 +105,11 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             owned(state, t, seats, selected, slots)
             return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW)
         }
-        if (landscape) {
+        if (game?.vars?.get("layout") == "reading") {
+            // A tarot reading: no piles to play with, so the spread gets the whole middle.
+            deckRect = OFF; discardRect = OFF
+            tableRect = Rect(pad, midTop, w - pad, midBottom)
+        } else if (landscape) {
             val y = midTop + (midBottom - midTop - cardH) / 2
             deckRect = Rect(pad * 2, y, pad * 2 + cardW, y + cardH)
             discardRect = Rect(deckRect.right + gap, y, deckRect.right + gap + cardW, y + cardH)
@@ -119,7 +123,19 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
         state.zone(GameState.DECK)?.let { stack(it.id, it.cards.map { c -> c.id }, deckRect, false, slots) }
         state.zone(GameState.DISCARD)?.let { stack(it.id, it.cards.map { c -> c.id }, discardRect, true, slots) }
-        state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null }.forEach { z -> spread(z.id, z.cards.map { it.id }, tableRect, selected, slots) }
+        val groups = game?.vars?.get("groups")?.split(",")?.mapNotNull { it.toIntOrNull() }
+        state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null }.forEach { z ->
+            if (z.id == GameState.TABLE && groups != null) grouped(z.id, z.cards.map { it.id }, groups, tableRect, slots)
+            else spread(z.id, z.cards.map { it.id }, tableRect, selected, slots,
+                // A tarot reading shows its few cards large, side by side.
+                if (game?.vars?.get("layout") == "reading") min(tableRect.width / (z.cards.size * 1.12f), dp(220f)) else cardW)
+        }
+        // A tarot reading: cards dealt upside down lie that way.
+        state.zone(GameState.TABLE)?.let { z ->
+            game?.vars?.get("reversed")?.split(",")?.mapNotNull { it.toIntOrNull() }?.forEach { i ->
+                z.cards.getOrNull(i)?.let { p -> slots[p.id]?.let { slots[p.id] = it.copy(rotation = 180f) } }
+            }
+        }
 
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW)
     }
@@ -296,10 +312,10 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     }
 
     /** The table: rows of overlapping cards, centred. */
-    private fun spread(zone: String, ids: List<Int>, r: Rect, selected: Set<Int>, out: MutableMap<Int, Slot>) {
+    private fun spread(zone: String, ids: List<Int>, r: Rect, selected: Set<Int>, out: MutableMap<Int, Slot>, most: Float = cardW) {
         val n = ids.size
         if (n == 0) return
-        val tw = min(cardW, r.height / aspect)
+        val tw = min(most, r.height / aspect)
         val th = tw * aspect
         val minStep = tw * 0.34f
         val perRow = max(1, ((r.width - tw) / minStep).toInt() + 1)
@@ -316,6 +332,44 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             inRow.forEachIndexed { k, id ->
                 val i = row * perRow + k
                 out[id] = Slot(left + k * step, top + row * rowStep - if (id in selected) lift else 0f, tw, 0f, 500f + i, zone, i)
+            }
+        }
+    }
+
+    /**
+     * Melds (Ladder Rummy): the table's cards in groups of [sizes], each a tight fan, groups side by side and wrapping
+     * into rows, cards shrunk until everything fits. Mirrors grouped() in web/src/table.ts.
+     */
+    private fun grouped(zone: String, ids: List<Int>, sizes: List<Int>, r: Rect, out: MutableMap<Int, Slot>) {
+        if (ids.isEmpty()) return
+        var tw = min(cardW, r.height / aspect)
+        var rows: List<List<Int>> = emptyList()
+        fun widthOf(k: Int) = tw + (k - 1) * tw * 0.3f
+        while (true) {
+            val th = tw * aspect
+            val out2 = mutableListOf<MutableList<Int>>()
+            var used = 0f
+            sizes.forEachIndexed { g, k ->
+                val gw = widthOf(k)
+                if (out2.isEmpty() || used + tw * 0.35f + gw > r.width) { out2 += mutableListOf(g); used = gw } else { out2.last() += g; used += tw * 0.35f + gw }
+            }
+            rows = out2
+            if (rows.size * th * 1.06f <= r.height || tw < dp(18f)) break
+            tw *= 0.9f
+        }
+        val th = tw * aspect
+        val starts = sizes.runningFold(0) { a, b -> a + b }
+        val top = r.top + max(0f, (r.height - rows.size * th * 1.06f) / 2)
+        rows.forEachIndexed { row, gs ->
+            val total = gs.sumOf { widthOf(sizes[it]).toDouble() }.toFloat() + tw * 0.35f * (gs.size - 1)
+            var x = r.left + (r.width - total) / 2
+            for (g in gs) {
+                for (k in 0 until sizes[g]) {
+                    val i = starts[g] + k
+                    val id = ids.getOrNull(i) ?: continue
+                    out[id] = Slot(x + k * tw * 0.3f, top + row * th * 1.06f, tw, 0f, 500f + i, zone, i)
+                }
+                x += widthOf(sizes[g]) + tw * 0.35f
             }
         }
     }

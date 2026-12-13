@@ -89,7 +89,11 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     owned(v, me, table, cardW, seats, selected, slots);
     return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
   }
-  if (landscape) {
+  if (v.game?.vars.layout === "reading") {
+    // A tarot reading: no piles to play with, so the spread gets the whole middle.
+    deck = OFF; discard = OFF;
+    table = { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
+  } else if (landscape) {
     const y = midTop + (midBottom - midTop - cardH) / 2;
     deck = { x: pad * 2, y, w: cardW, h: cardH };
     discard = { x: deck.x + cardW + gap, y, w: cardW, h: cardH };
@@ -111,10 +115,15 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     });
   }
   const tz = zone(TABLE);
-  if (tz && tz.cards.length) {
+  const groups = v.game?.vars.groups?.split(",").map(Number).filter((n) => n > 0);
+  if (tz && tz.cards.length && groups) {
+    grouped(tz, groups, table, cardW, slots);
+  } else if (tz && tz.cards.length) {
     // Free play and the other games: rows of overlapping cards, centred.
     const n = tz.cards.length;
-    const tw = Math.min(cardW, table.h / ASPECT), th = tw * ASPECT;
+    // A tarot reading shows its few cards large, side by side.
+    const most = v.game?.vars.layout === "reading" ? Math.min(table.w / (n * 1.12), 220) : cardW;
+    const tw = Math.min(most, table.h / ASPECT), th = tw * ASPECT;
     const perRow = Math.max(1, Math.floor((table.w - tw) / (tw * 0.34)) + 1);
     const rows = Math.ceil(n / perRow);
     const rowStep = rows <= 1 ? 0 : Math.min(th * 0.55, (table.h - th) / (rows - 1));
@@ -130,7 +139,51 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
       }
     }
   }
+  // A tarot reading: cards dealt upside down lie that way.
+  const reversed = (v.game?.vars.reversed ?? "").split(",").filter(Boolean).map(Number);
+  for (const i of reversed) {
+    const sl = slots.find((x) => x.zone === TABLE && x.index === i);
+    // Cards turn about their top-left corner (style.css), so move the corner to keep the card in its place.
+    if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
+  }
   return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
+}
+
+/**
+ * Melds (Ladder Rummy): the table's cards in groups of [sizes], each a tight fan, groups side by side and wrapping
+ * into rows, cards shrunk until everything fits. A port of TableLayout.grouped.
+ */
+function grouped(tz: ZoneView, sizes: number[], r: Rect, cardW: number, slots: Slot[]) {
+  let tw = Math.min(cardW, r.h / ASPECT);
+  let rows: number[][] = [];
+  const widthOf = (k: number) => tw + (k - 1) * tw * 0.3;
+  for (;;) {
+    const th = tw * ASPECT;
+    rows = [];
+    let used = 0;
+    sizes.forEach((k, g) => {
+      const gw = widthOf(k);
+      if (!rows.length || used + tw * 0.35 + gw > r.w) { rows.push([g]); used = gw; } else { rows[rows.length - 1].push(g); used += tw * 0.35 + gw; }
+    });
+    if (rows.length * th * 1.06 <= r.h || tw < 18) break;
+    tw *= 0.9;
+  }
+  const th = tw * ASPECT;
+  const starts = [0];
+  for (const k of sizes) starts.push(starts[starts.length - 1] + k);
+  const top = r.y + Math.max(0, (r.h - rows.length * th * 1.06) / 2);
+  rows.forEach((gs, row) => {
+    const total = gs.reduce((a, g) => a + widthOf(sizes[g]), 0) + tw * 0.35 * (gs.length - 1);
+    let x = r.x + (r.w - total) / 2;
+    for (const g of gs) {
+      for (let k = 0; k < sizes[g]; k++) {
+        const i = starts[g] + k;
+        if (i >= tz.cards.length) continue;
+        slots.push({ key: keyOf(tz, i), card: tz.cards[i], zone: TABLE, index: i, w: tw, x: x + k * tw * 0.3, y: top + row * th * 1.06, rot: 0, z: 500 + i, shown: true });
+      }
+      x += widthOf(sizes[g]) + tw * 0.35;
+    }
+  });
 }
 
 const OFF: Rect = { x: -100000, y: -100000, w: 0, h: 0 };
@@ -226,7 +279,7 @@ export class Renderer {
       const c = s.card;
       const faceKey = c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${theme.id}|${opts.fourColor}` : `back|${theme.id}`;
       if (this.faces.get(s.key) !== faceKey) {
-        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red }, theme.card, { fourColor: opts.fourColor, dark: theme.dark }) : back;
+        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face }, theme.card, { fourColor: opts.fourColor, dark: theme.dark }) : back;
         (el.querySelector(".back") as HTMLElement).innerHTML = back;
         this.faces.set(s.key, faceKey);
       }

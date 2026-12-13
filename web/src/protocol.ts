@@ -2,22 +2,22 @@
 // Wire types. These mirror core/.../Protocol.kt, Views.kt and Actions.kt; ProtocolTest.jsonShapeIsStable pins the JSON.
 import type { SuitCode } from "./design";
 
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 export const CLOSE_REPLACED = 4000;
 export const CLOSE_REMOVED = 4001;
 
-export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K" | "JK";
+export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K" | "JK" | "C" | "X";
 export type ZoneKind = "deck" | "discard" | "hand" | "table";
 
 /** A card as you see it: no id, rank or suit when you aren't allowed to see its face. */
-export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean }
+export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean; face?: string }
 export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
 export interface Player { id: string; name: string; emoji: string; color: number }
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
 export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean; game?: GameView; waiting?: Player[]; ccw?: boolean }
 
 /** A move the game offers now (core Game.kt Option). Shown greyed with [reason] when not enabled. */
-export interface Option { label: string; action: Action; enabled?: boolean; reason?: string; cards?: number[]; primary?: boolean }
+export interface Option { label: string; action: Action; enabled?: boolean; reason?: string; cards?: number[]; primary?: boolean; selection?: boolean }
 export interface Hint { text: string; cards?: number[] }
 export interface GameView {
   id: string; name: string; turn?: string | null; status: string; scores: Record<string, number>; scoreLabel: string;

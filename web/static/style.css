@@ -80,6 +80,11 @@ dialog .check { display: flex; gap: 10px; align-items: center; }
 #gameStatus { flex: 1; font-weight: 600; }
 #guideBtn { background: transparent; color: inherit; border: 1px solid rgba(255,255,255,.4); padding: 4px 10px; font-size: 13px; }
 #hint { opacity: .85; font-size: 13px; margin-top: 2px; }
+/* A tarot reading: one paragraph a card, scrolling when long. */
+#reading { margin-top: 6px; max-height: 26vh; overflow-y: auto; background: rgba(255,255,255,.10); border-radius: 16px; padding: 8px 12px; font-size: 14px; line-height: 1.35; }
+#reading b { display: block; font-size: 14px; }
+#reading p { margin: 0 0 6px; opacity: .92; }
+#reading .note { opacity: .75; font-size: 12px; margin: 0; }
 .card.hinted .front { filter: drop-shadow(0 0 2px var(--selected)) drop-shadow(0 0 2px var(--selected)); }
 #bar button.off { opacity: .45; }
 #bar .waiting { color: rgba(255,255,255,.8); font-size: 14px; padding: 8px; }

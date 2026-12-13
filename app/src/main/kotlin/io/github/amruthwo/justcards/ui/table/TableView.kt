@@ -207,7 +207,7 @@ fun TableView(
             val placed = zone.cards[slot.index]
             val card = state.cards.getValue(id)
             val visible = Views.canSee(zone, placed, me)
-            val face = if (visible) Face(card.rank, card.suit, card.red) else Face(null, null, false)
+            val face = if (visible) Face(card.rank, card.suit, card.red, card.face) else Face(null, null, false)
 
             val pos = remember { Animatable(Offset(slot.x, slot.y), Offset.VectorConverter) }
             val rot = remember { Animatable(slot.rotation) }

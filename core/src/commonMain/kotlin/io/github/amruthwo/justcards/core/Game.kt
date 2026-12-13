@@ -12,6 +12,8 @@ import kotlinx.serialization.Serializable
  * buttons without knowing any rules. [enabled] false means it is shown greyed out with [reason] as the explanation.
  * [cards]: shown only while exactly these cards (or a subset, see [Option.matches]) are selected, such as "Play"
  * for a card in your hand or "Ask Bob for 7s" while a 7 is selected. [primary] marks the most likely choice.
+ * [selection]: a [Action.Move] the client sends with the selected cards in place of its own (empty) list, such as
+ * "Lay down" for a hand of melds; shown while the selection is among [cards].
  */
 @Serializable
 data class Option(
@@ -21,9 +23,13 @@ data class Option(
     @EncodeDefault(EncodeDefault.Mode.NEVER) val reason: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val cards: List<Int> = emptyList(),
     @EncodeDefault(EncodeDefault.Mode.NEVER) val primary: Boolean = false,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val selection: Boolean = false,
 ) {
     /** Whether this option belongs with the current selection: none for card-less options, or one of its cards. */
     fun matches(selected: Set<Int>): Boolean = if (cards.isEmpty()) selected.isEmpty() else selected.isNotEmpty() && selected.all { it in cards }
+
+    /** The action to send for this option with [selected] cards: [action], filled in when [selection] is set. */
+    fun actionFor(selected: Collection<Int>): Action = (action as? Action.Move)?.takeIf { selection }?.copy(cards = selected.toList()) ?: action
 }
 
 /** A nudge for beginners: what to look at ([cards]) and what to do ([text]). */
@@ -119,10 +125,15 @@ object GameRules {
     /** "7s", "Aces", "Kings", "10s": a rank in the plural. */
     fun plural(r: Rank) = when (r) {
         Rank.ACE -> "Aces"; Rank.JACK -> "Jacks"; Rank.QUEEN -> "Queens"; Rank.KING -> "Kings"; Rank.JOKER -> "Jokers"
+        Rank.KNIGHT -> "Knights"; Rank.SPECIAL -> "Cards"
         else -> "${r.label}s"
     }
 
     fun suitName(s: Suit) = when (s) { Suit.SPADES -> "spades"; Suit.HEARTS -> "hearts"; Suit.CLUBS -> "clubs"; Suit.DIAMONDS -> "diamonds" }
     fun suitSymbol(s: Suit) = when (s) { Suit.SPADES -> "♠"; Suit.HEARTS -> "♥"; Suit.CLUBS -> "♣"; Suit.DIAMONDS -> "♦" }
-    fun cardName(c: Card) = if (c.rank == Rank.JOKER) "joker" else "${c.rank.label}${suitSymbol(c.suit!!)}"
+    fun cardName(c: Card) = when (c.rank) {
+        Rank.JOKER -> "joker"
+        Rank.SPECIAL -> Decks.name(c.face)
+        else -> "${c.rank.label}${suitSymbol(c.suit!!)}"
+    }
 }

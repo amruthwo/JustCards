@@ -25,4 +25,17 @@ object Courts {
             app.assets.open("courts/$name.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
         }.getOrNull()?.also { cache[name] = it }
     }
+
+    /**
+     * Rider-Waite-Smith tarot pictures (public domain, tools/make-tarot.sh), read from the web client's copy in
+     * assets/web/tarot/. A few dozen are kept (about 1 MB each decoded); a full spread of a deck isn't on screen at once.
+     */
+    private val tarot = object : android.util.LruCache<String, ImageBitmap>(28) {}
+
+    fun tarot(face: String): ImageBitmap? {
+        val key = face.removePrefix("tarot/")
+        return tarot.get(key) ?: runCatching {
+            app.assets.open("web/tarot/$key.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
+        }.getOrNull()?.also { tarot.put(key, it) }
+    }
 }

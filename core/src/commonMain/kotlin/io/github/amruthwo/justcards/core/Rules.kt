@@ -50,7 +50,7 @@ object Freestyle : Game, Rules by FreestyleRules {
 
 /** Every game the host can start. */
 object Games {
-    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, GoFish, Blackjack, Holdem, FiveCardDraw, Hearts, Spades, Euchre, Klondike, FreeCell, Spider) }
+    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, Switcheroo, LadderRummy, GoFish, Blackjack, Holdem, FiveCardDraw, Hearts, Spades, Euchre, Klondike, FreeCell, Spider, TarotReading, FrenchTarot) }
     fun byId(id: String): Game = all.firstOrNull { it.id == id } ?: Freestyle
 
     const val FREE = "Free play"
@@ -58,8 +58,9 @@ object Games {
     const val CASINO = "Casino and poker"
     const val TRICKS = "Trick-taking"
     const val SOLITAIRE = "Solitaire"
+    const val TAROT = "Tarot"
     /** The groups of the game list, in order. */
-    val groups = listOf(FREE, FAMILY, CASINO, TRICKS, SOLITAIRE)
+    val groups = listOf(FREE, FAMILY, CASINO, TRICKS, SOLITAIRE, TAROT)
 
     /** Games whose name, blurb or group mentions [query] (every word of it, any case), in [all]'s order. */
     fun search(query: String, games: List<Game> = all): List<Game> {

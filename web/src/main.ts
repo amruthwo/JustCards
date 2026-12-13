@@ -4,6 +4,7 @@ import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
+import { faceName } from "./cards";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
 /** One-player patience games, played on the host's phone. */
@@ -119,7 +120,8 @@ function zoneRect(id: string | undefined): Rect | null {
 function describe(s: Slot): string {
   const c = s.card;
   let name = "Face-down card";
-  if (c.rank === "JK") name = c.red ? "Red joker" : "Black joker";
+  if (c.face) name = faceName(c.face);
+  else if (c.rank === "JK") name = c.red ? "Red joker" : "Black joker";
   else if (c.rank) {
     const r = ({ A: "Ace", J: "Jack", Q: "Queen", K: "King" } as Record<string, string>)[c.rank] ?? c.rank;
     const suit = ({ S: "spades", H: "hearts", C: "clubs", D: "diamonds" } as Record<string, string>)[c.suit ?? ""] ?? "";
@@ -166,6 +168,21 @@ function drawGame() {
     hint.dataset.text = text;
     hint.innerHTML = "";
     hint.append(badge("★", "hint"), Object.assign(document.createElement("span"), { textContent: text }));
+  }
+  // A tarot reading: vars.reading, a line per card ("Past: The Tower, upside down. ...").
+  const reading = $("reading");
+  const lines = g.vars.reading ?? "";
+  reading.hidden = !lines;
+  if (reading.dataset.text !== lines) {
+    reading.dataset.text = lines;
+    reading.innerHTML = "";
+    for (const line of lines.split("\n").filter(Boolean)) {
+      const cut = line.indexOf(". ");
+      const head = cut > 0 ? line.slice(0, cut) : "";
+      if (head.includes(": ")) {
+        reading.append(Object.assign(document.createElement("b"), { textContent: head + "." }), Object.assign(document.createElement("p"), { textContent: line.slice(cut + 2) }));
+      } else reading.append(Object.assign(document.createElement("p"), { textContent: line, className: "note" }));
+    }
   }
 }
 
@@ -298,7 +315,8 @@ function drawBar() {
     const isBet = (o: Option) => o.action.type === "choose" && o.action.choice === "bet";
     const tap = (o: Option) => {
       if (o.enabled === false) { toast(o.reason ?? "Not now.", "nope"); return; }
-      act(o.action); selected.clear(); draw();
+      // A selection option is a move of whatever is selected.
+      act(o.selection && o.action.type === "move" ? { ...o.action, cards: sel } : o.action); selected.clear(); draw();
     };
     // Bets are poker chips in one row.
     const bets = shown.filter(isBet);

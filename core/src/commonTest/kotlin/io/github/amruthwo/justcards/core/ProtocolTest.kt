@@ -34,6 +34,10 @@ class ProtocolTest {
     /** The exact JSON the TypeScript client relies on (web/src/protocol.ts). Change both together. */
     @Test
     fun jsonShapeIsStable() {
+        // Card faces: sent only for cards that have one.
+        kotlin.test.assertEquals("""{"up":true,"id":3,"rank":"X","face":"tarot/major-16"}""",
+            Wire.json.encodeToString(CardView.serializer(), CardView(true, 3, Rank.SPECIAL, null, null, "tarot/major-16")).replace(",\"red\":null", ""))
+        kotlin.test.assertTrue("face" !in Wire.json.encodeToString(CardView.serializer(), CardView(true, 1, Rank.ACE, Suit.SPADES, false)))
         // Direction of play: absent unless counter-clockwise, so older pages see nothing new.
         val v = PlayerView(1, "p1", emptyList(), emptyList())
         kotlin.test.assertTrue("ccw" !in Wire.encode(ServerMessage.View(v)))

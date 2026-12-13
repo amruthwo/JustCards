@@ -34,8 +34,8 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** What a face shows; null rank means a back. */
-data class Face(val rank: Rank?, val suit: Suit?, val red: Boolean)
+/** What a face shows; null rank means a back. [face] names a card from a deck file (tarot, Switcheroo). */
+data class Face(val rank: Rank?, val suit: Suit?, val red: Boolean, val face: String? = null)
 
 /**
  * Draws cards from design/cards.json, in card units (the geometry's width x height) scaled to the canvas.
@@ -60,7 +60,12 @@ class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, 
     fun draw(scope: DrawScope, f: Face) = with(scope) {
         val s = size.width / g.width
         scale(s, s, pivot = Offset.Zero) {
-            if (f.rank == null) drawBack() else drawFace(f)
+            when {
+                f.rank == null -> drawBack()
+                f.face?.startsWith("tarot/") == true -> drawTarot(f.face)
+                f.face?.startsWith("switch/") == true -> drawSwitch(f.face)
+                else -> drawFace(f)
+            }
         }
     }
 
@@ -102,6 +107,86 @@ class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, 
         }
         text(f.rank!!.label, ix.x, ix.rankBaseline, ix.rankSize, color, maxWidth = ix.rankSize * 0.92f)
         f.suit?.let { pip(it, ix.x, ix.pipTop + ix.pipSize / 2, ix.pipSize, false, color) }
+    }
+
+    /** A tarot card: its picture, as tall as the card, on the theme's card face. */
+    private fun DrawScope.drawTarot(face: String) {
+        val W = g.width; val H = g.height
+        cardShape(this@CardPainter.face)
+        val art = Courts.tarot(face) ?: return
+        val m = g.border * 2.5f
+        val k = min((W - 2 * m) / art.width, (H - 2 * m) / art.height)
+        val w = art.width * k; val h = art.height * k
+        drawImage(art, dstOffset = IntOffset(((W - w) / 2).roundToInt(), ((H - h) / 2).roundToInt()),
+            dstSize = IntSize(w.roundToInt(), h.roundToInt()), filterQuality = FilterQuality.High)
+        tarotIndex(face)
+        rotate(180f, Offset(W / 2, H / 2)) { tarotIndex(face) }
+    }
+
+    /**
+     * The corner tab of a tarot card, so a fanned hand can be read: the trump's number (a star for the Excuse), or
+     * the rank and the French suit pip (wands clubs, cups hearts, swords spades, pentacles diamonds). Mirrors
+     * tarotIndex in web/src/cards.ts.
+     */
+    private fun DrawScope.tarotIndex(face: String) {
+        val key = face.removePrefix("tarot/")
+        val x = 8f; val y = 8f; val w = 46f
+        if (key.startsWith("major-")) {
+            val n = key.removePrefix("major-").toInt()
+            drawRoundRect(ink, Offset(x, y), Size(w, 44f), CornerRadius(10f))
+            text(if (n == 0) "★" else n.toString(), x + w / 2, y + 32, if (n >= 10) 26f else 30f, this@CardPainter.face)
+            return
+        }
+        val suit = when (key.substringBefore("-")) { "wands" -> Suit.CLUBS; "cups" -> Suit.HEARTS; "swords" -> Suit.SPADES; else -> Suit.DIAMONDS }
+        val color = if (suit.red) red else ink
+        val label = when (val r = key.substringAfter("-")) { "ace" -> "1"; "page" -> "J"; "knight" -> "C"; "queen" -> "Q"; "king" -> "K"; else -> r }
+        drawRoundRect(this@CardPainter.face, Offset(x, y), Size(w, 76f), CornerRadius(10f))
+        drawRoundRect(edge, Offset(x, y), Size(w, 76f), CornerRadius(10f), style = Stroke(2f))
+        text(label, x + w / 2, y + 32, 30f, color, maxWidth = w - 12)
+        pip(suit, x + w / 2, y + 54, 26f, false, color)
+    }
+
+    /** One of Switcheroo's own cards. Mirrors switchSvg in web/src/cards.ts. */
+    private fun DrawScope.drawSwitch(face: String) {
+        val W = g.width; val H = g.height
+        val sw = g.switch
+        val colour = io.github.amruthwo.justcards.core.SwitchDeck.colour(face)
+        val value = io.github.amruthwo.justcards.core.SwitchDeck.value(face)
+        val fill = hex(colour?.let { sw.colours.getValue(it) } ?: sw.wild)
+        val white = Color.White
+        cardShape(fill)
+        // The white panel in the middle, with the value in the card's colour (wild cards: the four-colour wheel).
+        val p = sw.panel.size
+        drawRoundRect(white, Offset((W - p) / 2, (H - p) / 2), Size(p, p), CornerRadius(sw.panel.radius))
+        val cx = W / 2; val cy = H / 2
+        fun glyph(d: String, x: Float, y: Float, size: Float, c: Color) = translate(x - size / 2, y - size / 2) {
+            scale(size / 100f, size / 100f, Offset.Zero) { drawPath(switchPath(d), c) }
+        }
+        fun wheel(x: Float, y: Float, r: Float) = sw.colours.values.forEachIndexed { i, hx ->
+            drawArc(hex(hx), -90f + i * 90f, 90f, true, Offset(x - r, y - r), Size(2 * r, 2 * r))
+        }
+        when (value) {
+            "skip", "reverse" -> glyph(sw.glyphs.getValue(value), cx, cy, 120f, fill)
+            "draw2" -> text("+2", cx, cy + sw.centreText * 0.36f, sw.centreText, fill)
+            "wild" -> wheel(cx, cy, sw.wheel)
+            "wild4" -> { wheel(cx, cy, sw.wheel); text("+4", cx, cy + sw.centreText * 0.3f, sw.centreText * 0.8f, white) }
+            "swap" -> { wheel(cx, cy, sw.wheel); glyph(sw.glyphs.getValue("swap"), cx, cy, 96f, white) }
+            else -> text(value, cx, cy + sw.centreText * 0.36f, sw.centreText, fill)
+        }
+        // Corners: the value small, and the colour's symbol under it, both white.
+        val corner = {
+            val x = g.index.x + 4
+            when (value) {
+                "skip", "reverse", "swap" -> glyph(sw.glyphs.getValue(value), x, 34f, sw.cornerText, white)
+                "wild" -> wheel(x, 34f, sw.cornerText * 0.42f)
+                "draw2" -> text("+2", x, 48f, sw.cornerText, white)
+                "wild4" -> text("+4", x, 48f, sw.cornerText, white)
+                else -> text(value, x, 48f, sw.cornerText, white)
+            }
+            colour?.let { glyph(sw.symbols.getValue(it), x, 76f, sw.cornerSymbol, white) }
+        }
+        corner()
+        rotate(180f, Offset(W / 2, H / 2)) { corner() }
     }
 
     private fun DrawScope.drawFace(f: Face) {
@@ -172,5 +257,7 @@ class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, 
         private fun parse(d: String) = PathParser().parsePathString(d).toPath()
         private val paths by lazy { Design.cards.suits.mapValues { parse(it.value) } }
         private val star by lazy { parse(Design.cards.star) }
+        private val switchPaths = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.Path>()
+        private fun switchPath(d: String) = switchPaths.getOrPut(d) { parse(d) }
     }
 }

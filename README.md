@@ -19,10 +19,15 @@ at a campsite with no signal. Nothing leaves the room.
   friend's seat to hand it to them face down. Play any game you already know, or make one up.
 - **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Blackjack, Texas Hold'em and five-card draw (play
   money only), Hearts, Spades, Euchre (with going alone), and three solitaires: Klondike, FreeCell and Spider.
+  Two games of our own: Switcheroo, a shedding game with its own deck of colours and action cards, and Ladder
+  Rummy, a contract rummy with a ladder of eight goals.
+- **Tarot.** French Tarot, the trick-taking game, played with the full 78-card deck, and a light-hearted tarot reading
+  for parties (just for fun, not a prediction). The pictures are Pamela Colman Smith's from the 1909 Rider-Waite-Smith
+  deck, which is in the public domain.
   The game list is grouped, with search and a filter for games everyone at the table can play. Every game has a short how-to-play guide. Optional hints suggest a move and
   highlight the cards, and when a move isn't allowed, the app says why.
 - **Computer players.** Short of people? Computer players fill the empty seats in the poker games, Hearts, Spades
-  and Euchre, and play against you in Crazy Eights and Go Fish. They only know what a person in their seat would, and they take
+  Euchre and French Tarot, and play against you in Crazy Eights, Switcheroo, Ladder Rummy and Go Fish. They only know what a person in their seat would, and they take
   over the hand of anyone who has to leave mid-game.
 - **Join from anything.** Scan the QR code, type the six-digit code at
   [amruthwo.github.io/JustCards](https://amruthwo.github.io/JustCards/), or pick the game from the list in the
@@ -118,4 +123,5 @@ fix: please report them in the issues.
 
 Code: GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See
 [LICENSE](LICENSE). Court card figures are from Chris Aguilar's Vectorized Playing Cards 1.3 (LGPL-3.0-or-later).
+Tarot pictures are scans of the 1910 printing of the Rider-Waite-Smith deck by Pamela Colman Smith (public domain).
 All artwork, sounds and other assets are listed with their sources and licenses in [ASSETS.md](ASSETS.md).

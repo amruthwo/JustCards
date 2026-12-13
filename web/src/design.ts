@@ -27,6 +27,10 @@ export const cards = cardsJson as unknown as {
   index: { x: number; rankBaseline: number; rankSize: number; pipTop: number; pipSize: number };
   pips: { size: number; aceSize: number; layouts: Record<string, [number, number][]> };
   court: { insetX: number; insetY: number; radius: number; letterSize: number; pipSize: number };
+  switch: {
+    colours: Record<string, string>; wild: string; symbols: Record<string, string>; glyphs: Record<string, string>;
+    panel: { size: number; radius: number }; centreText: number; cornerText: number; cornerSymbol: number; wheel: number;
+  };
 };
 
 export const tokens = themesJson as unknown as {

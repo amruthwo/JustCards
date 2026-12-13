@@ -175,8 +175,10 @@ object Engine {
     private fun sortKey(s: GameState, mode: SortMode, aceHigh: Boolean): (Placed) -> Int = { p ->
         val c = s.cards.getValue(p.id)
         if (c.rank == Rank.JOKER) 10_000 + (if (c.red) 1 else 0)
+        else if (c.rank == Rank.SPECIAL) 20_000 + Decks.order(c)
         else {
-            val r = if (aceHigh && c.rank == Rank.ACE) 14 else c.rank.value
+            // A tarot knight goes between the jack and the queen.
+            val r = if (aceHigh && c.rank == Rank.ACE) 28 else if (c.rank == Rank.KNIGHT) 23 else c.rank.value * 2
             val su = suitOrder.indexOf(c.suit)
             when (mode) {
                 SortMode.SUIT -> su * 100 + r

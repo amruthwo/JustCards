@@ -18,9 +18,15 @@ data class CardGeometry(
     val index: IndexSpec,
     val pips: PipSpec,
     val court: CourtSpec,
+    val switch: SwitchSpec,
 ) {
     @Serializable data class IndexSpec(val x: Float, val rankBaseline: Float, val rankSize: Float, val pipTop: Float, val pipSize: Float)
     @Serializable data class PipSpec(val size: Float, val aceSize: Float, val layouts: Map<String, List<List<Float>>>)
+    /** Switcheroo's deck: colours, each colour's symbol, action glyphs, and sizes in card units. */
+    @Serializable data class SwitchSpec(
+        val colours: Map<String, String>, val wild: String, val symbols: Map<String, String>, val glyphs: Map<String, String>,
+        val panel: Panel, val centreText: Float, val cornerText: Float, val cornerSymbol: Float, val wheel: Float,
+    ) { @Serializable data class Panel(val size: Float, val radius: Float) }
     @Serializable data class CourtSpec(val insetX: Float, val insetY: Float, val radius: Float, val letterSize: Float, val pipSize: Float)
 }
 

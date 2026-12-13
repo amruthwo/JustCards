@@ -2,7 +2,7 @@
 // Draws cards as SVG from design/cards.json. Mirrors app/.../ui/cards/CardPainter.kt: change both together.
 import { cards as G, CardTheme, SuitCode, tokens } from "./design";
 
-export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean }
+export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean; face?: string }
 
 const FONTS = { serif: "Georgia, 'Noto Serif', 'Times New Roman', serif", sans: "system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif" };
 const cache = new Map<string, string>();
@@ -30,11 +30,39 @@ function index(rank: string, suit: SuitCode | undefined, color: string, font: st
   return text + (suit ? pip(suit, ix.x, ix.pipTop + ix.pipSize / 2, ix.pipSize, false, color) : "");
 }
 
+const MAJORS = ["The Fool", "The Magician", "The High Priestess", "The Empress", "The Emperor", "The Hierophant", "The Lovers",
+  "The Chariot", "Strength", "The Hermit", "Wheel of Fortune", "Justice", "The Hanged Man", "Death", "Temperance",
+  "The Devil", "The Tower", "The Star", "The Moon", "The Sun", "Judgement", "The World"];
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** A card's name from its face, for screen readers: "The Tower", "Knight of Cups", "Teal Skip". Mirrors Decks.name. */
+export function faceName(face: string): string {
+  if (face.startsWith("tarot/")) {
+    const key = face.slice(6);
+    if (key.startsWith("major-")) return MAJORS[Number(key.slice(6))] ?? key;
+    const [suit, rank] = key.split("-");
+    const words: Record<string, string> = { ace: "Ace", page: "Page", knight: "Knight", queen: "Queen", king: "King", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" };
+    return `${words[rank] ?? rank} of ${cap(suit)}`;
+  }
+  if (face.startsWith("switch/")) {
+    const key = face.slice(7);
+    const [colour, value] = key.includes("-") ? key.split("-") : ["", key];
+    const v = ({ skip: "Skip", reverse: "Reverse", draw2: "Draw 2", wild: "Wild", wild4: "Wild Draw 4", swap: "Swap" } as Record<string, string>)[value] ?? value;
+    return colour ? `${cap(colour)} ${v}` : v;
+  }
+  return face.slice(face.lastIndexOf("/") + 1);
+}
+
 /** An SVG string for one card face (viewBox = card size). */
 export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean } = {}): string {
   const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}`;
   const hit = cache.get(key);
   if (hit) return hit;
+  if (c.face?.startsWith("tarot/") || c.face?.startsWith("switch/")) {
+    const svg = c.face.startsWith("tarot/") ? tarotSvg(c.face, t) : switchSvg(c.face, t);
+    cache.set(key, svg);
+    return svg;
+  }
   const W = G.width, H = G.height, b = G.border;
   const joker = c.rank === "JK";
   const color = suitColor(t, c.suit, !!c.red, !!opts.fourColor, !!opts.dark);
@@ -65,6 +93,84 @@ export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">${parts.join("")}</svg>`;
   cache.set(key, svg);
   return svg;
+}
+
+function shell(fill: string, t: CardTheme): string {
+  const W = G.width, H = G.height, b = G.border;
+  return `<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${G.radius}" fill="${fill}" stroke="${t.edge}" stroke-width="${b}"/>`;
+}
+
+const TAROT_SUITS: Record<string, SuitCode> = { wands: "C", cups: "H", swords: "S", pentacles: "D" };
+const TAROT_RANKS: Record<string, string> = { ace: "1", page: "J", knight: "C", queen: "Q", king: "K" };
+
+/**
+ * The corner tab of a tarot card, so a fanned hand can be read: the trump's number (a star for the Excuse), or the
+ * rank and the French suit pip that French Tarot uses (wands clubs, cups hearts, swords spades, pentacles diamonds).
+ * Mirrors tarotIndex in CardPainter.kt.
+ */
+function tarotIndex(face: string, t: CardTheme): string {
+  const key = face.slice(6);
+  const font = FONTS[t.font];
+  const x = 8, y = 8, w = 46;
+  if (key.startsWith("major-")) {
+    const n = Number(key.slice(6));
+    return `<rect x="${x}" y="${y}" width="${w}" height="44" rx="10" fill="${t.ink}"/>` +
+      `<text x="${x + w / 2}" y="${y + 32}" font-size="${n >= 10 ? 26 : 30}" text-anchor="middle" font-weight="700" fill="${t.face}" font-family="${font}">${n === 0 ? "★" : n}</text>`;
+  }
+  const [suitWord, rankWord] = key.split("-");
+  const suit = TAROT_SUITS[suitWord];
+  const color = suit === "H" || suit === "D" ? t.red : t.ink;
+  const label = TAROT_RANKS[rankWord] ?? rankWord;
+  const narrow = label.length > 1 ? ` textLength="${w - 12}" lengthAdjust="spacingAndGlyphs"` : "";
+  return `<rect x="${x}" y="${y}" width="${w}" height="76" rx="10" fill="${t.face}" stroke="${t.edge}" stroke-width="2"/>` +
+    `<text x="${x + w / 2}" y="${y + 32}" font-size="30" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}"${narrow}>${label}</text>` +
+    pip(suit, x + w / 2, y + 54, 26, false, color);
+}
+
+/** A tarot card: its Rider-Waite-Smith picture (tools/make-tarot.sh), as tall as the card, on the theme's face. */
+function tarotSvg(face: string, t: CardTheme): string {
+  const W = G.width, H = G.height, m = G.border * 2.5;
+  const img = `<image href="tarot/${face.slice("tarot/".length)}.webp" x="${m}" y="${m}" width="${W - 2 * m}" height="${H - 2 * m}" preserveAspectRatio="xMidYMid meet"/>`;
+  const ix = tarotIndex(face, t);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">${shell(t.face, t)}${img}${ix}<g transform="rotate(180 ${W / 2} ${H / 2})">${ix}</g></svg>`;
+}
+
+/** One of Switcheroo's own cards. Mirrors drawSwitch in CardPainter.kt. */
+function switchSvg(face: string, t: CardTheme): string {
+  const W = G.width, H = G.height, S = G.switch;
+  const key = face.slice("switch/".length);
+  const colour = key.includes("-") ? key.split("-")[0] : undefined;
+  const value = key.includes("-") ? key.slice(key.indexOf("-") + 1) : key;
+  const fill = colour ? S.colours[colour] : S.wild;
+  const font = FONTS.sans;
+  const cx = W / 2, cy = H / 2;
+  const glyph = (d: string, x: number, y: number, size: number, c: string) =>
+    `<path d="${d}" fill="${c}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 100})"/>`;
+  const text = (s: string, x: number, baseline: number, size: number, c: string) =>
+    `<text x="${x}" y="${baseline}" font-size="${size}" text-anchor="middle" font-weight="700" fill="${c}" font-family="${font}">${s}</text>`;
+  const wheel = (x: number, y: number, r: number) => Object.values(S.colours).map((hx, i) => {
+    const a0 = (-90 + i * 90) * Math.PI / 180, a1 = (i * 90) * Math.PI / 180;
+    return `<path d="M${x} ${y} L${x + r * Math.cos(a0)} ${y + r * Math.sin(a0)} A${r} ${r} 0 0 1 ${x + r * Math.cos(a1)} ${y + r * Math.sin(a1)} Z" fill="${hx}"/>`;
+  }).join("");
+  const p = S.panel.size;
+  const parts = [shell(fill, t), `<rect x="${(W - p) / 2}" y="${(H - p) / 2}" width="${p}" height="${p}" rx="${S.panel.radius}" fill="#fff"/>`];
+  switch (value) {
+    case "skip": case "reverse": parts.push(glyph(S.glyphs[value], cx, cy, 120, fill)); break;
+    case "draw2": parts.push(text("+2", cx, cy + S.centreText * 0.36, S.centreText, fill)); break;
+    case "wild": parts.push(wheel(cx, cy, S.wheel)); break;
+    case "wild4": parts.push(wheel(cx, cy, S.wheel), text("+4", cx, cy + S.centreText * 0.3, S.centreText * 0.8, "#fff")); break;
+    case "swap": parts.push(wheel(cx, cy, S.wheel), glyph(S.glyphs.swap, cx, cy, 96, "#fff")); break;
+    default: parts.push(text(value, cx, cy + S.centreText * 0.36, S.centreText, fill));
+  }
+  const x = G.index.x + 4;
+  const corner = [
+    value === "skip" || value === "reverse" || value === "swap" ? glyph(S.glyphs[value], x, 34, S.cornerText, "#fff")
+      : value === "wild" ? wheel(x, 34, S.cornerText * 0.42)
+      : text(value === "draw2" ? "+2" : value === "wild4" ? "+4" : value, x, 48, S.cornerText, "#fff"),
+    colour ? glyph(S.symbols[colour], x, 76, S.cornerSymbol, "#fff") : "",
+  ].join("");
+  parts.push(corner, `<g transform="rotate(180 ${cx} ${cy})">${corner}</g>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">${parts.join("")}</svg>`;
 }
 
 /** An SVG string for the back of a card in this theme. */

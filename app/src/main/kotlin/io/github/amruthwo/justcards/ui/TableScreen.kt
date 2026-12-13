@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -216,7 +217,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val gameButtons: @Composable (Modifier, Boolean) -> Unit = { m, compact ->
             val g = game!!
             fun tap(o: Option) {
-                if (o.enabled) { act(o.action); selected = emptySet() }
+                if (o.enabled) { act(o.actionFor(selected)); selected = emptySet() }
                 else { Feel.buzz(Feel.Buzz.NOPE); pops.show(o.reason ?: "Not now.", PopKind.NOPE) }
             }
             val shown = g.options.filter { it.matches(selected) }
@@ -305,6 +306,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     RoundButton("?", "How to play", hex(theme.ui.onTable)) { showGuide = Games.byId(game.id) }
                 }
                 if (hints) game.hint?.let { HintBubble(it.text, Modifier.padding(top = 4.dp, bottom = 2.dp)) }
+                game.vars["reading"]?.let { ReadingPanel(it, hex(theme.ui.onTable), Modifier.padding(top = 6.dp)) }
             } else if (source.isHost && state.players.size >= 1 && table.last == null && state.seq == 0L) Row(m.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("No rules here.", Modifier.weight(1f), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium)
                 TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Pick a game") }
@@ -314,6 +316,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         // so a long one (or a row of bids) never pushes the buttons out of sight.
         val railStatus: @Composable () -> Unit = {
             if (game != null) Text(game.status, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
+            game?.vars?.get("reading")?.let { ReadingPanel(it, hex(theme.ui.onTable), Modifier.padding(top = 4.dp)) }
         }
         val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
@@ -764,4 +767,20 @@ fun BidButton(label: String, enabled: Boolean, suggested: Boolean, small: Boolea
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = if (label.length > 3) 12.dp else 0.dp),
         colors = if (suggested) androidx.compose.material3.ButtonDefaults.buttonColors() else androidx.compose.material3.ButtonDefaults.filledTonalButtonColors(containerColor = cs.secondaryContainer),
     ) { Text(label, maxLines = 1, style = MaterialTheme.typography.labelLarge, fontSize = if (label.length > 2) 13.sp else 16.sp) }
+}
+
+/** A tarot reading's lines (vars.reading), one card a paragraph, scrolling if long. */
+@Composable
+private fun ReadingPanel(text: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = color.copy(alpha = 0.10f)) {
+        Column(Modifier.heightIn(max = 180.dp).verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = 12.dp, vertical = 8.dp)) {
+            text.split("\n").forEach { line ->
+                val head = line.substringBefore(". ", "")
+                if (head.isNotEmpty() && ": " in head) {
+                    Text(head + ".", color = color, style = MaterialTheme.typography.titleSmall)
+                    Text(line.substringAfter(". "), color = color.copy(alpha = 0.9f), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 6.dp))
+                } else Text(line, color = color.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
+            }
+        }
+    }
 }

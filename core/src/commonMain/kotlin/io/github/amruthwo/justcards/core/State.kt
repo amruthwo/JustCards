@@ -109,10 +109,11 @@ data class GameState(
 
         /**
          * A freestyle table: one shuffled deck face down, a discard pile, a shared table row, and a hand per player.
+         * [cards] replaces the standard deck (tarot, Switcheroo).
          */
-        fun freestyle(seed: Long, players: List<Player>, jokers: Int = 0): GameState {
+        fun freestyle(seed: Long, players: List<Player>, jokers: Int = 0, cards: List<Card>? = null): GameState {
             val rng = SeededRandom(seed)
-            val deck = Decks.standard(jokers)
+            val deck = cards ?: Decks.standard(jokers)
             val order = deck.shuffledWith(rng)
             val zones = buildList {
                 add(Zone(DECK, ZoneKind.DECK, Visibility.HIDDEN, ZoneLayout.STACK, cards = order.map { Placed(it.id, false) }))
