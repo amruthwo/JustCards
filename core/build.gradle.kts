@@ -13,6 +13,8 @@ kotlin {
     js {
         // The games tests play whole games; mocha's default 2 s per test is too short for them.
         nodejs { testTask { useMocha { timeout = "60s" } } }
+        // A library build for the website's deck builder (PackTools), bundled by web/ with esbuild.
+        binaries.library()
     }
 
     sourceSets {

@@ -533,3 +533,45 @@ Checklist:
 Also changed in part 1: with "Make a Wi-Fi for the game" on, Invite players shows the Wi-Fi QR code and the game QR
 code together (side by side on wide screens, stacked on phones), in place of two steps behind a button.
 - [ ] Game Wi-Fi on: both codes show at once; a phone scans the first to join the network, then the second to open the game.
+
+## Phase 7 (part 2): deck builder, pack gallery, gallery in the app (2026-12-12, not device tested)
+
+- **Deck builder** (`docs/builder/`, source `web/src/builder/`, built with `./gradlew :web:builder`; the bundle
+  `docs/builder/builder.js` is committed because Pages serves `docs/` as it is):
+  - Start a new deck or game, open a `.jcdx` (or drop one on the page), or start from a gallery example
+    (`?open=packs/<file>`).
+  - Tabs: About (manifest; the id is built from "your name" and "short name"), Cards, Game, Rules, Credits, Save.
+  - Cards: add pictures (shrunk to 840 px and saved again as WebP, which also drops photo metadata; the first
+    picture sets the deck's shape), a numbered set (big numbers or pips, drawn by the app), text cards, a sheet of
+    cards. Per card: name, suit, rank, corner label, copies, corner index, style blanks, picture. Deck settings
+    cover shape and back (the theme's, a colour or a picture). "Edit as JSON" for everything else.
+  - Game: decks (built-in, this pack's, or another pack's), places, deal steps, turns, scores, tokens.
+  - Saving checks the pack with the app's own checker (`core/src/jsMain/.../PackTools.kt`, Kotlin compiled to JS)
+    and downloads it. The same pack saves to the same bytes. Unused pictures are left out, a 512 px thumbnail is
+    drawn, and `basedOn` is set when an opened pack gets a new id. Before saving, it asks for any missing author,
+    id or cards in plain words, and warns about pictures without credits.
+- **Gallery** (`docs/gallery/`):
+  - Packs live in `packs/<id>-<version>.jcdx`. `index.json` and `thumbs/` are written by `tools/gallery.sh`
+    (devhost `PackTool gallery`).
+  - The pull request check is `.github/workflows/gallery.yml`, running `tools/gallery.sh --check --base <old
+    index>`. It fails on refused packs, wrong file names, duplicates, a missing deck pack, a changed pack without a
+    new version, or a stale index. It prints audience, size and credits for the reviewer.
+  - The page has search, games/decks, an adult switch, Download, and "Open in the builder".
+  - The four examples are the first packs. Their thumbnails are in `examples/thumbs/`, drawn by the builder.
+- **In the app:** Card packs has "Browse the gallery" (`ui/GalleryScreen.kt`, `packs/Gallery.kt`).
+  - It fetches the index from Pages only when opened.
+  - Get downloads the pack, checks size and SHA-256 against the index, then shows the usual import dialog.
+  - A game that needs a deck pack you don't have offers "Get both".
+  - Packs you already have show as Added, or as Update when the gallery has a newer version.
+- The launcher page links to the builder and the gallery. README section added.
+- Fixed: a deck's own rank named like a standard one ("2") is named by the deck ("2 of Red", not "Two of Red").
+
+Checklist (the website parts can be tried on a computer after pushing; the app's gallery needs the push too):
+- [ ] Builder on a laptop: new deck from a few photos, a numbered set, credits, save; open the file on the phone.
+- [ ] Builder on a phone browser and an iPad: the tabs and card editor are usable.
+- [ ] New game: a place for each player, a deal, tokens, rules; save; play it with two phones.
+- [ ] Open a gallery example in the builder, change it, save it under your own name; the app shows "based on".
+- [ ] Gallery page: search, filters, Download, the adult switch.
+- [ ] App: Card packs > Browse the gallery > Get Number Climb: offers Get both; then plays. Added/Update labels.
+- [ ] App gallery with no internet: says so, Try again works.
+- [ ] A test pull request with a broken pack: the Gallery check fails with a readable reason.

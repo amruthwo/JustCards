@@ -120,3 +120,15 @@ write("tarot-trumps", "manifest.json", manifest("justcards.tarot-trumps", "Tarot
                 "author": "Pamela Colman Smith", "source": "https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck",
                 "license": "LicenseRef-PD", "changes": "Resized to 400 pixels wide and converted to WebP"}], audience="mixed"))
 print("wrote", ", ".join(sorted(os.listdir(OUT))))
+
+# Thumbnails: examples/thumbs/<folder>.webp, drawn by the deck builder's own thumbnail code (see docs/PROGRESS.md).
+THUMBS = os.path.join(ROOT, "examples", "thumbs")
+for folder in sorted(os.listdir(OUT)):
+    t = os.path.join(THUMBS, folder + ".webp")
+    if not os.path.exists(t):
+        continue
+    shutil.copy(t, os.path.join(OUT, folder, "thumb.webp"))
+    mp = os.path.join(OUT, folder, "manifest.json")
+    m = json.load(open(mp, encoding="utf-8"))
+    m["thumbnail"] = "thumb.webp"
+    write(folder, "manifest.json", m)

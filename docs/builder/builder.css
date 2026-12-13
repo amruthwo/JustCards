@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+:root { --felt: #355624; --felt-2: #4A7233; --cream: #FBF6EA; --ink: #1B1A15; --gold: #D29F3F; --line: #d9d1bd; --muted: #6b665a; --bad: #B3261E; --good: #2E6B1F; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { font: 15px/1.45 system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif; color: var(--ink); background: #F3EEE1; min-height: 100vh; }
+header { background: radial-gradient(circle at 30% 0, var(--felt-2), var(--felt) 80%); color: var(--cream); display: flex; align-items: center; gap: 16px; padding: 10px 20px; }
+header .home { color: var(--cream); text-decoration: none; font-weight: 700; display: flex; align-items: center; gap: 8px; font-size: 17px; }
+header .home img { width: 32px; height: 32px; }
+header .title { opacity: .85; }
+main { max-width: 1280px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 28px; margin: 6px 0; } h2 { font-size: 19px; margin: 22px 0 8px; } h3 { font-size: 16px; margin: 16px 0 6px; }
+.intro p { max-width: 640px; }
+.actions, .tools { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+button { font: 600 14px system-ui, sans-serif; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 8px 16px; cursor: pointer; }
+button:hover { border-color: var(--felt); }
+button.primary { background: var(--felt); color: var(--cream); border-color: var(--felt); }
+button.danger { color: var(--bad); }
+button.quiet { background: transparent; }
+.hint { color: var(--muted); font-size: 13px; }
+.bad { color: var(--bad); } .good { color: var(--good); font-weight: 600; } .warn { color: #8a5a00; font-weight: 600; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.pick { display: grid; grid-template-columns: 72px 1fr auto; gap: 12px; align-items: center; background: #fff; border-radius: 16px; padding: 10px; border: 1px solid var(--line); }
+.pick img, .pick .noimg { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: var(--felt); color: var(--cream); display: grid; place-items: center; font-size: 30px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 14px; }
+.bar strong { font-size: 18px; margin-right: auto; }
+#tabs { display: flex; flex-wrap: wrap; gap: 4px; background: #fff; border-radius: 999px; padding: 4px; border: 1px solid var(--line); }
+#tabs button { border: none; background: transparent; }
+#tabs button.on { background: var(--felt); color: var(--cream); }
+#tabs button.save:not(.on) { color: var(--felt); }
+.form { max-width: 640px; display: flex; flex-direction: column; gap: 10px; }
+.form.wide { max-width: 900px; }
+.field { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.label { font-weight: 600; font-size: 13px; }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: flex-end; }
+.row.line { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; }
+.row .grow { flex: 2; align-self: center; font-weight: 600; }
+.check { display: flex; align-items: center; gap: 6px; }
+input[type=text], input[type=number], select, textarea { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; color: var(--ink); width: 100%; }
+input[type=color] { width: 48px; height: 36px; padding: 2px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+textarea.code { font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; }
+.cards { display: grid; grid-template-columns: 250px 1fr 300px; gap: 18px; align-items: start; }
+.deckside, .editor { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; position: sticky; top: 12px; }
+.deckside .tools, .editor .tools { flex-direction: column; align-items: stretch; }
+.settings summary { font-weight: 600; cursor: pointer; margin-bottom: 6px; }
+.settings { display: flex; flex-direction: column; gap: 8px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; min-height: 200px; border-radius: 16px; padding: 12px; background: radial-gradient(circle at 50% 30%, var(--felt-2), var(--felt) 80%); }
+.grid > p { color: var(--cream); }
+.tile { padding: 0; border: none; background: transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--cream); font-weight: 500; font-size: 12px; border-radius: 10px; }
+.tile .art { width: 100%; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); }
+.tile .art svg { width: 100%; height: auto; display: block; }
+.tile span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tile.on .art { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.empty { background: #fff; border-radius: 16px; padding: 24px; border: 1px solid var(--line); grid-column: 1 / -1; }
+fieldset.credit { border: 1px solid var(--line); border-radius: 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.pics { display: flex; flex-wrap: wrap; gap: 6px; }
+.pic { position: relative; display: block; border-radius: 8px; border: 2px solid transparent; }
+.pic.on { border-color: var(--felt); }
+.pic img { width: 54px; height: 54px; object-fit: cover; border-radius: 6px; display: block; }
+.pic input { position: absolute; top: 2px; left: 2px; margin: 0; }
+dialog { border: none; border-radius: 20px; padding: 20px; max-width: min(720px, 94vw); width: 100%; }
+dialog::backdrop { background: rgba(0,0,0,.4); }
+#toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(80px); background: var(--ink); color: var(--cream); padding: 10px 18px; border-radius: 999px; transition: transform .25s; max-width: 90vw; }
+#toast.show { transform: translateX(-50%); } #toast.bad { background: var(--bad); }
+@media (max-width: 1000px) { .cards { grid-template-columns: 1fr; } .deckside, .editor { position: static; } }
+.form > button, .form > select:not(.field select) { align-self: flex-start; width: auto; }
+@media (max-width: 600px) {
+  main { padding: 14px; }
+  #tabs button { padding: 7px 11px; }
+  .bar strong { width: 100%; }
+  .deckside .tools, .editor .tools { flex-direction: row; flex-wrap: wrap; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); }
+}

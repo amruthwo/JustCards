@@ -50,5 +50,6 @@
    "license": "LicenseRef-PD",
    "changes": "Resized to 400 pixels wide and converted to WebP"
   }
- ]
+ ],
+ "thumbnail": "thumb.webp"
 }

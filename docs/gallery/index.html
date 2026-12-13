@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#355624">
+<meta name="description" content="Card decks and games for Just Cards, made by players.">
+<title>Just Cards: pack gallery</title>
+<link rel="icon" href="../icons/favicon-32.png" sizes="32x32">
+<link rel="stylesheet" href="../builder/builder.css">
+<style>
+  .cardlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .pack { background: #fff; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; display: flex; flex-direction: column; }
+  .pack .thumb { aspect-ratio: 16 / 9; background: #36582A; display: grid; place-items: center; overflow: hidden; }
+  .pack .thumb { position: relative; }
+  .pack .thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .pack .thumb span { color: var(--cream); font-size: 44px; opacity: .8; }
+  .pack .body { padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .pack h3 { margin: 0; }
+  .facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0; }
+  .facts span { background: #F3EEE1; border-radius: 999px; padding: 2px 10px; font-size: 12px; }
+  .facts span.adults { background: #FCE4E2; color: var(--bad); }
+  .pack .tools { margin-top: auto; }
+  .pack a.button { font: 600 14px system-ui, sans-serif; border-radius: 999px; padding: 8px 16px; text-decoration: none; border: 1px solid var(--line); color: var(--ink); }
+  .pack a.button.primary { background: var(--felt); color: var(--cream); border-color: var(--felt); }
+  .filters { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 12px 0 18px; }
+  .filters input[type=search], .filters select { font: inherit; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: auto; }
+  .filters input[type=search] { min-width: 240px; }
+</style>
+</head>
+<body>
+<header>
+  <a class="home" href="../"><img src="../icons/logo.png" alt=""> Just Cards</a>
+  <span class="title">Pack gallery</span>
+</header>
+<main>
+  <h1>Decks and games for Just Cards</h1>
+  <p>Download a pack and open it with Just Cards on Android: it shows what's inside and asks before adding it. Or open it in
+    the <a href="../builder/">deck builder</a> to change it and make it your own.</p>
+  <div class="filters">
+    <input id="q" type="search" placeholder="Search" aria-label="Search packs">
+    <select id="kind" aria-label="Kind"><option value="">Games and decks</option><option value="game">Games</option><option value="deck">Decks</option></select>
+    <label class="check"><input id="adults" type="checkbox"> Show packs for adults</label>
+  </div>
+  <div id="list" class="cardlist"><p class="hint">Loading…</p></div>
+  <h2>Add your own</h2>
+  <p>Make a pack in the <a href="../builder/">deck builder</a>, then open a pull request on
+    <a href="https://github.com/amruthwo/JustCards">GitHub</a> that adds it to <code>docs/gallery/packs/</code>, named
+    <code>owner.name-version.jcdx</code>. An automatic check tries every pack the way the app does, and each one is looked
+    at before it goes up. The format is described in <a href="https://github.com/amruthwo/JustCards/blob/main/docs/jcdx-format.md">jcdx-format.md</a>.</p>
+</main>
+<script>
+"use strict";
+(async () => {
+  const list = document.getElementById("list");
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const size = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+  let packs = [];
+  try { packs = (await (await fetch("index.json", { cache: "no-cache" })).json()).packs; }
+  catch { list.innerHTML = '<p class="bad">The gallery couldn\'t be loaded.</p>'; return; }
+  const adults = document.getElementById("adults"), q = document.getElementById("q"), kind = document.getElementById("kind");
+  adults.checked = localStorage.getItem("jcGalleryAdults") === "1";
+  const names = Object.fromEntries(packs.map((p) => [p.id, p.name]));
+  function draw() {
+    const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    const shown = packs.filter((p) => (adults.checked || p.audience !== "adults") && (!kind.value || p.kind === kind.value) &&
+      words.every((w) => [p.name, p.summary, p.author, ...(p.tags || [])].join(" ").toLowerCase().includes(w)));
+    list.innerHTML = shown.length ? shown.map((p) => {
+      const facts = [p.kind === "game" ? "Game" : "Deck", p.players ? (p.players.min === p.players.max ? p.players.min : p.players.min + "–" + p.players.max) + " players" : "",
+        p.minutes ? p.minutes + " min" : "", size(p.size), p.audience === "kids" ? "For kids" : p.audience === "adults" ? "Adults" : ""].filter(Boolean);
+      const uses = (p.uses || []).map((u) => names[u.slice(5).split("/")[0]] || u.slice(5).split("/")[0]);
+      return `<article class="pack">
+        <div class="thumb">${p.thumbnail ? `<img src="${esc(p.thumbnail)}" alt="" loading="lazy">` : `<span>${p.kind === "deck" ? "&#x1F0A0;" : "&#x2663;"}</span>`}</div>
+        <div class="body">
+          <h3>${esc(p.name)}</h3>
+          <div class="hint">by ${esc(p.author)}${p.versionName ? " · version " + esc(p.versionName) : ""}</div>
+          <div class="facts">${facts.map((f) => `<span class="${f === "Adults" ? "adults" : ""}">${esc(f)}</span>`).join("")}</div>
+          <p>${esc(p.summary)}</p>
+          ${uses.length ? `<p class="hint">Needs the deck pack: ${uses.map(esc).join(", ")}</p>` : ""}
+          <div class="tools">
+            <a class="button primary" href="${esc(p.file)}" download>Download</a>
+            <a class="button" href="../builder/?open=${encodeURIComponent(p.file)}">Open in the builder</a>
+          </div>
+        </div></article>`;
+    }).join("") : '<p class="hint">No packs match.</p>';
+  }
+  for (const el of [q, kind]) el.addEventListener("input", draw);
+  adults.addEventListener("change", () => { localStorage.setItem("jcGalleryAdults", adults.checked ? "1" : "0"); draw(); });
+  draw();
+})();
+</script>
+</body>
+</html>

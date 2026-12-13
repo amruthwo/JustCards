@@ -13,6 +13,10 @@ import kotlin.system.exitProcess
  * Builds `.jcdx` packs from folders, and checks pack files.
  *   build <folder> <out.jcdx>   the folder holds manifest.json (its "files" is filled in) and the pack's other files
  *   check <file.jcdx>...         reads each pack as the app would and says whether it passes
+ *   gallery <dir> [--base <old index.json>] [--check]
+ *                                checks every pack in <dir>/packs, writes <dir>/index.json and <dir>/thumbs/, and prints a
+ *                                report for the reviewer (credits, audience, size). With --base, an updated pack must
+ *                                raise its version. With --check, fails if index.json or thumbs/ would change.
  */
 fun main(args: Array<String>) {
     when (args.firstOrNull()) {
@@ -35,6 +39,7 @@ fun main(args: Array<String>) {
             }
             if (bad) exitProcess(1)
         }
-        else -> { System.err.println("usage: build <folder> <out.jcdx> | check <file.jcdx>..."); exitProcess(2) }
+        "gallery" -> exitProcess(Gallery.run(File(args[1]), args.indexOf("--base").takeIf { it > 0 }?.let { File(args[it + 1]) }, "--check" in args))
+        else -> { System.err.println("usage: build <folder> <out.jcdx> | check <file.jcdx>... | gallery <dir> [--base old.json] [--check]"); exitProcess(2) }
     }
 }

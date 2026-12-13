@@ -66,6 +66,8 @@ fun PacksScreen(onClose: () -> Unit) {
     val adult by Settings.adultPacks.collectAsState()
     var details by remember { mutableStateOf<Pack?>(null) }
     var confirmDelete by remember { mutableStateOf<Pack?>(null) }
+    var gallery by remember { mutableStateOf(false) }
+    if (gallery) { GalleryScreen { gallery = false }; return }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) Nav.incoming.value = uri }
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -78,7 +80,10 @@ fun PacksScreen(onClose: () -> Unit) {
                     "or share one to Just Cards. Each pack is checked before it is added, and nothing in it can run.",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Button(onClick = { pick.launch(arrayOf("*/*")) }, Modifier.fillMaxWidth()) { Text("Add a pack file") }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { gallery = true }, Modifier.weight(1f)) { Text("Browse the gallery") }
+                FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }, Modifier.weight(1f)) { Text("Add a pack file") }
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Show packs for adults", style = MaterialTheme.typography.titleSmall)

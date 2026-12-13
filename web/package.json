@@ -3,7 +3,8 @@
   "private": true,
   "license": "GPL-3.0-or-later",
   "scripts": {
-    "build": "tsc --noEmit && esbuild src/main.ts --bundle --minify --target=es2020,safari15 --outfile=build/dist/app.js && node -e \"require('fs').cpSync('static','build/dist',{recursive:true})\""
+    "build": "tsc --noEmit && esbuild src/main.ts --bundle --minify --target=es2020,safari15 --outfile=build/dist/app.js && node -e \"require('fs').cpSync('static','build/dist',{recursive:true})\"",
+    "builder": "tsc --noEmit && esbuild src/builder/main.ts --bundle --minify --target=es2020,safari16 --outfile=../docs/builder/builder.js"
   },
   "devDependencies": {
     "esbuild": "^0.28.2",

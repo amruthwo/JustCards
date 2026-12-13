@@ -10,9 +10,13 @@ interface DrawElement {
   path?: string; viewBox?: number[]; text?: string; size?: number; align?: string; font?: string; weight?: string; maxWidth?: number;
   rotate?: number; image?: string; cell?: number; columns?: number; rows?: number; fit?: string; pw?: number; ph?: number; value?: number; suit?: SuitCode;
 }
-interface DrawFace { background?: string; elements: DrawElement[] }
-interface DrawCard { id: string; name: string; corner?: DrawCorner; face: DrawFace }
-interface DrawDeck { id: string; name: string; shape: Shape; back?: DrawFace | null; cards: DrawCard[] }
+export interface DrawFace { background?: string; elements: DrawElement[] }
+export interface DrawCard { id: string; name: string; corner?: DrawCorner; face: DrawFace }
+export interface DrawDeck { id: string; name: string; shape: Shape; back?: DrawFace | null; cards: DrawCard[] }
+
+/** Where a pack picture is fetched from: the host's /packs/ by default; the deck builder passes its own. */
+export type ImageUrl = (key: string, path: string) => string;
+const hostImage: ImageUrl = (key, path) => `packs/${encodeURIComponent(key)}/${path.split("/").map(encodeURIComponent).join("/")}`;
 
 const decks = new Map<string, DrawDeck | "loading" | "failed">();
 let changed: () => void = () => {};
@@ -61,7 +65,7 @@ const FONTS = { serif: "Georgia, 'Noto Serif', 'Times New Roman', serif", sans: 
 function suitFill(t: CardTheme, suit: SuitCode) { return suit === "H" || suit === "D" ? t.red : t.ink; }
 
 /** A card face's SVG elements in its own shape units. */
-function faceParts(f: DrawFace, shape: Shape, key: string, t: CardTheme): string {
+function faceParts(f: DrawFace, shape: Shape, key: string, t: CardTheme, img: ImageUrl = hostImage): string {
   const out: string[] = [];
   const W = shape.width, H = shape.height;
   out.push(`<rect x="0" y="0" width="${W}" height="${H}" rx="${shape.radius}" fill="${f.background ?? t.face}"/>`);
@@ -94,7 +98,7 @@ function faceParts(f: DrawFace, shape: Shape, key: string, t: CardTheme): string
         break;
       }
       case "image": {
-        const href = `packs/${encodeURIComponent(key)}/${e.image!.split("/").map(encodeURIComponent).join("/")}`;
+        const href = esc(img(key, e.image!));
         const ar = e.fit === "contain" ? "xMidYMid meet" : "xMidYMid slice";
         if (e.cell !== undefined && e.columns && e.rows && e.pw && e.ph) {
           const cw = e.pw / e.columns, ch = e.ph / e.rows;
@@ -157,10 +161,19 @@ function inCard(inner: string, shape: Shape, t: CardTheme, extra = ""): string {
 export function packFaceSvg(face: string, t: CardTheme): string {
   const hit = cardFor(face);
   if (!hit) return inCard("", { width: G.width, height: G.height, radius: G.radius }, t);
-  const { deck, card, key } = hit;
+  return drawCardSvg(hit.deck, hit.card, t, hit.key);
+}
+
+/** One card of a ready-to-draw deck as SVG, its pictures from [img]. Used by the table and the deck builder. */
+export function drawCardSvg(deck: DrawDeck, card: DrawCard, t: CardTheme, key = "", img: ImageUrl = hostImage): string {
   const c = card.corner ? corner(card.corner, t) : "";
   const W = G.width, H = G.height;
-  return inCard(faceParts(card.face, deck.shape, key, t), deck.shape, t, c ? `${c}<g transform="rotate(180 ${W / 2} ${H / 2})">${c}</g>` : "");
+  return inCard(faceParts(card.face, deck.shape, key, t, img), deck.shape, t, c ? `${c}<g transform="rotate(180 ${W / 2} ${H / 2})">${c}</g>` : "");
+}
+
+/** A deck's own back as SVG, or null if it uses the theme's. */
+export function drawBackSvg(deck: DrawDeck, t: CardTheme, key = "", img: ImageUrl = hostImage): string | null {
+  return deck.back ? inCard(faceParts(deck.back, deck.shape, key, t, img), deck.shape, t).replace('class="art-face"', 'class="art-back"') : null;
 }
 
 /** The back of a pack deck ("pack/<key>/<deck>", from the game's vars.back), or null to use the theme's. */
@@ -169,6 +182,5 @@ export function packBackSvg(ref: string | undefined, t: CardTheme): string | nul
   const p = ref.split("/");
   if (p.length !== 3 || p[0] !== "pack") return null;
   const deck = deckFor(p[1], p[2]);
-  if (!deck?.back) return null;
-  return inCard(faceParts(deck.back, deck.shape, p[1], t), deck.shape, t).replace('class="art-face"', 'class="art-back"');
+  return deck ? drawBackSvg(deck, t, p[1]) : null;
 }

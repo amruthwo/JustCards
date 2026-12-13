@@ -121,7 +121,8 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
     fun cardName(c: CardDef): String {
         c.name?.let { return it.get(lang, fallback) }
         if (c.rank == "joker") return "Joker"
-        val r = c.rank?.let { ranks[it]?.name?.get(lang, fallback) ?: STANDARD_RANK_NAMES[it] ?: ranks[it]?.label ?: it }
+        // A rank the deck defines itself is named by the deck (or its label), even if its id is a standard one.
+        val r = c.rank?.let { ranks[it]?.let { d -> d.name?.get(lang, fallback) ?: d.label } ?: STANDARD_RANK_NAMES[it] ?: it }
         val s = c.suit?.let { suits[it]?.name?.get(lang, fallback) ?: STANDARD_SUIT_NAMES[it] }
         return when {
             r != null && s != null -> "$r of $s"
@@ -154,7 +155,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
             cornerLabel(c)?.let { m["label"] = it }
             c.rank?.let { r ->
                 m["rank.label"] = ranks[r]?.label ?: if (r == "joker") "★" else r
-                m["rank.name"] = ranks[r]?.name?.get(lang, fallback) ?: STANDARD_RANK_NAMES[r] ?: r
+                m["rank.name"] = ranks[r]?.let { d -> d.name?.get(lang, fallback) ?: d.label } ?: STANDARD_RANK_NAMES[r] ?: r
             }
             c.suit?.let { s ->
                 val sd = suits[s]

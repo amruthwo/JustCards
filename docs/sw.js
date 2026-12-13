@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Keeps the launcher working offline (at a campsite, on the host's Wi-Fi with no internet). Bump CACHE on changes.
-const CACHE = "jc-launcher-v1";
+const CACHE = "jc-launcher-v2";
 const FILES = ["./", "./index.html", "./launcher.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/logo.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {

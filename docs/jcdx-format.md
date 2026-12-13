@@ -466,9 +466,9 @@ This section describes the implementation; it doesn't change the file format.
   "packs": [
     {
       "id": "amruthwo.kitchen-rummy", "version": 3, "versionName": "1.2",
-      "kind": "game", "name": "Kitchen Rummy", "summary": "…",
-      "players": { "min": 2, "max": 6 }, "audience": "mixed", "tags": ["rummy"],
-      "requires": [], "format": "1.0",
+      "kind": "game", "name": "Kitchen Rummy", "summary": "…", "language": "en", "author": "amruthwo",
+      "players": { "min": 2, "max": 6 }, "audience": "mixed", "tags": ["rummy"], "minutes": 20,
+      "requires": [], "uses": ["pack:amruthwo.folk-deck/folk"], "format": "1.0", "license": "CC-BY-4.0",
       "file": "packs/amruthwo.kitchen-rummy-3.jcdx", "size": 48211, "sha256": "…",
       "thumbnail": "thumbs/amruthwo.kitchen-rummy.webp"
     }
@@ -476,8 +476,18 @@ This section describes the implementation; it doesn't change the file format.
 }
 ```
 
+- Names and summaries are given in the pack's own language. `uses` lists the decks from other packs that a game
+  needs, so the app can offer to get them too.
+- Pack files are named `<id>-<version>.jcdx`. Only the newest version of each id is listed; older files may stay for
+  games that ask for them.
 - The app checks the downloaded file against `size` and `sha256` from the index before importing it. The index is built
-  by a script from the packs, never edited by hand.
+  by a script from the packs, never edited by hand: `tools/gallery.sh` rebuilds it, and `tools/gallery.sh --check
+  --base <old index>` is the pull request check (`.github/workflows/gallery.yml`). The check also fails when a game
+  uses a deck the gallery doesn't have, or when `index.json` or `thumbs/` doesn't match the packs.
+- The **deck builder** (`docs/builder/`, from `web/src/builder/`) makes and edits packs in the browser. It checks them
+  with the app's own checker, compiled from Kotlin to JavaScript (`core/src/jsMain/.../PackTools.kt`). Pictures are
+  shrunk to at most 840 pixels (4096 for sheets) and saved again as WebP, which also drops photo metadata. Nothing is
+  uploaded.
 - Browsing the gallery is the app's second use of the internet, after update checks. It happens only when the person opens
   the gallery.
 

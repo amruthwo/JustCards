@@ -27,3 +27,14 @@ val bundle = tasks.register<NpmTask>("bundle") {
 }
 
 tasks.register("build") { dependsOn(bundle) }
+
+// The deck builder on GitHub Pages (docs/builder/builder.js): the TypeScript editor plus the app's own pack checker,
+// compiled from core to JavaScript. The output is committed, since Pages serves docs/ as it is.
+tasks.register<NpmTask>("builder") {
+    description = "Bundles the website's deck builder into docs/builder/builder.js."
+    dependsOn(tasks.named("npmInstall"), ":core:jsNodeProductionLibraryDistribution")
+    args.set(listOf("run", "builder"))
+    inputs.dir("src")
+    inputs.dir(rootProject.layout.projectDirectory.dir("core/build/dist/js/productionLibrary"))
+    outputs.file(rootProject.layout.projectDirectory.file("docs/builder/builder.js"))
+}

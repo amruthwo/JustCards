@@ -1,0 +1,109 @@
+{
+ "format": 1,
+ "packs": [
+  {
+   "id": "justcards.number-cards",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "Number cards",
+   "summary": "Sixty cards numbered 1 to 15 in four colours, drawn by the app. An example of a drawn deck.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "kids",
+   "tags": [
+    "deck",
+    "numbers"
+   ],
+   "requires": [],
+   "uses": [],
+   "format": "1.0",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.number-cards-1.jcdx",
+   "size": 22735,
+   "sha256": "9d469898dce03a467654fe9684494dcc4f44a76354bd989b2a7f0f713d23274e",
+   "thumbnail": "thumbs/justcards.number-cards.webp"
+  },
+  {
+   "id": "justcards.number-climb",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Number Climb",
+   "summary": "Build a climbing row of numbers before anyone else. Uses the Number cards pack.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 2,
+    "max": 5
+   },
+   "audience": "kids",
+   "tags": [
+    "tutorial",
+    "family"
+   ],
+   "minutes": 15,
+   "requires": [],
+   "uses": [
+    "pack:justcards.number-cards/numbers"
+   ],
+   "format": "1.0",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.number-climb-1.jcdx",
+   "size": 22377,
+   "sha256": "12abdfe3954cbbf490215e1f279bb61cee8bd7ebfce9865708f9bf9ec5d29d53",
+   "thumbnail": "thumbs/justcards.number-climb.webp"
+  },
+  {
+   "id": "justcards.tarot-trumps",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "Tarot trumps",
+   "summary": "The 22 trumps of the 1909 Rider-Waite-Smith tarot. An example of a picture deck with credits.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "mixed",
+   "tags": [
+    "deck",
+    "tarot"
+   ],
+   "requires": [],
+   "uses": [],
+   "format": "1.0",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.tarot-trumps-1.jcdx",
+   "size": 1568185,
+   "sha256": "dea58883053b27ad6829aa89161dbc730cf4419b79a605ea48479c556dd36a5d",
+   "thumbnail": "thumbs/justcards.tarot-trumps.webp"
+  },
+  {
+   "id": "justcards.tutorial-war",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "War (tutorial)",
+   "summary": "The classic two-player card battle, set up for you. A first example of a pack.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 2,
+    "max": 2
+   },
+   "audience": "kids",
+   "tags": [
+    "tutorial",
+    "classic"
+   ],
+   "minutes": 15,
+   "requires": [],
+   "uses": [],
+   "format": "1.0",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.tutorial-war-1.jcdx",
+   "size": 14088,
+   "sha256": "052f0f26ff8129f4c026b19152af941d90043f1fd626dbd3acd81c098fbd5bcc",
+   "thumbnail": "thumbs/justcards.tutorial-war.webp"
+  }
+ ]
+}
