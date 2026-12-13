@@ -13,8 +13,8 @@ def write(folder, path, data):
     with open(p, "w", encoding="utf-8") as f:
         f.write(data if isinstance(data, str) else json.dumps(data, indent=1, ensure_ascii=False) + "\n")
 
-def manifest(id, name, kind, summary, players=None, tags=(), credits=(), minutes=None, audience="kids"):
-    m = {"format": "1.0", "kind": kind, "id": id, "version": 1, "versionName": "1.0", "name": name, "summary": summary,
+def manifest(id, name, kind, summary, players=None, tags=(), credits=(), minutes=None, audience="kids", version=1):
+    m = {"format": "1.0", "kind": kind, "id": id, "version": version, "versionName": f"{version}.0", "name": name, "summary": summary,
          "language": "en", "author": {"name": "Just Cards", "url": "https://github.com/amruthwo/JustCards"},
          "license": "CC0-1.0", "audience": audience, "tags": list(tags), "requires": []}
     if players: m["players"] = {"min": players[0], "max": players[1]}
@@ -118,7 +118,10 @@ write("tarot-trumps", "manifest.json", manifest("justcards.tarot-trumps", "Tarot
       "The 22 trumps of the 1909 Rider-Waite-Smith tarot. An example of a picture deck with credits.", None, ["deck", "tarot"],
       credits=[{"files": [f"img/major-{i}.webp" for i in range(22)], "title": "Rider-Waite-Smith tarot (1910 printing)",
                 "author": "Pamela Colman Smith", "source": "https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck",
-                "license": "LicenseRef-PD", "changes": "Resized to 400 pixels wide and converted to WebP"}], audience="mixed"))
+                "license": "LicenseRef-PD", "changes": "Cut around each card's printed frame with an even margin (the printing "
+                "often sits off-centre on the card), resized to 400 x 670 and converted to WebP"}], audience="mixed",
+      # 2: the pictures re-centred on their printed frames (tools/make-tarot.sh).
+      version=2))
 print("wrote", ", ".join(sorted(os.listdir(OUT))))
 
 # Thumbnails: examples/thumbs/<folder>.webp, drawn by the deck builder's own thumbnail code (see docs/PROGRESS.md).

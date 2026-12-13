@@ -1,6 +1,6 @@
 # Tarot pictures
 
-Rider-Waite-Smith tarot, drawn by Pamela Colman Smith, from scans of the 1910 'Pamela-A' printing on Wikimedia Commons, where each file is marked public domain (published 1909-1910; the artist died in 1951). Downloaded as Commons' 480 px thumbnails, resized to 400 px wide and converted to WebP by tools/make-tarot.sh.
+Rider-Waite-Smith tarot, drawn by Pamela Colman Smith, from scans of the 1910 'Pamela-A' printing on Wikimedia Commons, where each file is marked public domain (published 1909-1910; the artist died in 1951). Downloaded as Commons' 480 px thumbnails, cut around each card's printed frame with an even margin (the printing often sits off-centre on the card), resized to 400 x 670 and converted to WebP by tools/make-tarot.sh.
 
 | Face | Commons file | SHA-1 of the original |
 |---|---|---|

@@ -467,7 +467,7 @@ Checklist:
 
 Checklist:
 - [ ] Older phone as guest (v0.1.2) is asked to update (protocol 2).
-- [ ] Switcheroo with computer players: Skip, Reverse (two players: plays again), Draw 2, Wild, Wild Draw 4, Swap
+- [x] Switcheroo with computer players: Skip, Reverse (two players: plays again), Draw 2, Wild, Wild Draw 4, Swap
   (pick a player); the colour symbols readable on a small phone; "1 card!" badge.
 - [ ] Ladder Rummy: select your goal's cards and Lay down; add to melds; the "you just took that card" refusal;
   Next round; melds readable on the phone and tablet.
@@ -519,9 +519,9 @@ Checklist:
   - A deck pack plays as free play with its decks.
 
 Checklist:
-- [ ] Open each example `.jcdx` from Files or a chat app: the import dialog shows name, players, size and credits; Add.
+- [x] Open each example `.jcdx` from Files or a chat app: the import dialog shows name, players, size and credits; Add.
 - [ ] Share a pack from Card packs to another phone; open it there.
-- [ ] A broken file (rename any zip to `.jcdx`) is refused with a readable reason.
+- [x] A broken file (rename any zip to `.jcdx`) is refused with a readable reason.
 - [ ] Number Climb: Number cards must be added first (the dialog says so), then 2 to 5 players: the deal, Climb
   rows, Boost tokens, Done, Score +1 to 3 ends the game. The dark card backs show.
 - [ ] War tutorial with two players: Battle and Won zones, dragging cards into them.
@@ -572,7 +572,7 @@ Checklist (the website parts can be tried on a computer after pushing; the app's
 - [ ] New game: a place for each player, a deal, tokens, rules; save; play it with two phones.
 - [ ] Open a gallery example in the builder, change it, save it under your own name; the app shows "based on".
 - [ ] Gallery page: search, filters, Download, the adult switch.
-- [ ] App: Card packs > Browse the gallery > Get Number Climb: offers Get both; then plays. Added/Update labels.
+- [x] App: Card packs > Browse the gallery > Get Number Climb: offers Get both; then plays. Added/Update labels.
 - [ ] App gallery with no internet: says so, Try again works.
 - [ ] A test pull request with a broken pack: the Gallery check fails with a readable reason.
 
@@ -639,3 +639,28 @@ Checklist:
 - [ ] Landscape phone and laptop: solitaire cards are bigger and nothing runs off the bottom late in a game.
 - [ ] iPhone and laptop: a game each of Klondike, FreeCell and Spider on /play; drag a run; tap to send home;
   turn the waste back over by tapping the empty stock.
+
+## Pack cards at their own shape (2026-12-12, user testing on the S24)
+
+- User: Tarot trumps had white borders left and right (spec 1.0 fitted a deck's shape inside a standard card).
+  Now a deck of another shape is drawn at its shape: as tall as our cards and narrower, the felt at its sides,
+  corner tabs moved in with the edge (web `packs.ts` inCard/fitted, Android `PackPainter`). Spec section 11 note updated.
+- Then: selection outline and shadow were still card-sized on Android, and backs were standard-shaped. Now the
+  Android table's shadow and outline follow the card's edge (`CardPainter.outline`), and a shaped deck that uses
+  the theme's back gets that back drawn at its shape: core `Packs.backOf` names the deck when its shape isn't ours
+  (`Shape.standard`; test `PackTest.shapedDecksNameTheirDeckForTheThemeBack`), and both clients draw the theme
+  back at a given size (web `backSvg(t, W, H, R)`, Android `drawBack(W, H, R)`).
+
+Checklist:
+- [x] Tarot trumps faces: no white side borders (user).
+- [ ] Android: selecting a tarot card outlines the card itself; the shadow matches; the stock and face-down cards are tarot-shaped.
+- [ ] Browser guest at the same table: same shapes, outline and backs.
+- [x] Android: selection outline and shadow follow the tarot card (user).
+
+Tarot pictures re-centred: the user saw art off-centre on some cards. The source was the scans themselves (the 1910
+printing often sits off-centre on its card). `tools/make-tarot.sh` now cuts each of the 78 scans around its printed
+black frame with an even paper margin, all at 400 x 670 (the trumps pack's 250:419 shape), and the built-in tarot,
+web and app use them. Tarot trumps pack is now version 2 in the gallery (version 1 file removed; check passes with --base).
+
+- [ ] Tarot trumps: Card packs > Browse the gallery shows Update; after it, the cards are centred, version 2 replaces 1.
+- [ ] Tarot reading and French Tarot: the pictures look centred, with even borders.
