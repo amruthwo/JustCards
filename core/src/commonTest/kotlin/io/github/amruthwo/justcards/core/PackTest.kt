@@ -141,6 +141,20 @@ class PackTest {
         assertEquals("pack/${p.key}/pantry", s.vars["back"])
     }
 
+    @Test fun faceDownCardsNameTheirBack() {
+        val p = read(pack(queenExtra = ""","back":{"background":"#B3261E","elements":[]}"""))
+        Packs.register(p)
+        assertNotNull(Packs.drawDeck(p.key, "pantry")!!.cards.first { it.id == "queen" }.back)
+        val s = Games.byId(p.gameId).setup(3, listOf(Player("a", "Ann"), Player("b", "Bob")))
+        val hidden = Views.of(s, "a").zones.first { it.id == GameState.DECK }.cards.filter { it.id == null }
+        val faces = s.zone(GameState.DECK)!!.cards.map { s.cards.getValue(it.id).face }
+        assertEquals(faces.map { f -> when {
+            f == null -> null // the standard aces: the theme's back
+            f.endsWith("/queen") -> f // its own back
+            else -> "pack/${p.key}/pantry"
+        } }, hidden.map { it.back })
+    }
+
     @Test fun anUnknownPackFallsBackToFreePlay() {
         assertEquals(Freestyle, Games.byId("pack:0123456789abcdef"))
     }
@@ -171,6 +185,7 @@ class PackTest {
         styleText: String = "{rank.label}",
         game: String? = defaultGame,
         extraFiles: Map<String, ByteArray> = emptyMap(),
+        queenExtra: String = "",
     ): List<PackEntry> {
         val deck = """
             {"id":"pantry","name":"Pantry deck",
@@ -189,7 +204,7 @@ class PackTest {
                {"id":"bread-1","suit":"bread","rank":"1","count":2,"face":{"style":"big"}},
                {"id":"bread-2","suit":"bread","rank":"2","count":2,"face":{"style":"big"}},
                {"id":"bread-3","suit":"bread","rank":"3","count":2,"face":{"style":"big"}},
-               {"id":"queen","name":"Queen of Jam","corner":false,"face":{"image":"img/queen.webp"}}]}
+               {"id":"queen","name":"Queen of Jam","corner":false,"face":{"image":"img/queen.webp"}$queenExtra}]}
         """.trimIndent()
         val files = buildMap {
             put("decks/pantry.json", deck.encodeToByteArray())

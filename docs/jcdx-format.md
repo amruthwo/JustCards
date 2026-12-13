@@ -435,9 +435,11 @@ This section describes the implementation; it doesn't change the file format.
   "never changes" caching. Clients draw from those; they never read the pack format themselves.
 - **Card shape:** a deck's shape is fitted inside the app's standard card, centred, with the theme's card colour
   around it. Cards on the table keep one size whatever their shape.
-- **Backs:** when every deck a game uses comes from one pack deck that has its own back, all face-down cards show
-  that back (game `vars.back`). Otherwise they show the theme's back. Per-card backs (`card.back`) are checked but
-  not drawn yet.
+- **Backs:** each face-down pack card names its back in the view (`CardView.back`): `pack/<key>/<deck>` for its
+  deck's back, or `pack/<key>/<deck>/<card>` for a card with a back of its own. Cards without one show the theme's
+  back. Game `vars.back` (one pack deck with its own back) is still set, for older clients.
+- **Rule sheets:** shown with headings, paragraphs, lists, quotes, bold, italic and code (`core/Markdown.kt`,
+  `web/src/markdown.ts`). For now a picture shows its description, and a link shows its text without the address.
 - **Zones:** shared zones lie in a strip along the top of the table area, and your own in a strip just above your
   hand. Other players' zones sit small at their seats. Zone names come from game `vars.zones`.
 - **Saves:** a saved game records the game id `pack:<key>`. If that pack is gone, the table falls back to free play.

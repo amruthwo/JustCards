@@ -575,3 +575,21 @@ Checklist (the website parts can be tried on a computer after pushing; the app's
 - [ ] App: Card packs > Browse the gallery > Get Number Climb: offers Get both; then plays. Added/Update labels.
 - [ ] App gallery with no internet: says so, Try again works.
 - [ ] A test pull request with a broken pack: the Gallery check fails with a readable reason.
+
+## Phase 7: small gaps after part 2 (2026-12-12, not device tested)
+
+- **Rule sheets as Markdown:** a safe subset (headings, paragraphs, lists, quotes, bold, italic, code; HTML stays
+  text; links and pictures show their text). Code: `core/Markdown.kt` (Android, `ui/MarkdownText.kt`) and
+  `web/src/markdown.ts` (web guide dialog and a live preview in the builder's Rules tab). Guide sections carry
+  `markdown: true` for pack rules only.
+- **Per-card backs:** face-down pack cards name their back (`CardView.back`, optional, protocol 3). Games that mix
+  decks from several packs show each deck's own back.
+- **Fixed (since v0.2.0):** Android guests lost card faces (Switcheroo, tarot and pack cards drew wrongly) because the
+  guest's copy of the table dropped `face`. Test `MaskedTest.cardsKeepTheirFaces`.
+- **Fixed:** an Android guest's How to play for a pack game it doesn't have now fetches the guide from the host
+  (it showed Free play). The web client reloads the guide list when a game isn't in it.
+
+Checklist:
+- [ ] Android guest (not the host) in Switcheroo and French Tarot: the cards show their faces.
+- [ ] Android guest in a pack game it doesn't have: cards, backs and How to play all come from the host.
+- [ ] A pack rule sheet with headings, lists and bold looks right on Android and in the browser.

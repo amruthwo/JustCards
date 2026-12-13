@@ -59,12 +59,18 @@ class PackPainter(private val theme: ThemeSpec, private val measurer: TextMeasur
         }
     }
 
-    /** Draws the back of deck [ref] ("pack/<key>/<deck>"); false if it has none (or it isn't here yet). */
+    /**
+     * Draws a pack back: deck [ref] "pack/<key>/<deck>", or "pack/<key>/<deck>/<card>" for a card with its own back.
+     * False if there is none (or it isn't here yet).
+     */
     fun drawBack(scope: DrawScope, ref: String): Boolean = with(scope) {
         @Suppress("UNUSED_VARIABLE") val v = PackArt.version
         val p = ref.split("/")
-        if (p.size != 3) return false
-        val back = PackArt.deck(p[1], p[2])?.let { d -> d.back?.let { it to d.shape } } ?: return false
+        if (p.size != 3 && p.size != 4) return false
+        val back = PackArt.deck(p[1], p[2])?.let { d ->
+            val own = if (p.size == 4) d.cards.firstOrNull { it.id == p[3] }?.back else null
+            (own ?: d.back)?.let { it to d.shape }
+        } ?: return false
         inCard(back.first, back.second, p[1])
         return true
     }

@@ -26,6 +26,8 @@ data class DrawCard(
     val name: String,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val corner: DrawCorner? = null,
     val face: DrawFace,
+    /** This card's own back, when it has one (rare: it shows which card is face down). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val back: DrawFace? = null,
 )
 
 /**
@@ -111,7 +113,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
                 else -> suits.getValue(s).let { sd -> deck.symbols.getValue(sd.symbol).let { DrawCorner(label, path = it.path, viewBox = it.viewBox, colour = sd.colour) } }
             }
         }
-        return DrawCard(c.id, cardName(c), corner, face(c.face, c, where))
+        return DrawCard(c.id, cardName(c), corner, face(c.face, c, where), c.back?.let { b -> builtinOr(b, "$where back") { face(it, c, "$where back") } })
     }
 
     private fun cornerLabel(c: CardDef): String? = c.label ?: c.rank?.let { r ->

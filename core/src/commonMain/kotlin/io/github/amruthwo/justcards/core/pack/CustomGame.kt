@@ -43,7 +43,7 @@ class CustomGame(val pack: Pack) : Game {
     override val scoreLabel = if (def.score.show) "points" else ""
     override val guide: List<GuideSection> = buildList {
         val rules = pack.rules[pack.lang] ?: pack.rules.values.firstOrNull()
-        if (rules != null) add(GuideSection("Rules", rules))
+        if (rules != null) add(GuideSection("Rules", rules, markdown = true))
         else add(GuideSection("How to play", blurb))
         add(GuideSection("At this table", "Nothing is enforced except that hands are private: move, flip and deal cards as the rules say." +
             (if (def.turns.show) " Tap Done when your turn is over." else "") +

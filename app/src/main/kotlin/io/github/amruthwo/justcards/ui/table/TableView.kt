@@ -225,7 +225,9 @@ fun TableView(
             val placed = zone.cards[slot.index]
             val card = state.cards.getValue(id)
             val visible = Views.canSee(zone, placed, me)
-            val face = if (visible) Face(card.rank, card.suit, card.red, card.face) else Face(null, null, false)
+            val backRef = io.github.amruthwo.justcards.core.Masker.backOf(card)
+            val backFace = Face(null, null, false, back = backRef)
+            val face = if (visible) Face(card.rank, card.suit, card.red, card.face) else backFace
 
             val pos = remember { Animatable(Offset(slot.x, slot.y), Offset.VectorConverter) }
             val rot = remember { Animatable(slot.rotation) }
@@ -252,7 +254,7 @@ fun TableView(
             }
             val isSelected = id in selected
             val showFace = flip.value < 90f
-            val shownFace = if (showFace) face else Face(null, null, false)
+            val shownFace = if (showFace) face else backFace
             val selColor = hex(theme.card.selected)
             val radiusPx = Design.cards.radius / Design.cards.width * maxW
 

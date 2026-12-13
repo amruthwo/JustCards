@@ -11,7 +11,7 @@ interface DrawElement {
   rotate?: number; image?: string; cell?: number; columns?: number; rows?: number; fit?: string; pw?: number; ph?: number; value?: number; suit?: SuitCode;
 }
 export interface DrawFace { background?: string; elements: DrawElement[] }
-export interface DrawCard { id: string; name: string; corner?: DrawCorner; face: DrawFace }
+export interface DrawCard { id: string; name: string; corner?: DrawCorner; face: DrawFace; back?: DrawFace }
 export interface DrawDeck { id: string; name: string; shape: Shape; back?: DrawFace | null; cards: DrawCard[] }
 
 /** Where a pack picture is fetched from: the host's /packs/ by default; the deck builder passes its own. */
@@ -176,11 +176,17 @@ export function drawBackSvg(deck: DrawDeck, t: CardTheme, key = "", img: ImageUr
   return deck.back ? inCard(faceParts(deck.back, deck.shape, key, t, img), deck.shape, t).replace('class="art-face"', 'class="art-back"') : null;
 }
 
-/** The back of a pack deck ("pack/<key>/<deck>", from the game's vars.back), or null to use the theme's. */
+/**
+ * A pack back, or null to use the theme's: "pack/<key>/<deck>" for a deck's back (a card's `back`, or the game's
+ * vars.back), or "pack/<key>/<deck>/<card>" for a card with a back of its own.
+ */
 export function packBackSvg(ref: string | undefined, t: CardTheme): string | null {
   if (!ref) return null;
   const p = ref.split("/");
-  if (p.length !== 3 || p[0] !== "pack") return null;
+  if ((p.length !== 3 && p.length !== 4) || p[0] !== "pack") return null;
   const deck = deckFor(p[1], p[2]);
-  return deck ? drawBackSvg(deck, t, p[1]) : null;
+  if (!deck) return null;
+  const own = p.length === 4 ? deck.cards.find((c) => c.id === p[3])?.back : null;
+  if (own) return inCard(faceParts(own, deck.shape, p[1], t), deck.shape, t).replace('class="art-face"', 'class="art-back"');
+  return drawBackSvg(deck, t, p[1]);
 }

@@ -119,7 +119,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     var showGames by remember { mutableStateOf(false) }
     // "restart" or "end" while the host is confirming one.
     var confirmEnd by remember { mutableStateOf<String?>(null) }
-    var showGuide by remember { mutableStateOf<Game?>(null) }
+    var showGuide by remember { mutableStateOf<String?>(null) }
     val hints by Settings.hints.collectAsState()
     val me = source.me
     val state = table.state
@@ -304,7 +304,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     }, label = "status") { st ->
                         Text(st, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleMedium)
                     }
-                    RoundButton("?", "How to play", hex(theme.ui.onTable)) { showGuide = Games.byId(game.id) }
+                    RoundButton("?", "How to play", hex(theme.ui.onTable)) { showGuide = game.id }
                 }
                 if (hints) game.hint?.let { HintBubble(it.text, Modifier.padding(top = 4.dp, bottom = 2.dp)) }
                 game.vars["reading"]?.let { ReadingPanel(it, hex(theme.ui.onTable), Modifier.padding(top = 6.dp)) }
@@ -354,7 +354,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                                     if (source.isHost) DropdownMenuItem(text = { Text(restartWord) }, onClick = { railMenu = false; confirmEnd = "restart" })
                                     if (source.isHost && game != null) DropdownMenuItem(text = { Text("End game") }, onClick = { railMenu = false; confirmEnd = "end" })
                                     DropdownMenuItem(text = { Text("Settings") }, onClick = { railMenu = false; showSettings = true })
-                                    game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { railMenu = false; showGuide = Games.byId(g.id) }) }
+                                    game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { railMenu = false; showGuide = g.id }) }
                                 }
                             }
                         }
@@ -385,7 +385,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                             if (source.isHost) DropdownMenuItem(text = { Text(restartWord) }, onClick = { menu = false; confirmEnd = "restart" })
                             if (source.isHost && game != null) DropdownMenuItem(text = { Text("End game") }, onClick = { menu = false; confirmEnd = "end" })
                             DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; showSettings = true })
-                            game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { menu = false; showGuide = Games.byId(g.id) }) }
+                            game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { menu = false; showGuide = g.id }) }
                         }
                     }
                 }
@@ -474,12 +474,12 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             )
         }
         if (showSettings) SettingsDialog(source, onDismiss = { showSettings = false }, onNewTable = { HostTable.newTable(); showSettings = false })
-        if (showGames) GamePicker(HostTable.candidates(), onDismiss = { showGames = false }, guide = { showGuide = it }) { g ->
+        if (showGames) GamePicker(HostTable.candidates(), onDismiss = { showGames = false }, guide = { showGuide = it.id }) { g ->
             showGames = false
             selected = emptySet()
             HostTable.newTable(g)
         }
-        showGuide?.let { g -> GuideDialog(g) { showGuide = null } }
+        showGuide?.let { id -> GuideDialog(id) { showGuide = null } }
         if (confirmLeave) AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text("Leave the table?") },
@@ -697,17 +697,37 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
     }
 }
 
-/** A game's rules, in short sections. */
+/**
+ * A game's rules, in short sections. A guest at a table playing a pack game it doesn't have asks the host for the
+ * guide (GET /games), as the browser does.
+ */
 @Composable
-fun GuideDialog(g: Game, onDismiss: () -> Unit) {
+fun GuideDialog(id: String, onDismiss: () -> Unit) {
+    val local = Games.byId(id)
+    val remote by androidx.compose.runtime.produceState<io.github.amruthwo.justcards.core.GameGuide?>(null, id) {
+        if (local.id == id) return@produceState
+        val base = io.github.amruthwo.justcards.ui.cards.PackArt.remote?.invoke() ?: return@produceState
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val c = java.net.URI("$base/games").toURL().openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 4000; c.readTimeout = 8000
+                val text = c.inputStream.use { it.readBytes().decodeToString() }
+                io.github.amruthwo.justcards.core.Wire.json.decodeFromString(
+                    kotlinx.serialization.builtins.ListSerializer(io.github.amruthwo.justcards.core.GameGuide.serializer()), text,
+                ).firstOrNull { it.id == id }
+            }.getOrNull()
+        }
+    }
+    val name = remote?.name ?: local.name
+    val sections = remote?.guide ?: local.guide
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("How to play ${g.name}") },
+        title = { Text("How to play $name") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (sec in g.guide) {
+                for (sec in sections) {
                     Text(sec.title, style = MaterialTheme.typography.titleSmall)
-                    Text(sec.text, style = MaterialTheme.typography.bodyMedium)
+                    if (sec.markdown) MarkdownText(sec.text) else Text(sec.text, style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },

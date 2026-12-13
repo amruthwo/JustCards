@@ -38,7 +38,7 @@ class Masker {
             val before = prev?.zone(z.id)
             val placed = z.cards.mapIndexed { i, c ->
                 if (c.id != null && c.rank != null) {
-                    cards[c.id] = Card(c.id, c.rank, c.suit, c.red ?: c.suit?.red ?: false)
+                    cards[c.id] = Card(c.id, c.rank, c.suit, c.red ?: c.suit?.red ?: false, c.face)
                     Placed(c.id, c.up)
                 } else {
                     val id = when {
@@ -48,7 +48,8 @@ class Masker {
                         before != null && i < before.cards.size && before.cards[i].id < 0 && before.cards[i].id !in carriedAll -> before.cards[i].id
                         else -> nextId--
                     }
-                    cards[id] = STAND_IN.copy(id = id)
+                    // A stand-in's face is never shown; it carries the back the host named, if any (see [backOf]).
+                    cards[id] = STAND_IN.copy(id = id, face = c.back)
                     Placed(id, c.up)
                 }
             }
@@ -73,6 +74,12 @@ class Masker {
 
     companion object {
         private val STAND_IN = Card(-1, Rank.ACE, Suit.SPADES)
+
+        /**
+         * The back a card shows face down: a stand-in carries it from the view; a real card's comes from its pack
+         * (null for the theme's back, or when this device doesn't have the pack).
+         */
+        fun backOf(c: Card): String? = if (c.id < 0) c.face else c.face?.let { io.github.amruthwo.justcards.core.pack.Packs.backOf(it) }
 
         /**
          * Rewrites an action made on a masked state so the host understands it: cards named by stand-in ids become

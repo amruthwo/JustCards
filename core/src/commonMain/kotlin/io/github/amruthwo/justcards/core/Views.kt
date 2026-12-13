@@ -9,7 +9,8 @@ import kotlinx.serialization.Serializable
 
 /**
  * A card as one player sees it. A card whose face they may not see has no [id], [rank] or [suit]: only its back,
- * so hidden cards can't be followed through shuffles or matched up later.
+ * so hidden cards can't be followed through shuffles or matched up later. A pack card's [back] names the back to draw
+ * ("pack/<key>/<deck>", or ".../<card>" for a card with its own back), and is sent only when it isn't the theme's.
  */
 @Serializable
 data class CardView(
@@ -20,6 +21,7 @@ data class CardView(
     val red: Boolean? = null,
     /** The card's face in a deck file, for cards that aren't plain playing cards; sent only when set. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val face: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val back: String? = null,
 )
 
 @Serializable
@@ -78,7 +80,7 @@ object Views {
                     val c = state.cards.getValue(p.id)
                     visibleIds += p.id
                     CardView(p.up, c.id, c.rank, c.suit, c.red, c.face)
-                } else CardView(p.up)
+                } else CardView(p.up, back = state.cards[p.id]?.face?.let { io.github.amruthwo.justcards.core.pack.Packs.backOf(it) })
             })
         }
         val filtered = last?.copy(cards = last.cards.filter { it in visibleIds })

@@ -339,7 +339,15 @@ export class Renderer {
 
   render(slots: Slot[], theme: Theme, opts: { backRef?: string; fourColor: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
     const seen = new Set<string>();
-    const back = packBackSvg(opts.backRef, theme.card) ?? backSvg(theme.card);
+    const themeBack = backSvg(theme.card);
+    const backs = new Map<string, string>();
+    // Each face-down card may name its own back (a pack deck's, or a card's); otherwise the game's, else the theme's.
+    const backFor = (ref: string | undefined) => {
+      const r = ref ?? opts.backRef ?? "";
+      let b = backs.get(r);
+      if (b === undefined) { b = packBackSvg(r, theme.card) ?? themeBack; backs.set(r, b); }
+      return b;
+    };
     for (const s of slots) {
       seen.add(s.key);
       let el = this.els.get(s.key);
@@ -355,7 +363,8 @@ export class Renderer {
       el.style.width = `${this.maxW}px`;
       el.style.height = `${this.maxW * ASPECT}px`;
       const c = s.card;
-      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${theme.id}|${opts.fourColor}` : `back|${theme.id}|${opts.backRef ?? ""}`) + `|${packsVersion}`;
+      const back = backFor(c.back);
+      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${theme.id}|${opts.fourColor}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}`;
       if (this.faces.get(s.key) !== faceKey) {
         (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face }, theme.card, { fourColor: opts.fourColor, dark: theme.dark }) : back;
         (el.querySelector(".back") as HTMLElement).innerHTML = back;

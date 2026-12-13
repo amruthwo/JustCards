@@ -38,7 +38,7 @@ data class Hint(val text: String, @EncodeDefault(EncodeDefault.Mode.NEVER) val c
 
 /** A part of a game's how-to-play guide, in our own words. */
 @Serializable
-data class GuideSection(val title: String, val text: String)
+data class GuideSection(val title: String, val text: String, val markdown: Boolean = false)
 
 /** What clients need to show a game's rules: served once by the host at GET /games, not in every view. */
 @Serializable

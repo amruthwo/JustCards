@@ -2,6 +2,7 @@
 // The browser client: shows what the host sends and sends back what the player does. No game rules here.
 import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
+import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
 import { faceName } from "./cards";
@@ -208,7 +209,8 @@ let guides: GameGuide[] | null = null;
 async function openGuide() {
   const g = view?.game;
   if (!g) return;
-  if (!guides) {
+  // Fetched again when this game isn't in the list: the host may have added a pack since.
+  if (!guides || !guides.some((x) => x.id === g.id)) {
     try { guides = await (await fetch("games")).json(); } catch { toast("Couldn't load the rules."); return; }
   }
   const guide = guides!.find((x) => x.id === g.id);
@@ -217,8 +219,9 @@ async function openGuide() {
   body.innerHTML = "";
   for (const sec of guide?.guide ?? []) {
     const h = document.createElement("h3"); h.textContent = sec.title;
-    const t = document.createElement("p"); t.textContent = sec.text;
-    const sec2 = document.createElement("section"); sec2.append(h, t);
+    const sec2 = document.createElement("section"); sec2.append(h);
+    if (sec.markdown) { const md = document.createElement("div"); md.className = "md"; md.append(...markdown(sec.text, 4)); sec2.append(md); }
+    else { const t = document.createElement("p"); t.textContent = sec.text; sec2.append(t); }
     body.append(sec2);
   }
   ($("guideDialog") as HTMLDialogElement).showModal();

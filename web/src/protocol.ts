@@ -10,7 +10,7 @@ export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | 
 export type ZoneKind = "deck" | "discard" | "hand" | "table";
 
 /** A card as you see it: no id, rank or suit when you aren't allowed to see its face. */
-export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean; face?: string }
+export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean; face?: string; back?: string }
 export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
 export interface Player { id: string; name: string; emoji: string; color: number }
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
@@ -25,7 +25,7 @@ export interface GameView {
   /** A short word for each seat (a blackjack total and result). */
   badges?: Record<string, string>;
 }
-export interface GuideSection { title: string; text: string }
+export interface GuideSection { title: string; text: string; markdown?: boolean }
 /** GET /games on the host. */
 export interface GameGuide { id: string; name: string; blurb: string; min: number; max: number; guide: GuideSection[] }
 export interface Reason { code: string; message: string }

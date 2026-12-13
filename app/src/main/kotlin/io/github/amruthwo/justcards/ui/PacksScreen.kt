@@ -183,7 +183,7 @@ fun PackDetails(p: Pack, onDismiss: () -> Unit) {
                 PackFacts(p)
                 (p.rules[p.lang] ?: p.rules.values.firstOrNull())?.let {
                     Text("Rules", style = MaterialTheme.typography.titleSmall)
-                    Text(it.take(4000), style = MaterialTheme.typography.bodySmall)
+                    MarkdownText(it.take(8000))
                 }
             }
         },

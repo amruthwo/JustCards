@@ -35,7 +35,7 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /** What a face shows; null rank means a back. [face] names a card from a deck file (tarot, Switcheroo). */
-data class Face(val rank: Rank?, val suit: Suit?, val red: Boolean, val face: String? = null)
+data class Face(val rank: Rank?, val suit: Suit?, val red: Boolean, val face: String? = null, val back: String? = null)
 
 /**
  * Draws cards from design/cards.json, in card units (the geometry's width x height) scaled to the canvas.
@@ -68,7 +68,7 @@ class CardPainter(
         val s = size.width / g.width
         scale(s, s, pivot = Offset.Zero) {
             when {
-                f.rank == null -> if (backRef == null || !pack.drawBack(this, backRef)) drawBack()
+                f.rank == null -> (f.back ?: backRef).let { ref -> if (ref == null || !pack.drawBack(this, ref)) drawBack() }
                 f.face?.startsWith("pack/") == true -> pack.drawFace(this, f.face)
                 f.face?.startsWith("tarot/") == true -> drawTarot(f.face)
                 f.face?.startsWith("switch/") == true -> drawSwitch(f.face)

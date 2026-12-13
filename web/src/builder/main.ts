@@ -5,6 +5,7 @@
 import { faceSvg } from "../cards";
 import { theme } from "../design";
 import { DrawDeck, drawBackSvg, drawCardSvg } from "../packs";
+import { markdown } from "../markdown";
 import * as core from "./core";
 import { readZip, writeZip, ZipEntry } from "./zip";
 
@@ -753,10 +754,13 @@ function renameZone(from: string, to: string) {
 
 function renderRules(): HTMLElement {
   const l = lang();
+  const preview = h("div", { class: "md preview", "aria-label": "Preview" }, ...markdown(S.rules[l] ?? "", 2));
   return h("div", { class: "form wide" },
     h("h2", {}, "Rule sheet"),
     h("p", { class: "hint" }, "Explain how to play, in Markdown: # for headings, - for lists, **bold**. Players see it under How to play."),
-    h("textarea", { rows: 24, class: "code", oninput: (e: Event) => { S.rules[l] = (e.target as HTMLTextAreaElement).value; changed(); } }, S.rules[l] ?? ""));
+    h("div", { class: "rules" },
+      h("textarea", { rows: 24, class: "code", oninput: (e: Event) => { S.rules[l] = (e.target as HTMLTextAreaElement).value; changed(); preview.replaceChildren(...markdown(S.rules[l], 2)); } }, S.rules[l] ?? ""),
+      preview));
 }
 
 // ---- Credits

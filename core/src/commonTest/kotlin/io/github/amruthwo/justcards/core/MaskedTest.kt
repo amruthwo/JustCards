@@ -34,6 +34,17 @@ class MaskedTest {
     }
 
     @Test
+    fun cardsKeepTheirFaces() {
+        // Cards with faces (tarot, Switcheroo, packs) must reach an Android guest with them, or it draws them wrong.
+        var s = table()
+        s = s.copy(cards = s.cards.mapValues { (_, c) -> c.copy(face = "tarot/major-${c.id % 22}") })
+        s = step(s, Action.Deal(a.id, GameState.DECK, listOf(GameState.handId(a.id), GameState.handId(b.id)), 3)).first
+        val m = Masker().apply(Views.of(s, a.id))
+        assertTrue(m.handOf(a.id)!!.cards.all { m.cards[it.id]!!.face == s.cards[it.id]!!.face })
+        assertTrue(m.handOf(b.id)!!.cards.all { Masker.backOf(m.cards[it.id]!!) == null }) // not pack cards: the theme's back
+    }
+
+    @Test
     fun aHiddenDrawKeepsItsStandInSoItCanFly() {
         val masker = Masker()
         var s = table()

@@ -36,7 +36,7 @@ object Packs {
         drawn = drawn.filterKeys { !it.startsWith("$key/") }
     }
 
-    fun clear() { byKey = emptyMap(); games = emptyMap(); names = emptyMap(); drawn = emptyMap() }
+    fun clear() { byKey = emptyMap(); games = emptyMap(); names = emptyMap(); drawn = emptyMap(); backs = emptyMap() }
 
     /** The game for pack [key], or null if this device doesn't have it (or a deck it needs). */
     fun game(key: String): Game? {
@@ -63,6 +63,27 @@ object Packs {
         val best = candidates.maxByOrNull { it.manifest.version } ?: return null
         return best to best.decks.getValue(did)
     }
+
+    /**
+     * Which back a face-down pack card shows: "pack/<key>/<deck>/<card>" if the card has its own back,
+     * "pack/<key>/<deck>" if its deck has one, or null for the theme's back.
+     */
+    fun backOf(face: String): String? {
+        if (!face.startsWith("pack/")) return null
+        backs[face]?.let { return it.ifEmpty { null } }
+        val (_, key, deckId, cardId) = face.split("/").takeIf { it.size == 4 } ?: return null
+        val d = (byKey[key] ?: return null).decks[deckId] // not cached until the pack is here
+        val builtin = { o: kotlinx.serialization.json.JsonObject -> (o["style"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "builtin" && o.size == 1 }
+        val ref = when {
+            d == null -> null
+            d.cards.firstOrNull { it.id == cardId }?.back?.let { !builtin(it) } == true -> face
+            !builtin(d.back) -> "pack/$key/$deckId"
+            else -> null
+        }
+        backs = backs + (face to (ref ?: ""))
+        return ref
+    }
+    private var backs = mapOf<String, String>()
 
     /** A pack card's name from its face "pack/<key>/<deck>/<card>", or null if unknown here. */
     fun cardName(face: String): String? = names[face]
