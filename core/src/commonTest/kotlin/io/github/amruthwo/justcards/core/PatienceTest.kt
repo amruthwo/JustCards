@@ -21,6 +21,26 @@ class PatienceTest {
     private fun columns(s: GameState, cols: Map<String, List<Int>>): GameState =
         cols.entries.fold(s) { acc, (c, ids) -> acc.withZone(acc.zone(c)!!.copy(cards = ids.map { Placed(it, true) })) }
 
+    /** The web client plays solitaires from what the view says: layout, piles, what can be lifted, where taps go. */
+    @Test fun viewsDescribeTheSolitaire() {
+        for (g in listOf(Klondike, FreeCell, Spider)) {
+            val s = g.setup(4, ann)
+            val v = Views.of(s, "a").game!!.vars
+            assertEquals("solitaire", v["layout"])
+            assertEquals(g.columns.joinToString(","), v["columns"])
+            assertEquals(g.across.toString(), v["across"])
+            val lift = v["lift"]!!.split(",").filter { it.isNotEmpty() }.map { it.toInt() }
+            assertTrue(lift.isNotEmpty() && lift.all { g.canLift(s, it) }, g.id)
+            for (kv in v["auto"]!!.split(",").filter { it.isNotEmpty() }) {
+                val (id, to) = kv.split(":")
+                assertEquals(g.autoTarget(s, id.toInt())!!.to, to)
+                assertTrue(Engine.apply(s, Action.Move("a", g.runFrom(s, id.toInt()), to)) is Outcome.Applied, "$kv in ${g.id}")
+            }
+            g.stockTap(s, "a")?.let { assertEquals(it, Wire.json.decodeFromString(Action.serializer(), v["stock"]!!)) }
+            assertEquals(null, Views.of(s, null).game!!.vars["lift"], "watchers get the layout only")
+        }
+    }
+
     @Test fun freeCellDealsEverythingFaceUp() {
         val s = FreeCell.setup(4, ann)
         assertEquals(52, s.allCards().distinct().size)

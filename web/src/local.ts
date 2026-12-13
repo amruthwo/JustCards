@@ -61,7 +61,7 @@ export class LocalConnection {
     h.textContent = first ? "What shall we play?" : "Games";
     const intro = document.createElement("p");
     intro.className = "small";
-    intro.textContent = "Solo play, right here, against computer players. No internet needed once this page has loaded. To play with friends, one Android phone hosts.";
+    intro.textContent = "Solitaires, and games against computer players, right here. No internet needed once this page has loaded. To play with friends, one Android phone hosts.";
     dlg.append(h, intro);
     const current = games.find((g) => g.id === this.t.gameId);
     if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id), "primary"));

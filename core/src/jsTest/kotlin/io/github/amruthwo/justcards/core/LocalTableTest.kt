@@ -15,7 +15,7 @@ class LocalTableTest {
     @Test
     fun playsAgainstComputersAndKeepsTheTable() {
         val t = LocalTable(me)
-        assertTrue("\"klondike\"" !in t.games(), "solitaires wait for the web layout")
+        assertTrue("\"klondike\"" in t.games())
         t.start("crazy-eights", 7.0)
         assertEquals("crazy-eights", t.gameId)
         var steps = 0

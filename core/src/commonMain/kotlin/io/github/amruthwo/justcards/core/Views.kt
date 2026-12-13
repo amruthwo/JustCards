@@ -68,8 +68,32 @@ object Views {
     }
 
     fun of(state: GameState, viewer: String?, last: Summary? = null): PlayerView {
-        val game = Games.byId(state.game).takeIf { it !== Freestyle }?.view(state, viewer)
+        val rules = Games.byId(state.game).takeIf { it !== Freestyle }
+        var game = rules?.view(state, viewer)
+        if (rules is Solitaire && game != null) game = game.copy(vars = game.vars + solitaire(rules, state, viewer))
         return ofZones(state, viewer, last).copy(game = game)
+    }
+
+    /**
+     * What a client needs to draw and play a solitaire without knowing its rules (the web client; Android asks
+     * [Solitaire] directly): layout "solitaire"; "columns" (zone ids, left to right); "top" (zone:slot, ...);
+     * "across" (card widths); "stock" (the action a tap on the stock sends, as JSON); "lift" (ids of the cards
+     * that can be picked up, each with the run above it in a column); "auto" (id:zone, where a tap sends a card).
+     */
+    private fun solitaire(game: Solitaire, s: GameState, viewer: String?): Map<String, String> {
+        val v = mutableMapOf(
+            "layout" to "solitaire",
+            "columns" to game.columns.joinToString(","),
+            "top" to game.topRow.entries.joinToString(",") { "${it.key}:${it.value}" },
+            "across" to game.across.toString(),
+        )
+        val me = viewer?.takeIf { p -> s.players.any { it.id == p } } ?: return v
+        if (s.over) return v
+        game.stockTap(s, me)?.let { v["stock"] = Wire.json.encodeToString(Action.serializer(), it) }
+        val lift = s.zones.flatMap { z -> z.cards.map { it.id } }.filter { game.canLift(s, it) }
+        v["lift"] = lift.joinToString(",")
+        v["auto"] = lift.mapNotNull { id -> game.autoTarget(s, id)?.let { "$id:${it.to}" } }.joinToString(",")
+        return v
     }
 
     private fun ofZones(state: GameState, viewer: String?, last: Summary?): PlayerView {

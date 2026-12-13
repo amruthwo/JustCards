@@ -18,10 +18,7 @@ class LocalTable(meJson: String) {
     private var state: GameState = GameState.freestyle(1, listOf(me))
     private var last: Summary? = null
 
-    /**
-     * The games one person can play here: the tarot reading, Blackjack, and games with computer players. Solitaires
-     * wait for the web client to get their layout (only the Android app draws it so far).
-     */
+    /** The games one person can play here: solitaires, the tarot reading, Blackjack, and games with computer players. */
     fun games(): String = Wire.json.encodeToString(ListSerializer(kotlinx.serialization.json.JsonObject.serializer()), solo().map { g ->
         buildJsonObject {
             put("id", g.id); put("name", g.name); put("blurb", g.blurb); put("group", g.group)
@@ -83,6 +80,6 @@ class LocalTable(meJson: String) {
 
     private fun reason(r: Reason) = Wire.json.encodeToString(Reason.serializer(), r)
 
-    private fun solo(): List<Game> = Games.all.filter { it !== Freestyle && Solitaire.of(it.id) == null && (it.players.first <= 1 || it.computers) && Bots.needed(it, 1) + 1 >= it.players.first }
+    private fun solo(): List<Game> = Games.all.filter { it !== Freestyle && (it.players.first <= 1 || it.computers) && Bots.needed(it, 1) + 1 >= it.players.first }
 
 }

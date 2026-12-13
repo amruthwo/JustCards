@@ -21,6 +21,7 @@ export function keyOf(zone: ZoneView, i: number): string {
 }
 
 export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>): { slots: Slot[]; areas: Areas } {
+  if (v.game?.vars.layout === "solitaire") return solitaire(v, w, h);
   const landscape = w > h * 1.15;
   // Without a hand of your own (watching, or a shared table screen) the cards may grow much larger on big screens.
   const big = !v.zones.some((z) => z.id === handId(me)) ? 2 : 1;
@@ -156,6 +157,60 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
   return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra } };
+}
+
+/**
+ * Solitaire (Klondike, FreeCell, Spider): the game's top row (stock, waste, foundations, cells) and its columns below,
+ * each cascading down (face-down cards closer together), squeezed when a column grows too long. The game describes
+ * its zones in vars (core Views.solitaire). The piles go in [Areas.extra], for dropping and outlines.
+ * A port of TableLayout.solitaire.
+ */
+function solitaire(v: PlayerView, w: number, h: number): { slots: Slot[]; areas: Areas } {
+  const vars = v.game!.vars;
+  const columns = (vars.columns ?? "").split(",").filter(Boolean);
+  const top = new Map((vars.top ?? "").split(",").filter(Boolean).map((kv) => { const i = kv.lastIndexOf(":"); return [kv.slice(0, i), Number(kv.slice(i + 1))] as [string, number]; }));
+  const n = Number(vars.across) || Math.max(columns.length, 1);
+  const landscape = w > h * 1.15;
+  const pad = 12, gap = n > 8 ? 3 : 4;
+  // Room at the bottom for the action dock.
+  const dock = 84;
+  const cw = Math.min((w - 8 - gap * (n - 1)) / n, landscape ? (h - dock - pad * 3) / 3.4 / ASPECT : 104, 120);
+  const ch = cw * ASPECT;
+  const left = (w - (cw * n + gap * (n - 1))) / 2;
+  const x = (i: number) => left + i * (cw + gap);
+  const slots: Slot[] = [];
+  const extra = new Map<string, Rect>();
+  const nowhere = { x: -100000, y: -100000, w: cw, h: ch };
+  let deck: Rect = nowhere, discard: Rect = nowhere;
+  for (const [zid, i] of top) {
+    const r = { x: x(i), y: pad, w: cw, h: ch };
+    if (zid === DECK) deck = r; else if (zid === DISCARD) discard = r; else extra.set(zid, r);
+    const z = v.zones.find((q) => q.id === zid);
+    z?.cards.forEach((c, k) => {
+      const nudge = Math.min(Math.floor(k / 6), 4) * 0.6;
+      slots.push({ key: keyOf(z, k), card: c, zone: zid, index: k, w: cw, x: r.x - nudge, y: r.y - nudge, rot: 0, z: 100 + k, shown: z.cards.length - 1 - k < 3 });
+    });
+  }
+  const colTop = pad + ch + pad * 1.5;
+  const room = h - colTop - dock;
+  columns.forEach((cid, i) => {
+    const z = v.zones.find((q) => q.id === cid);
+    if (!z) return;
+    const down = z.cards.filter((c) => !c.up).length, up = z.cards.length - down;
+    // Spread out while there's room; squeezed when a column gets long.
+    let downStep = ch * 0.14, upStep = ch * (n > 8 ? 0.3 : 0.36);
+    const need = down * downStep + Math.max(0, up - 1) * upStep + ch;
+    if (need > room && room > ch) { const k = (room - ch) / (need - ch); downStep *= k; upStep *= k; }
+    let y = colTop;
+    z.cards.forEach((c, k) => {
+      slots.push({ key: keyOf(z, k), card: c, zone: cid, index: k, w: cw, x: x(i), y, rot: 0, z: 200 + k, shown: true });
+      y += c.up ? upStep : downStep;
+    });
+    const last = z.cards[z.cards.length - 1];
+    extra.set(cid, { x: x(i), y: colTop, w: cw, h: Math.max(ch, y - (last ? (last.up ? upStep : downStep) : 0) + ch - colTop) });
+  });
+  const off = { x: 0, y: h * 2, w, h: 0 };
+  return { slots, areas: { deck, discard, table: { x: 0, y: colTop, w, h: h - colTop }, hand: off, seats: new Map(), handW: cw, cardW: cw, extra } };
 }
 
 /**
@@ -398,11 +453,12 @@ export class Renderer {
   }
 
   /** Moves a held card straight to the pointer, without animation. */
-  drag(key: string, x: number, y: number, w: number) {
+  /** Holds a card at (x, y) while it is dragged; [lift] orders the cards of a dragged run. */
+  drag(key: string, x: number, y: number, w: number, lift = 0) {
     const el = this.els.get(key);
     if (!el) return;
     el.style.transition = "none";
-    el.style.zIndex = "10000";
+    el.style.zIndex = String(10000 + lift);
     el.style.transform = this.transform(x, y, 0, w);
   }
 

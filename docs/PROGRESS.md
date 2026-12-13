@@ -615,3 +615,16 @@ Checklist:
 - [ ] Court cards on the phone, tablet and browser: bigger figures, and the corner index still readable in a fanned hand.
 - [ ] iPhone Safari: open /play, play a game of Hearts, add to the home screen, airplane mode, open it again.
 - [ ] A laptop browser: Switcheroo and Blackjack solo; reload mid-game and carry on.
+
+## Solitaires on the web (2026-12-12, not device tested)
+
+- The view describes a solitaire in its game vars (core `Views.solitaire`): layout "solitaire", columns, top row,
+  across, the stock tap's action, the cards that can be lifted, and where a tap sends each one. Rules stay in core;
+  Android ignores the new vars. Test: `PatienceTest.viewsDescribeTheSolitaire`.
+- Web: `table.ts` solitaire layout (a port of `TableLayout.solitaire`), `main.ts` drags runs, taps send a card
+  home or to the best column, tapping the stock (also when empty) sends the stock action. The piles show outlines
+  with no names. Klondike, FreeCell and Spider are in solo play on Pages, and a phone host's browser guests get them too.
+
+Checklist:
+- [ ] iPhone and laptop: a game each of Klondike, FreeCell and Spider on /play; drag a run; tap to send home;
+  turn the waste back over by tapping the empty stock.

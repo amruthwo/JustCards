@@ -289,3 +289,6 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 /* Solo play: the pill is the Games button, with its word even on narrow phones. */
 .pill.solo, header .pill.solo { font-size: 13px; width: auto; padding: 4px 14px; background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 700; }
 .pill.solo::before, header .pill.solo::before { content: none; }
+/* Solitaire: the piles have outlines but no names. */
+#table.solitaire .label { display: none; }
+#bar:empty { visibility: hidden; }

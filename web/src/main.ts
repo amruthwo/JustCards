@@ -250,8 +250,17 @@ function drawLabels() {
     d.style.transform = `translate(${areas.table.x + 6}px, ${areas.table.y - 24}px)`;
     seats.appendChild(d);
   }
+  $("table").classList.toggle("solitaire", !!solitaire());
+  // A solitaire's piles: an outline where a card would go, no names.
+  if (solitaire()) for (const r of areas.extra.values()) {
+    const o = document.createElement("div");
+    o.className = "outline zone-outline";
+    o.style.transform = `translate(${r.x}px, ${r.y}px)`;
+    o.style.width = `${r.w}px`; o.style.height = `${r.w * 1.4}px`;
+    seats.appendChild(o);
+  }
   // A pack's own zones: their names above them (yours and the shared ones; others' are small at their seats).
-  for (const [id, r] of areas.extra) {
+  else for (const [id, r] of areas.extra) {
     const zv = z(id);
     if (!zv || (zv.owner && zv.owner !== me)) continue;
     const base = id.includes(":") ? id.slice(0, id.indexOf(":")) : id;
@@ -419,7 +428,7 @@ function drawBar() {
         ["Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
       ], "Sort"));
     }
-    if (!bar.childElementCount) {
+    if (!bar.childElementCount && !(solitaire() && !view.game.over)) {
       const w = document.createElement("span"); w.className = "waiting"; w.textContent = view.game.over ? "Waiting for the host to start the next game." : "Waiting…";
       bar.appendChild(w);
     }
@@ -487,9 +496,24 @@ function openDeal() {
 
 // ---------------------------------------------------------------- pointer: tap to select, drag to play or reorder
 const DRAG_START = 8;
-let press: { key: string; x0: number; y0: number; slot: Slot; dx: number; dy: number; moved: boolean; id: number } | null = null;
+let press: { key: string; x0: number; y0: number; slot: Slot; dx: number; dy: number; moved: boolean; id: number; run: Slot[] } | null = null;
+
+/** A solitaire: the game lists, in its vars, the cards that can be picked up and where a tap sends one. */
+function solitaire() { return view?.game?.vars.layout === "solitaire"; }
+function soloIds(name: string) { return new Set((view?.game?.vars[name] ?? "").split(",").filter(Boolean).map((x) => Number(x.split(":")[0]))); }
+/** The cards that move when [s] is picked up in a solitaire: it and those on top of it in a column. */
+function runOf(s: Slot): Slot[] {
+  const columns = (view?.game?.vars.columns ?? "").split(",");
+  if (!columns.includes(s.zone)) return [s];
+  return slots.filter((x) => x.zone === s.zone && x.index >= s.index).sort((a, b) => a.index - b.index);
+}
+function stockTap() {
+  const a = view?.game?.vars.stock;
+  if (a) { tick(); act(JSON.parse(a) as Action); }
+}
 
 function draggable(s: Slot) {
+  if (solitaire()) return s.card.id !== undefined && soloIds("lift").has(s.card.id);
   const z = view?.zones.find((x) => x.id === s.zone);
   if (!z) return false;
   if (s.zone === handId(me) || s.zone === TABLE) return true;
@@ -500,9 +524,10 @@ $("cards").addEventListener("pointerdown", (e) => {
   const el = (e.target as HTMLElement).closest(".card") as HTMLElement | null;
   if (!el) return;
   const s = slots.find((x) => x.key === el.dataset.key);
+  if (s && solitaire() && !draggable(s)) { if (s.zone === DECK) stockTap(); return; }
   if (!s || !draggable(s)) return;
   const box = $("table").getBoundingClientRect();
-  press = { key: s.key, x0: e.clientX, y0: e.clientY, slot: s, dx: e.clientX - box.left - s.x, dy: e.clientY - box.top - s.y, moved: false, id: e.pointerId };
+  press = { key: s.key, x0: e.clientX, y0: e.clientY, slot: s, dx: e.clientX - box.left - s.x, dy: e.clientY - box.top - s.y, moved: false, id: e.pointerId, run: solitaire() ? runOf(s) : [s] };
   el.setPointerCapture(e.pointerId);
 });
 
@@ -513,7 +538,8 @@ $("cards").addEventListener("pointermove", (e) => {
   dragKey = press.key;
   const box = $("table").getBoundingClientRect();
   const x = e.clientX - box.left - press.dx, y = e.clientY - box.top - press.dy;
-  renderer.drag(press.key, x, y, press.slot.w);
+  press.run.forEach((r, i) => renderer.drag(r.key, x, y + (r.y - press!.slot.y), r.w, i));
+  if (solitaire()) return;
   const w = press.slot.w;
   const next = seatAt(press.slot, x + w / 2, y + w * 0.7);
   if (next !== passTo) { passTo = next; if (next) tick(); drawLabels(); }
@@ -543,12 +569,27 @@ function endPress(e: PointerEvent, cancelled: boolean) {
   draw();
 }
 $("cards").addEventListener("pointerup", (e) => endPress(e, false));
+// A solitaire's empty stock: a tap turns the waste back over (Klondike).
+$("table").addEventListener("click", (e) => {
+  if (!solitaire() || !areas || (e.target as HTMLElement).closest(".card")) return;
+  const box = $("table").getBoundingClientRect();
+  if (near(e.clientX - box.left, e.clientY - box.top, areas.deck, 0)) stockTap();
+});
 $("cards").addEventListener("pointercancel", (e) => endPress(e, true));
 
 function near(x: number, y: number, r: Rect, m: number) { return x > r.x - m && x < r.x + r.w + m && y > r.y - m && y < r.y + r.h + m; }
 
 function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (!areas) return null;
+  if (solitaire()) {
+    // The pile under the card's centre, or failing that the nearest one it overlaps.
+    const m = areas.cardW * 0.3;
+    const hits = [...areas.extra].filter(([id, r]) => id !== s.zone && near(cx, cy, r, m));
+    if (!hits.length) return null;
+    const centre = (r: Rect) => Math.hypot(r.x + r.w / 2 - cx, Math.min(Math.max(cy, r.y), r.y + r.h) - cy);
+    const to = hits.sort((a, b) => centre(a[1]) - centre(b[1]))[0][0];
+    return { type: "move", by: me, cards: runOf(s).map((x) => x.card.id!), to };
+  }
   const hand = handId(me);
   const m = areas.cardW * 0.35;
   // A pack's zones first (not another player's private one), then another player's seat.
@@ -571,6 +612,14 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
 
 function tap(s: Slot) {
   tick();
+  if (solitaire()) {
+    // A tap sends a card where the game says it goes: home if it can, else the best column.
+    const auto = new Map((view?.game?.vars.auto ?? "").split(",").filter(Boolean).map((kv) => { const i = kv.indexOf(":"); return [Number(kv.slice(0, i)), kv.slice(i + 1)] as [number, string]; }));
+    const to = s.card.id !== undefined ? auto.get(s.card.id) : undefined;
+    if (to) act({ type: "move", by: me, cards: runOf(s).map((x) => x.card.id!), to });
+    else renderer.element(s.key)?.animate([{ translate: "0 0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "0 0" }], { duration: 220 });
+    return;
+  }
   if (s.zone === DECK) { act({ type: "draw", by: me, from: DECK, to: handId(me) }); return; }
   if (s.zone === DISCARD) { act({ type: "move", by: me, ...ref([s.key]), to: handId(me) }); return; }
   // Selection stays in one zone.
