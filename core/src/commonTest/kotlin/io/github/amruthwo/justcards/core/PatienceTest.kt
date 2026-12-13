@@ -41,6 +41,32 @@ class PatienceTest {
         }
     }
 
+    /** A tap never sends a card from one column to another and the next tap straight back (Spider did). */
+    @Test fun tapsDontBounceBetweenColumns() {
+        for (g in listOf<Solitaire>(Klondike, FreeCell, Spider)) for (seed in 1L..40L) {
+            var s = g.setup(seed, ann)
+            val r = SeededRandom(seed)
+            for (step in 0 until 150) {
+                if (s.over) break
+                val taps = s.allCards().filter { g.canLift(s, it) }.mapNotNull { id -> g.autoTarget(s, id)?.let { id to it } }
+                if (taps.isEmpty()) {
+                    val next = g.stockTap(s, "a")?.let { Engine.apply(s, it) as? Outcome.Applied } ?: break
+                    s = next.state
+                    continue
+                }
+                val (id, move) = taps[r.nextInt(taps.size)]
+                val from = s.zoneOf(id)!!.id
+                s = s.okay(move)
+                // Going back can be fine (the move turned up a better card to sit on), but then it stays.
+                val back = g.autoTarget(s, id)
+                if (from in g.columns && move.to in g.columns && back?.to == from) {
+                    val again = g.autoTarget(s.okay(back), id)
+                    assertTrue(again?.to != move.to, "${g.id} seed $seed: card $id bounced $from -> ${move.to} -> $from -> ${move.to}")
+                }
+            }
+        }
+    }
+
     @Test fun freeCellDealsEverythingFaceUp() {
         val s = FreeCell.setup(4, ann)
         assertEquals(52, s.allCards().distinct().size)

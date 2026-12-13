@@ -41,6 +41,18 @@ interface Solitaire : Game {
         /** The rank one above [r] ("a 6 needs a 7"), for messages. */
         fun above(r: Rank) = Rank.standard.firstOrNull { it.value == r.value + 1 }
 
+        /**
+         * Whether the card at [index] in column [zone] already sits on the card under it: that one is face up, a rank
+         * higher, and [colours] accepts the pair (under, card), e.g. alternating colours.
+         */
+        fun settled(s: GameState, zone: String, index: Int, colours: (Card, Card) -> Boolean): Boolean {
+            val z = s.zone(zone) ?: return false
+            if (index <= 0 || index >= z.cards.size || !z.cards[index - 1].up) return false
+            val under = s.card(z.cards[index - 1].id)
+            val card = s.card(z.cards[index].id)
+            return under.rank.value == card.rank.value + 1 && colours(under, card)
+        }
+
         /** Turns the top card of every column in [columns] face up, if it is face down. */
         fun turnUp(state: GameState, columns: List<String>): GameState {
             var s = state

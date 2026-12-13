@@ -629,10 +629,13 @@ Checklist:
   dock (it has its own row), and in landscape the top row splits into strips beside the columns when that gives
   bigger cards (piles in a strip overlap, showing their corner). Cards on a phone in landscape went from 57 to 76 px
   (top row kept: width is the limit there), and on a 1280x720 laptop from 76 to 126 px (Klondike, side strips). Web
-  only so far; Android's TableLayout could get the same.
-- Noticed: Spider's tap target can send a card back and forth between two columns (engine, also on Android).
+  only; the user decided 2026-12-12 to leave Android's landscape solitaire as it is.
+- Fixed: a tap could send a card back and forth between two columns (Spider, and Klondike too). A card already
+  built on the card under it now moves on a tap only to a foundation, or in Spider onto its own suit
+  (`Solitaire.settled`, test `PatienceTest.tapsDontBounceBetweenColumns`). Android and web both.
 
 Checklist:
+- [ ] Tapping cards in Spider and Klondike never sends a card back and forth (phone and web).
 - [ ] Landscape phone and laptop: solitaire cards are bigger and nothing runs off the bottom late in a game.
 - [ ] iPhone and laptop: a game each of Klondike, FreeCell and Spider on /play; drag a run; tap to send home;
   turn the waste back over by tapping the empty stock.

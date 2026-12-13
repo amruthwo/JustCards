@@ -190,6 +190,8 @@ object Klondike : Solitaire {
         // A column that uncovers something, or any that fits; never shuffle a king from one empty spot to another.
         val fromIndex = s.zone(from)!!.cards.indexOfFirst { it.id == card }
         val pointless = from in columns && fromIndex == 0 && cards.first().rank == Rank.KING
+        // Already built on the card under it: moving it sideways would only invite a tap that moves it back.
+        if (from in columns && Solitaire.settled(s, from, fromIndex) { u, c -> red(u) != red(c) }) return null
         return columns.filter { it != from && fits(s, cards, it) }
             .sortedBy { if (s.zone(it)!!.cards.isEmpty()) 1 else 0 }
             .firstOrNull { !(pointless && s.zone(it)!!.cards.isEmpty()) }?.let { Action.Move(p, run, it) }

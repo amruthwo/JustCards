@@ -162,11 +162,20 @@ object Spider : Solitaire {
         val cards = run.map { s.card(it) }
         val from = s.zoneOf(card)!!
         val wholeColumn = from.cards.size == run.size
-        val targets = columns.filter { it != from.id && fits(s, cards, it) && !(wholeColumn && empty(s, it)) }
-        return targets.sortedBy { t ->
+        fun rank(t: String): Int {
             val top = s.zone(t)!!.cards.lastOrNull()?.let { s.card(it.id) }
-            when { top == null -> 2; top.suit == cards.first().suit -> 0; else -> 1 }
-        }.firstOrNull()?.let { Action.Move(p, run, it) }
+            return when { top == null -> 2; top.suit == cards.first().suit -> 0; else -> 1 }
+        }
+        // Where the run sits now: built on a card of its suit (0) or another suit (1); a tap only moves it somewhere
+        // better, so two taps never send it back and forth between two columns.
+        val i = from.cards.indexOfFirst { it.id == card }
+        val now = when {
+            !Solitaire.settled(s, from.id, i) { _, _ -> true } -> 3
+            s.card(from.cards[i - 1].id).suit == cards.first().suit -> 0
+            else -> 1
+        }
+        val targets = columns.filter { it != from.id && fits(s, cards, it) && !(wholeColumn && empty(s, it)) && rank(it) < now }
+        return targets.sortedBy { rank(it) }.firstOrNull()?.let { Action.Move(p, run, it) }
     }
 
     override fun options(state: GameState, player: String): List<Option> {

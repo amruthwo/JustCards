@@ -151,6 +151,8 @@ object FreeCell : Solitaire {
         val from = s.zoneOf(card)!!.id
         val wholeColumn = from in columns && s.zone(from)!!.cards.size == run.size
         if (run.size == 1) foundations.firstOrNull { fits(s, cards, it) }?.let { return Action.Move(p, run, it) }
+        // Already built on the card under it: moving it sideways would only invite a tap that moves it back.
+        if (from in columns && Solitaire.settled(s, from, s.zone(from)!!.cards.indexOfFirst { it.id == card }) { u, c -> red(u) != red(c) }) return null
         columns.firstOrNull { it != from && !empty(s, it) && fits(s, cards, it) }?.let { return Action.Move(p, run, it) }
         if (!wholeColumn) columns.firstOrNull { it != from && empty(s, it) && fits(s, cards, it) }?.let { return Action.Move(p, run, it) }
         if (run.size == 1 && from !in cells) cells.firstOrNull { empty(s, it) }?.let { return Action.Move(p, run, it) }
