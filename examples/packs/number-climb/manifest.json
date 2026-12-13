@@ -1,0 +1,26 @@
+{
+ "format": "1.0",
+ "kind": "game",
+ "id": "justcards.number-climb",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Number Climb",
+ "summary": "Build a climbing row of numbers before anyone else. Uses the Number cards pack.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "tutorial",
+  "family"
+ ],
+ "requires": [],
+ "players": {
+  "min": 2,
+  "max": 5
+ },
+ "minutes": 15
+}

@@ -1,0 +1,190 @@
+{
+ "id": "trumps",
+ "name": "Tarot trumps",
+ "shape": {
+  "width": 250,
+  "height": 419,
+  "radius": 12
+ },
+ "back": {
+  "style": "builtin"
+ },
+ "cards": [
+  {
+   "id": "major-0",
+   "label": "0",
+   "name": "The Fool",
+   "face": {
+    "image": "img/major-0.webp"
+   }
+  },
+  {
+   "id": "major-1",
+   "label": "1",
+   "name": "The Magician",
+   "face": {
+    "image": "img/major-1.webp"
+   }
+  },
+  {
+   "id": "major-2",
+   "label": "2",
+   "name": "The High Priestess",
+   "face": {
+    "image": "img/major-2.webp"
+   }
+  },
+  {
+   "id": "major-3",
+   "label": "3",
+   "name": "The Empress",
+   "face": {
+    "image": "img/major-3.webp"
+   }
+  },
+  {
+   "id": "major-4",
+   "label": "4",
+   "name": "The Emperor",
+   "face": {
+    "image": "img/major-4.webp"
+   }
+  },
+  {
+   "id": "major-5",
+   "label": "5",
+   "name": "The Hierophant",
+   "face": {
+    "image": "img/major-5.webp"
+   }
+  },
+  {
+   "id": "major-6",
+   "label": "6",
+   "name": "The Lovers",
+   "face": {
+    "image": "img/major-6.webp"
+   }
+  },
+  {
+   "id": "major-7",
+   "label": "7",
+   "name": "The Chariot",
+   "face": {
+    "image": "img/major-7.webp"
+   }
+  },
+  {
+   "id": "major-8",
+   "label": "8",
+   "name": "Strength",
+   "face": {
+    "image": "img/major-8.webp"
+   }
+  },
+  {
+   "id": "major-9",
+   "label": "9",
+   "name": "The Hermit",
+   "face": {
+    "image": "img/major-9.webp"
+   }
+  },
+  {
+   "id": "major-10",
+   "label": "10",
+   "name": "Wheel of Fortune",
+   "face": {
+    "image": "img/major-10.webp"
+   }
+  },
+  {
+   "id": "major-11",
+   "label": "11",
+   "name": "Justice",
+   "face": {
+    "image": "img/major-11.webp"
+   }
+  },
+  {
+   "id": "major-12",
+   "label": "12",
+   "name": "The Hanged Man",
+   "face": {
+    "image": "img/major-12.webp"
+   }
+  },
+  {
+   "id": "major-13",
+   "label": "13",
+   "name": "Death",
+   "face": {
+    "image": "img/major-13.webp"
+   }
+  },
+  {
+   "id": "major-14",
+   "label": "14",
+   "name": "Temperance",
+   "face": {
+    "image": "img/major-14.webp"
+   }
+  },
+  {
+   "id": "major-15",
+   "label": "15",
+   "name": "The Devil",
+   "face": {
+    "image": "img/major-15.webp"
+   }
+  },
+  {
+   "id": "major-16",
+   "label": "16",
+   "name": "The Tower",
+   "face": {
+    "image": "img/major-16.webp"
+   }
+  },
+  {
+   "id": "major-17",
+   "label": "17",
+   "name": "The Star",
+   "face": {
+    "image": "img/major-17.webp"
+   }
+  },
+  {
+   "id": "major-18",
+   "label": "18",
+   "name": "The Moon",
+   "face": {
+    "image": "img/major-18.webp"
+   }
+  },
+  {
+   "id": "major-19",
+   "label": "19",
+   "name": "The Sun",
+   "face": {
+    "image": "img/major-19.webp"
+   }
+  },
+  {
+   "id": "major-20",
+   "label": "20",
+   "name": "Judgement",
+   "face": {
+    "image": "img/major-20.webp"
+   }
+  },
+  {
+   "id": "major-21",
+   "label": "21",
+   "name": "The World",
+   "face": {
+    "image": "img/major-21.webp"
+   }
+  }
+ ]
+}

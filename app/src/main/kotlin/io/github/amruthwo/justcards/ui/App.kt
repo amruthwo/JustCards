@@ -30,10 +30,24 @@ object Nav {
     val table = MutableStateFlow<TableSource?>(null)
     /** The welcome tour is showing (first launch, or replayed from Settings or Home). */
     val welcome = MutableStateFlow(false)
+    /** A pack file opened or shared from another app, waiting to be looked at and added. */
+    val incoming = MutableStateFlow<android.net.Uri?>(null)
+    /** The pack manager is open. */
+    val packs = MutableStateFlow(false)
 }
 
 @Composable
 fun App() {
+    val packsOpen by Nav.packs.collectAsState()
+    val incoming by Nav.incoming.collectAsState()
+    val theme = Design.theme(Settings.theme.collectAsState().value)
+    if (packsOpen) JustCardsTheme(theme) { PacksScreen { Nav.packs.value = false } } else Screens()
+    // A pack opened from another app: look at it and decide, over whatever is showing.
+    incoming?.let { uri -> JustCardsTheme(theme) { ImportDialog(uri) { Nav.incoming.value = null } } }
+}
+
+@Composable
+private fun Screens() {
     val ctx = LocalContext.current
     val current by Nav.table.collectAsState()
     val running by Hosting.running.collectAsState()

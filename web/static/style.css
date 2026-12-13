@@ -267,3 +267,7 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
   header .pill.connected::before { content: "●"; }
   header .pill:not(.connected)::before { content: "!"; font-weight: 900; }
 }
+
+/* A pack's own zones: a dashed place under their name. */
+.zone-outline { border-style: dashed; opacity: 0.7; pointer-events: none; }
+.seat.zone-label { font-size: 13px; opacity: 0.85; }

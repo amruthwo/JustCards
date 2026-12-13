@@ -122,27 +122,44 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
             } else {
                 val hotspot by Hotspot.state.collectAsState()
                 val mdnsName by Mdns.name.collectAsState()
-                var showGame by remember { mutableStateOf(false) }
                 val askNearby = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
                     if (ok) Hotspot.startWifiDirect(ctx)
                 }
                 val on = hotspot as? Hotspot.State.On
                 // On our own hotspot, guests reach us at its address; otherwise at the first Wi-Fi or hotspot address.
                 val primaryIp = on?.address ?: addresses.firstOrNull()?.ip
-                if (on != null && !showGame) {
-                    Text("Step 1: join this phone's Wi-Fi", style = MaterialTheme.typography.titleMedium)
-                    Text("Scan with the other device's camera to join the Wi-Fi \"${on.creds.ssid}\". It has no internet; that's expected.")
-                    QrCode(on.creds.qr(), "Wi-Fi QR code for ${on.creds.ssid}", Modifier.align(Alignment.CenterHorizontally))
-                    Text("Network: ${on.creds.ssid}\nPassword: ${on.creds.pass}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
-                    Button(onClick = { showGame = true }) { Text("Step 2: open the game") }
-                } else if (primaryIp == null) {
+                // On this phone's own Wi-Fi, guests need two codes: one to join the network, one to open the game.
+                // Both show at once (side by side when there's room), so a guest can scan one after the other.
+                val wide = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600
+                val wifiCode: @Composable (Modifier) -> Unit = { m ->
+                    Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("1. Join this phone's Wi-Fi", style = MaterialTheme.typography.titleMedium)
+                        Text("Scan with the other device's camera to join \"${on!!.creds.ssid}\". It has no internet; that's expected.", style = MaterialTheme.typography.bodySmall)
+                        QrCode(on.creds.qr(), "Wi-Fi QR code for ${on.creds.ssid}", Modifier.align(Alignment.CenterHorizontally), size = 200.dp)
+                        Text("Network: ${on.creds.ssid}\nPassword: ${on.creds.pass}", fontFamily = FontFamily.Monospace, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+                val gameCode: @Composable (Modifier, String) -> Unit = { m, url ->
+                    Column(m, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (on != null) Text("2. Open the game", style = MaterialTheme.typography.titleMedium)
+                        Text(if (on != null) "Once on the Wi-Fi, scan this, or type the address into the browser." else
+                            "Scan with the other device's camera, or type the address into its browser. Android phones with Just Cards find this game by themselves.",
+                            style = MaterialTheme.typography.bodySmall)
+                        QrCode(url, "QR code for $url", Modifier.align(Alignment.CenterHorizontally), size = 200.dp)
+                        Text(url, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    }
+                }
+                if (primaryIp == null) {
                     Text("This phone isn't on Wi-Fi or sharing a hotspot, so nobody can reach it yet.", color = MaterialTheme.colorScheme.error)
                 } else {
                     val url = "http://$primaryIp:$HOST_PORT/"
-                    if (on != null) Text("Step 2: open the game", style = MaterialTheme.typography.titleMedium)
-                    Text("Scan with the other device's camera, or type the address into its browser. Android phones with Just Cards find this game by themselves.")
-                    QrCode(url, "QR code for $url", Modifier.align(Alignment.CenterHorizontally))
-                    Text(url, style = MaterialTheme.typography.titleMedium, fontFamily = FontFamily.Monospace, modifier = Modifier.align(Alignment.CenterHorizontally))
+                    if (on != null && wide) Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        wifiCode(Modifier.weight(1f))
+                        gameCode(Modifier.weight(1f), url)
+                    } else {
+                        if (on != null) { wifiCode(Modifier); HorizontalDivider() }
+                        gameCode(Modifier, url)
+                    }
                     JoinCode.encode(primaryIp)?.let {
                         Text("Join code: ${JoinCode.pretty(it)}", style = MaterialTheme.typography.titleMedium, modifier = Modifier.align(Alignment.CenterHorizontally))
                         Text("Type it into Just Cards on Android, or at amruthwo.github.io/JustCards on any phone or computer.",
@@ -152,7 +169,6 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
                         Text("For an iPhone home screen icon that keeps working, add it from http://$it:$HOST_PORT/", style = MaterialTheme.typography.bodySmall)
                     }
                     for (a in addresses.filter { it.ip != primaryIp }) Text("Also on ${a.label}: http://${a.ip}:$HOST_PORT/", style = MaterialTheme.typography.bodySmall)
-                    if (on != null) TextButton(onClick = { showGame = false }) { Text("Back to the Wi-Fi code") }
                 }
                 HorizontalDivider()
                 Text("No shared Wi-Fi?", style = MaterialTheme.typography.titleMedium)
@@ -165,7 +181,7 @@ fun HostPage(onDismiss: () -> Unit, stop: () -> Unit) {
                         }) { Text("Make a Wi-Fi for the game") }
                     }
                     is Hotspot.State.Starting -> Text("Starting the Wi-Fi…")
-                    is Hotspot.State.On -> OutlinedButton(onClick = { Hotspot.stop(); showGame = false }) { Text("Turn off the game Wi-Fi") }
+                    is Hotspot.State.On -> OutlinedButton(onClick = { Hotspot.stop() }) { Text("Turn off the game Wi-Fi") }
                     is Hotspot.State.Error -> {
                         Text(h.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

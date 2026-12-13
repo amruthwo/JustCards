@@ -41,7 +41,14 @@ data class Face(val rank: Rank?, val suit: Suit?, val red: Boolean, val face: St
  * Draws cards from design/cards.json, in card units (the geometry's width x height) scaled to the canvas.
  * Mirrors web/src/cards.ts: change both together.
  */
-class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, private val measurer: TextMeasurer) {
+class CardPainter(
+    private val theme: ThemeSpec,
+    private val fourColor: Boolean,
+    private val measurer: TextMeasurer,
+    /** A pack deck whose back face-down cards show ("pack/<key>/<deck>", the game's vars.back), or null for the theme's. */
+    private val backRef: String? = null,
+) {
+    private val pack by lazy { PackPainter(theme, measurer) }
     private val g: CardGeometry = Design.cards
     private val c = theme.card
     private val face = hex(c.face); private val edge = hex(c.edge); private val ink = hex(c.ink); private val red = hex(c.red)
@@ -61,7 +68,8 @@ class CardPainter(private val theme: ThemeSpec, private val fourColor: Boolean, 
         val s = size.width / g.width
         scale(s, s, pivot = Offset.Zero) {
             when {
-                f.rank == null -> drawBack()
+                f.rank == null -> if (backRef == null || !pack.drawBack(this, backRef)) drawBack()
+                f.face?.startsWith("pack/") == true -> pack.drawFace(this, f.face)
                 f.face?.startsWith("tarot/") == true -> drawTarot(f.face)
                 f.face?.startsWith("switch/") == true -> drawSwitch(f.face)
                 else -> drawFace(f)

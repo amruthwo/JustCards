@@ -1,0 +1,26 @@
+{
+ "format": "1.0",
+ "kind": "game",
+ "id": "justcards.tutorial-war",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "War (tutorial)",
+ "summary": "The classic two-player card battle, set up for you. A first example of a pack.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "tutorial",
+  "classic"
+ ],
+ "requires": [],
+ "players": {
+  "min": 2,
+  "max": 2
+ },
+ "minutes": 15
+}

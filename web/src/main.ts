@@ -5,6 +5,7 @@ import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
 import { faceName } from "./cards";
+import { onPacksLoaded } from "./packs";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
 /** One-player patience games, played on the host's phone. */
@@ -58,6 +59,7 @@ let slots: Slot[] = [];
 let areas: Areas | null = null;
 let theme: Theme = themeById(prefs.theme);
 const renderer = new Renderer($("cards"));
+onPacksLoaded(() => draw());
 
 const conn = new Connection(prefs.client, () => ({ name: prefs.name || (screenMode ? "Table" : "Guest"), emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}), ...(screenMode ? { screen: true } : {}) }), {
   moved(host, port) {
@@ -111,10 +113,23 @@ function zoneRect(id: string | undefined): Rect | null {
   if (!id || !areas) return null;
   if (id === DECK) return areas.deck;
   if (id === DISCARD) return areas.discard;
+  const ex = areas.extra.get(id);
+  if (ex) return { x: ex.x, y: ex.y, w: Math.min(ex.w, areas.cardW), h: ex.h };
   if (id === TABLE) return { x: areas.table.x + areas.table.w / 2 - areas.cardW / 2, y: areas.table.y, w: areas.cardW, h: areas.cardW * 1.4 };
   if (id === handId(me)) return { x: areas.hand.x + areas.hand.w / 2 - areas.handW / 2, y: areas.hand.y + 20, w: areas.handW, h: areas.handW * 1.4 };
   const seat = areas.seats.get(id.replace(/^hand:/, ""));
   return seat ? { x: seat.x + seat.w / 2 - 20, y: seat.y + 24, w: areas.cardW * 0.5, h: areas.cardW * 0.7 } : null;
+}
+
+/** A pack zone's name from the game's vars.zones ("pile=Pile;tokens=Tokens"); "pile:<player>" is that player's Pile. */
+function zoneName(id: string): string | undefined {
+  const names = new Map((view?.game?.vars.zones ?? "").split(";").filter(Boolean).map((kv) => kv.split("=") as [string, string]));
+  const base = id.includes(":") ? id.slice(0, id.indexOf(":")) : id;
+  const name = names.get(base);
+  if (!name) return undefined;
+  const owner = id.includes(":") ? id.slice(id.indexOf(":") + 1) : undefined;
+  if (!owner || owner === me) return name;
+  return `${view?.players.find((p) => p.id === owner)?.name ?? "someone"}'s ${name}`;
 }
 
 function describe(s: Slot): string {
@@ -131,6 +146,8 @@ function describe(s: Slot): string {
   if (s.zone === TABLE) return `${name}, on the table`;
   if (s.zone === DISCARD) return `${name}, discard pile`;
   if (s.zone === DECK) return `${name}, deck`;
+  const zn = zoneName(s.zone);
+  if (zn) return `${name}, ${zn}`;
   return name;
 }
 
@@ -148,7 +165,7 @@ function draw(last: PlayerView["last"] | null = null) {
   const from = last ? zoneRect(last.from) : null;
   const flipIn = !!last && (last.type === "draw" || last.type === "deal" || last.type === "flip" || last.from === DECK);
   const hinted = new Set(prefs.hints ? (view.game?.hint?.cards ?? []).map((id) => `c${id}`) : []);
-  renderer.render(slots, theme, { fourColor: prefs.fourColor, selected, hinted, dragging: dragKey, from, flipIn, describe });
+  renderer.render(slots, theme, { backRef: view.game?.vars.back, fourColor: prefs.fourColor, selected, hinted, dragging: dragKey, from, flipIn, describe });
   drawLabels();
   drawGame();
   drawBar();
@@ -225,6 +242,24 @@ function drawLabels() {
     d.textContent = "Dealer" + (view.game.vars.dealer ? ` · ${view.game.vars.dealer}` : "");
     d.style.transform = `translate(${areas.table.x + 6}px, ${areas.table.y - 24}px)`;
     seats.appendChild(d);
+  }
+  // A pack's own zones: their names above them (yours and the shared ones; others' are small at their seats).
+  for (const [id, r] of areas.extra) {
+    const zv = z(id);
+    if (!zv || (zv.owner && zv.owner !== me)) continue;
+    const base = id.includes(":") ? id.slice(0, id.indexOf(":")) : id;
+    const names = new Map((view.game?.vars.zones ?? "").split(";").filter(Boolean).map((kv) => kv.split("=") as [string, string]));
+    const d = document.createElement("div");
+    d.className = "seat zone-label";
+    d.textContent = `${names.get(base) ?? base}${zv.layout === "stack" ? ` · ${zv.cards.length}` : ""}`;
+    d.style.transform = `translate(${r.x}px, ${r.y - 17}px)`;
+    seats.appendChild(d);
+    // An outline where a card would go, so empty places can be seen and dropped on.
+    const o = document.createElement("div");
+    o.className = "outline zone-outline";
+    o.style.transform = `translate(${r.x}px, ${r.y}px)`;
+    o.style.width = `${zv.layout === "stack" ? r.w : Math.min(r.w, areas.cardW)}px`; o.style.height = `${r.h}px`;
+    seats.appendChild(o);
   }
   const online = view.online ? new Set(view.online) : null;
   view.players.forEach((p, i) => {
@@ -509,15 +544,19 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (!areas) return null;
   const hand = handId(me);
   const m = areas.cardW * 0.35;
-  const give = seatAt(s, cx, cy);
+  // A pack's zones first (not another player's private one), then another player's seat.
+  const ex = [...areas.extra].find(([id, r]) => near(cx, cy, r, m * 0.5) && !(id.includes(":") && !id.endsWith(":" + me) && view?.zones.find((z) => z.id === id)?.visibility === "owner"));
+  const give = ex ? undefined : seatAt(s, cx, cy);
   if (give) return { type: "move", by: me, ...ref([s.key]), to: handId(give), up: false };
   let to: string;
-  if (near(cx, cy, areas.discard, m)) to = DISCARD;
+  if (ex) to = ex[0];
+  else if (near(cx, cy, areas.discard, m)) to = DISCARD;
   else if (cy > areas.hand.y + areas.handW * 0.25) to = hand;
   else if (near(cx, cy, areas.deck, m)) to = DECK;
   else to = TABLE;
   const others = slots.filter((x) => x.zone === to && x.key !== s.key);
-  const index = to === hand || to === TABLE ? others.filter((x) => x.x + x.w / 2 < cx).length : undefined;
+  const row = to === hand || to === TABLE || (!!ex && view?.zones.find((z) => z.id === to)?.layout !== "stack");
+  const index = row ? others.filter((x) => x.x + x.w / 2 < cx).length : undefined;
   if (to === s.zone && (index === undefined || index === s.index)) return null;
   if (s.zone === DECK && s.card.id === undefined) return to === DECK ? null : { type: "draw", by: me, from: DECK, to };
   return { type: "move", by: me, ...ref([s.key]), to, index };

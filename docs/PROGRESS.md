@@ -476,3 +476,60 @@ Checklist:
 - [ ] French Tarot with three computers: bidding, setting six aside (kings refused), overtrump refusal, Excuse,
   the result line, four hands to the end. Hand of 18 readable from the corner tabs.
 - [ ] Tarot pictures sharp enough on the tablet; first load time in the browser.
+
+## Phase 7 (part 1): custom games from `.jcdx` packs (2026-12-12, not device tested)
+
+- **The format:** `docs/jcdx-format.md`, version 1.0, approved 2026-12-12. A pack is a ZIP holding a manifest, an
+  optional `game.json`, decks, rule sheets, pictures and credits. Decisions: `owner.name` ids, `game.json`, a 10 MB
+  limit, pictures need no particular licence (credits recommended, the owner screens gallery pull requests),
+  adult packs allowed but hidden by default, one `.jcdx` extension for games and decks.
+- **Engine** (`core/pack/`):
+  - `PackReader` checks everything in section 9 before using anything. `PackZip` (JVM) unzips with a 25 MB cap
+    counted while unpacking.
+  - `Faces` fills in styles and resolves symbols into `DrawDeck`s. `CustomGame` is freestyle with helpers: extra
+    zones, the deal, a turn helper with Done, a score sheet with a goal, and tokens as round chips.
+  - `Packs` is the registry. Game ids are `pack:<key>`. There is a new game group "Custom games".
+  - `Sha256` and `ImageInfo` are pure Kotlin, so JS can use them too.
+- **Protocol 3:** pack faces (`pack/<key>/<deck>/<card>`), `/packs/<key>/deck/<id>.json` and `/packs/<key>/img/...`
+  on the host, and game vars `back` and `zones`. Older guests are asked to update.
+- **Clients:**
+  - Both draw pack cards (pictures, sheet cells, drawings, styles, pips, corner tabs), the pack's back, and the
+    extra zones: shared ones in a strip at the top of the table area, yours just above your hand, others' small at
+    their seats.
+  - Cards can be dropped on any zone. Code: `web/src/packs.ts` and `ui/cards/PackPainter.kt` + `PackArt.kt`.
+  - An Android guest fetches the art from the host.
+- **Android:**
+  - Card packs screen (`ui/PacksScreen.kt`): add a pack file, details with credits and rules, share, remove, and
+    a "Show packs for adults" switch.
+  - Opening or sharing a `.jcdx` from another app shows the import dialog.
+  - Packs are stored in `files/packs/` (`packs/PackStore.kt`).
+  - The game list has a "Card packs" button.
+- **Examples** (`examples/packs/`, built by `tools/build-packs.sh`):
+  - War tutorial on the standard deck (1.5 KB)
+  - Number cards: a drawn deck of 60 cards in 1.9 KB
+  - Number Climb: borrows that deck, with a zone for each player, tokens, turns and a score sheet
+  - Tarot trumps: 22 pictures with credits, 1.5 MB
+- **Not yet:** per-card backs (checked, not drawn), cards keep the standard size whatever their shape (the shape is
+  fitted inside), rule sheets show as plain text, no editor or gallery yet (part 2), no rule templates (part 3).
+- **Defaults chosen alone:**
+  - Score buttons are +1 and −1.
+  - Tokens are drawn as round chips with their name.
+  - A newer version of a pack replaces the older one unless the table is using it.
+  - Adult packs are hidden until switched on.
+  - A deck pack plays as free play with its decks.
+
+Checklist:
+- [ ] Open each example `.jcdx` from Files or a chat app: the import dialog shows name, players, size and credits; Add.
+- [ ] Share a pack from Card packs to another phone; open it there.
+- [ ] A broken file (rename any zip to `.jcdx`) is refused with a readable reason.
+- [ ] Number Climb: Number cards must be added first (the dialog says so), then 2 to 5 players: the deal, Climb
+  rows, Boost tokens, Done, Score +1 to 3 ends the game. The dark card backs show.
+- [ ] War tutorial with two players: Battle and Won zones, dragging cards into them.
+- [ ] Tarot trumps as free play: pictures sharp, corner numbers readable, cards letterboxed neatly.
+- [ ] A browser guest and an Android guest see the same pack cards (art fetched from the host).
+- [ ] Remove a pack while it is on the table: refused. Remove it after starting another game: gone.
+- [ ] Adult switch hides and shows an adults pack in the game list.
+
+Also changed in part 1: with "Make a Wi-Fi for the game" on, Invite players shows the Wi-Fi QR code and the game QR
+code together (side by side on wide screens, stacked on phones), in place of two steps behind a button.
+- [ ] Game Wi-Fi on: both codes show at once; a phone scans the first to join the network, then the second to open the game.

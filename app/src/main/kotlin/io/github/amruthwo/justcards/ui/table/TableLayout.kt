@@ -26,6 +26,8 @@ data class TableAreas(
     val cardWidth: Float,
     /** Extra piles some games have (Klondike's columns and foundations): where a card dropped there lands. */
     val piles: Map<String, Rect> = emptyMap(),
+    /** A pack's own zones and tokens ([TableLayout.isExtra]): where each lies, for labels and dropping. */
+    val extra: Map<String, Rect> = emptyMap(),
 )
 
 /**
@@ -67,8 +69,12 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val handRect = Rect(0f, handTop - handH * 0.2f, w, h.coerceAtLeast(handTop - handH * 0.2f))
         state.handOf(me)?.let { z -> fan(z.id, z.cards.map { it.id }, handTop, selected, slots) }
 
-        // Other players along the top: small fans of (usually) backs.
-        val seatH = if (others.isEmpty()) 0f else cardH * 0.62f + dp(28f)
+        // Other players along the top: small fans of (usually) backs. In a pack's game, their own piles and rows
+        // sit small under their hand.
+        val plain = game?.vars?.get("layout") != "tricks" && game?.vars?.get("layout") != "reading"
+        val ownedSmall = min(cardW * 0.42f, dp(44f))
+        val hasOwned = plain && state.zones.any { isExtra(it) && it.owner != null && it.owner != me }
+        val seatH = if (others.isEmpty()) 0f else cardH * 0.62f + dp(28f) + if (hasOwned) ownedSmall * aspect + dp(6f) else 0f
         val seats = HashMap<String, Rect>()
         if (others.isNotEmpty()) {
             val seatW = w / others.size
@@ -92,7 +98,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val midBottom = handRect.top - pad
         val deckRect: Rect
         val discardRect: Rect
-        val tableRect: Rect
+        var tableRect: Rect
         // Room between the piles for their labels ("Discard · 52").
         val gap = max(pad * 1.5f, dp(84f) - cardW)
         if (game?.vars?.get("layout") == "tricks") {
@@ -123,8 +129,10 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
         state.zone(GameState.DECK)?.let { stack(it.id, it.cards.map { c -> c.id }, deckRect, false, slots) }
         state.zone(GameState.DISCARD)?.let { stack(it.id, it.cards.map { c -> c.id }, discardRect, true, slots) }
+        val extra = HashMap<String, Rect>()
+        if (plain) tableRect = extras(state, tableRect, ownedSmall, seats, selected, slots, extra)
         val groups = game?.vars?.get("groups")?.split(",")?.mapNotNull { it.toIntOrNull() }
-        state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null }.forEach { z ->
+        state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null && !isExtra(it) }.forEach { z ->
             if (z.id == GameState.TABLE && groups != null) grouped(z.id, z.cards.map { it.id }, groups, tableRect, slots)
             else spread(z.id, z.cards.map { it.id }, tableRect, selected, slots,
                 // A tarot reading shows its few cards large, side by side.
@@ -137,7 +145,75 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             }
         }
 
-        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW)
+        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra)
+    }
+
+    /**
+     * A pack's own zones (and tokens). Shared ones lie in a strip along the top of the table area, yours in a strip
+     * along its bottom, just above your hand; each pile or row gets a labelled place there ([extra] records it).
+     * Other players' zones sit small under their hand at their seat. Returns what is left of the table area.
+     * Mirrors extras() in web/src/table.ts.
+     */
+    private fun extras(state: GameState, table: Rect, small: Float, seats: Map<String, Rect>, selected: Set<Int>, out: MutableMap<Int, Slot>, extra: MutableMap<String, Rect>): Rect {
+        val mine = state.zones.filter { isExtra(it) && it.owner == me }
+        val shared = state.zones.filter { isExtra(it) && it.owner == null }
+        val label = dp(16f)
+        var r = table
+        fun strip(zs: List<io.github.amruthwo.justcards.core.Zone>, top: Float, cw: Float) {
+            val gap = dp(10f)
+            val piles = zs.count { it.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK }
+            val rows = zs.size - piles
+            val free = max(0f, r.width - piles * (cw + gap) - rows * gap)
+            val weight = zs.filter { it.layout != io.github.amruthwo.justcards.core.ZoneLayout.STACK }.sumOf { max(3, it.cards.size) }
+            var x = r.left
+            for (z in zs) {
+                val stack = z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK
+                val zw = if (stack) cw else max(cw, if (weight > 0) free * max(3, z.cards.size) / weight else free)
+                val place = Rect(x, top + label, x + zw, top + label + cw * aspect)
+                extra[z.id] = place
+                val n = z.cards.size
+                if (stack) z.cards.forEachIndexed { i, c ->
+                    val nudge = min(i / 6, 4) * dp(0.8f)
+                    out[c.id] = Slot(x - nudge, place.top - nudge, cw, 0f, 200f + i, z.id, i, shown = n - 1 - i < 3)
+                } else {
+                    val step = if (n <= 1) 0f else min(cw * 1.04f, (zw - cw) / (n - 1))
+                    z.cards.forEachIndexed { i, c ->
+                        out[c.id] = Slot(x + i * step, place.top - if (c.id in selected) cw * aspect * 0.12f else 0f, cw, 0f, 200f + i, z.id, i)
+                    }
+                }
+                x += zw + gap
+            }
+        }
+        if (shared.isNotEmpty()) {
+            val cw = min(cardW, (r.height * 0.4f - label) / aspect)
+            strip(shared, r.top, cw)
+            val used = label + cw * aspect + dp(8f)
+            r = Rect(r.left, r.top + used, r.right, max(r.top + used, r.bottom))
+        }
+        if (mine.isNotEmpty()) {
+            val cw = min(cardW * 0.8f, (r.height * 0.5f - label) / aspect)
+            val used = label + cw * aspect + dp(6f)
+            strip(mine, r.bottom - used, cw)
+            r = Rect(r.left, r.top, r.right, max(r.top, r.bottom - used))
+        }
+        // Other players' zones: small, side by side under their hand.
+        for ((pid, seat) in seats) {
+            if (pid == me) continue
+            var x = seat.left + dp(6f)
+            val y = seat.bottom - small * aspect - dp(4f)
+            for (z in state.zones.filter { isExtra(it) && it.owner == pid }) {
+                val n = z.cards.size
+                val stack = z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK
+                val zw = if (stack || n <= 1) small else min(small + (n - 1) * small * 0.4f, seat.right - x - dp(6f))
+                val step = if (n <= 1 || stack) 0f else (zw - small) / (n - 1)
+                extra[z.id] = Rect(x, y, x + max(zw, small), y + small * aspect)
+                z.cards.forEachIndexed { i, c ->
+                    out[c.id] = Slot(x + i * step - if (stack) min(i / 6, 3) * dp(0.6f) else 0f, y, small, 0f, 300f + i, z.id, i, shown = !stack || n - 1 - i < 2)
+                }
+                x += max(zw, small) + dp(6f)
+            }
+        }
+        return r
     }
 
     /**
@@ -375,6 +451,10 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     }
 
     companion object {
+        /** Zones other than the deck, the discard pile, the table and hands: a pack's own piles and rows, and tokens. */
+        fun isExtra(z: io.github.amruthwo.justcards.core.Zone) =
+            z.id != GameState.DECK && z.id != GameState.DISCARD && z.id != GameState.TABLE && z.kind != ZoneKind.HAND
+
         /** Index a card dropped with its centre at [x] would take among [others] (slots of the target zone, without it). */
         fun indexAt(x: Float, others: List<Slot>): Int = others.count { it.x + it.width / 2 < x }
 

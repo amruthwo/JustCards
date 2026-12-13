@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Lays out and draws the table. A port of app/.../ui/table/TableLayout.kt: keep the two in step.
 import { backSvg, faceSvg } from "./cards";
+import { packBackSvg, packsVersion } from "./packs";
 import { springEasing, Theme, tokens } from "./design";
 import { CardView, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./protocol";
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Slot { key: string; x: number; y: number; w: number; rot: number; z: number; zone: string; index: number; card: CardView; shown: boolean }
-export interface Areas { deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number }
+export interface Areas { deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect> }
+
+/** Zones other than the deck, the discard pile, the table and hands: a pack's own piles and rows, and tokens. */
+export function isExtra(z: ZoneView): boolean { return z.id !== DECK && z.id !== DISCARD && z.id !== TABLE && z.kind !== "hand"; }
 
 const ASPECT = tokens.layout.cardAspect;
 
@@ -54,8 +58,11 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     });
   }
 
-  // Other players along the top.
-  const seatH = others.length ? cardH * 0.62 + 28 : 0;
+  // Other players along the top. In a pack's game, their own piles and rows sit small under their hand.
+  const plain = v.game?.vars.layout !== "tricks" && v.game?.vars.layout !== "reading";
+  const ownedSmall = Math.min(cardW * 0.42, 44);
+  const hasOwned = plain && v.zones.some((z) => isExtra(z) && z.owner && z.owner !== me);
+  const seatH = others.length ? cardH * 0.62 + 28 + (hasOwned ? ownedSmall * ASPECT + 6 : 0) : 0;
   const seats = new Map<string, Rect>();
   others.forEach((p, i) => {
     const seatW = w / others.length;
@@ -87,7 +94,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     if (kitty && kitty.cards.length) kitty.cards.forEach((c, i) => slots.push({ key: keyOf(kitty, i), card: c, zone: DECK, index: i, w: cardW, x: deck.x - Math.min(i, 3) * 0.8, y: deck.y - Math.min(i, 3) * 0.8, rot: 0, z: 100 + i, shown: kitty.cards.length - 1 - i < 2 }));
     trick(v, me, w, table, cardW, seats, slots);
     owned(v, me, table, cardW, seats, selected, slots);
-    return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
+    return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra: new Map() } };
   }
   if (v.game?.vars.layout === "reading") {
     // A tarot reading: no piles to play with, so the spread gets the whole middle.
@@ -114,6 +121,8 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
       slots.push({ key: keyOf(z, i), card: c, zone: id, index: i, w: cardW, x: r.x - nudge, y: r.y - nudge, rot, z: 100 + i, shown: n - 1 - i < 4 });
     });
   }
+  const extra = new Map<string, Rect>();
+  if (plain) table = extras(v, me, table, cardW, ownedSmall, seats, selected, slots, extra);
   const tz = zone(TABLE);
   const groups = v.game?.vars.groups?.split(",").map(Number).filter((n) => n > 0);
   if (tz && tz.cards.length && groups) {
@@ -146,7 +155,76 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     // Cards turn about their top-left corner (style.css), so move the corner to keep the card in its place.
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
-  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW } };
+  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra } };
+}
+
+/**
+ * A pack's own zones (and tokens). Shared ones lie in a strip along the top of the table area, yours in a strip along
+ * its bottom, just above your hand; each pile or row gets a labelled place there ([extra] records it for dropping).
+ * Other players' zones sit small under their hand at their seat. Returns what is left of the table area.
+ * A port of TableLayout.extras.
+ */
+function extras(v: PlayerView, me: string, table: Rect, cardW: number, small: number, seats: Map<string, Rect>, selected: Set<string>, slots: Slot[], extra: Map<string, Rect>): Rect {
+  const mine = v.zones.filter((z) => isExtra(z) && z.owner === me);
+  const shared = v.zones.filter((z) => isExtra(z) && !z.owner);
+  const label = 16;
+  let r = { ...table };
+  const strip = (zs: ZoneView[], top: number, cw: number) => {
+    // Piles take one card's width; rows share what is left, in proportion to their cards.
+    const gap = 10;
+    const piles = zs.filter((z) => z.layout === "stack");
+    const rows = zs.filter((z) => z.layout !== "stack");
+    const free = Math.max(0, r.w - piles.length * (cw + gap) - rows.length * gap);
+    const weight = rows.reduce((a, z) => a + Math.max(3, z.cards.length), 0);
+    let x = r.x;
+    for (const z of zs) {
+      const zw = z.layout === "stack" ? cw : Math.max(cw, weight ? (free * Math.max(3, z.cards.length)) / weight : free);
+      const place = { x, y: top + label, w: zw, h: cw * ASPECT };
+      extra.set(z.id, place);
+      const n = z.cards.length;
+      if (z.layout === "stack") {
+        z.cards.forEach((c, i) => {
+          const nudge = Math.min(Math.floor(i / 6), 4) * 0.8;
+          slots.push({ key: keyOf(z, i), card: c, zone: z.id, index: i, w: cw, x: x - nudge, y: place.y - nudge, rot: 0, z: 200 + i, shown: n - 1 - i < 3 });
+        });
+      } else {
+        const step = n <= 1 ? 0 : Math.min(cw * 1.04, (zw - cw) / (n - 1));
+        z.cards.forEach((c, i) => {
+          const key = keyOf(z, i);
+          slots.push({ key, card: c, zone: z.id, index: i, w: cw, x: x + i * step, y: place.y - (selected.has(key) ? cw * ASPECT * 0.12 : 0), rot: 0, z: 200 + i, shown: true });
+        });
+      }
+      x += zw + gap;
+    }
+  };
+  if (shared.length) {
+    const cw = Math.min(cardW, (r.h * 0.4 - label) / ASPECT);
+    strip(shared, r.y, cw);
+    const used = label + cw * ASPECT + 8;
+    r = { x: r.x, y: r.y + used, w: r.w, h: Math.max(0, r.h - used) };
+  }
+  if (mine.length) {
+    const cw = Math.min(cardW * 0.8, (r.h * 0.5 - label) / ASPECT);
+    const used = label + cw * ASPECT + 6;
+    strip(mine, r.y + r.h - used, cw);
+    r = { x: r.x, y: r.y, w: r.w, h: Math.max(0, r.h - used) };
+  }
+  // Other players' zones: small, side by side under their hand.
+  for (const [pid, seat] of seats) {
+    if (pid === me) continue;
+    const zs = v.zones.filter((z) => isExtra(z) && z.owner === pid);
+    let x = seat.x + 6;
+    const y = seat.y + seat.h - small * ASPECT - 4;
+    for (const z of zs) {
+      const n = z.cards.length;
+      const zw = z.layout === "stack" || n <= 1 ? small : Math.min(small + (n - 1) * small * 0.4, seat.w - (x - seat.x) - 6);
+      const step = n <= 1 ? 0 : z.layout === "stack" ? 0 : (zw - small) / (n - 1);
+      extra.set(z.id, { x, y, w: Math.max(zw, small), h: small * ASPECT });
+      z.cards.forEach((c, i) => slots.push({ key: keyOf(z, i), card: c, zone: z.id, index: i, w: small, x: x + i * step - (z.layout === "stack" ? Math.min(Math.floor(i / 6), 3) * 0.6 : 0), y, rot: 0, z: 300 + i, shown: z.layout !== "stack" || n - 1 - i < 2 }));
+      x += Math.max(zw, small) + 6;
+    }
+  }
+  return r;
 }
 
 /**
@@ -259,9 +337,9 @@ export class Renderer {
     return `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${w / this.maxW})`;
   }
 
-  render(slots: Slot[], theme: Theme, opts: { fourColor: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
+  render(slots: Slot[], theme: Theme, opts: { backRef?: string; fourColor: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
     const seen = new Set<string>();
-    const back = backSvg(theme.card);
+    const back = packBackSvg(opts.backRef, theme.card) ?? backSvg(theme.card);
     for (const s of slots) {
       seen.add(s.key);
       let el = this.els.get(s.key);
@@ -277,7 +355,7 @@ export class Renderer {
       el.style.width = `${this.maxW}px`;
       el.style.height = `${this.maxW * ASPECT}px`;
       const c = s.card;
-      const faceKey = c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${theme.id}|${opts.fourColor}` : `back|${theme.id}`;
+      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${theme.id}|${opts.fourColor}` : `back|${theme.id}|${opts.backRef ?? ""}`) + `|${packsVersion}`;
       if (this.faces.get(s.key) !== faceKey) {
         (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face }, theme.card, { fourColor: opts.fourColor, dark: theme.dark }) : back;
         (el.querySelector(".back") as HTMLElement).innerHTML = back;

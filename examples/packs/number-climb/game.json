@@ -1,0 +1,45 @@
+{
+ "mode": "freestyle",
+ "decks": [
+  {
+   "deck": "pack:justcards.number-cards/numbers",
+   "version": 1
+  }
+ ],
+ "zones": [
+  {
+   "id": "climb",
+   "name": "Climb",
+   "kind": "row",
+   "owner": "each",
+   "visibility": "public",
+   "layout": "spread"
+  }
+ ],
+ "deal": [
+  {
+   "to": "hands",
+   "count": 5
+  },
+  {
+   "to": "discard",
+   "count": 1,
+   "faceUp": true
+  }
+ ],
+ "turns": {
+  "show": true
+ },
+ "score": {
+  "show": true,
+  "goal": 3
+ },
+ "tokens": [
+  {
+   "id": "boost",
+   "name": "Boost",
+   "colour": "#F2C14E",
+   "each": 2
+  }
+ ]
+}

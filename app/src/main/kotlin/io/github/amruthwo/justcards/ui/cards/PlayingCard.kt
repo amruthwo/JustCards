@@ -16,7 +16,7 @@ fun PlayingCard(face: Face, painter: CardPainter, modifier: Modifier = Modifier)
 /** "Queen of hearts", "Red joker", "Face-down card": for screen readers. */
 fun describe(f: Face): String {
     val rank = f.rank ?: return "Face-down card"
-    f.face?.let { return io.github.amruthwo.justcards.core.Decks.name(it) }
+    f.face?.let { return if (it.startsWith("pack/")) PackArt.cardName(it) ?: "Card" else io.github.amruthwo.justcards.core.Decks.name(it) }
     if (rank == Rank.JOKER) return if (f.red) "Red joker" else "Black joker"
     val r = when (rank) {
         Rank.ACE -> "Ace"; Rank.JACK -> "Jack"; Rank.QUEEN -> "Queen"; Rank.KING -> "King"

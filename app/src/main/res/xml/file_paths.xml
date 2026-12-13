@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- Downloaded updates, handed to the system installer. -->
+<!-- Downloaded updates, handed to the system installer; packs, shared with other apps. -->
 <paths>
     <cache-path name="updates" path="updates/" />
+    <files-path name="packs" path="packs/" />
 </paths>

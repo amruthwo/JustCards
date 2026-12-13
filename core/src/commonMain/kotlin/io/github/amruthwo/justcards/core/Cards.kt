@@ -93,6 +93,7 @@ object Decks {
         face == null -> "card"
         face.startsWith("tarot/") -> TarotDeck.name(face)
         face.startsWith("switch/") -> SwitchDeck.name(face)
+        face.startsWith("pack/") -> io.github.amruthwo.justcards.core.pack.Packs.cardName(face) ?: "card"
         else -> face.substringAfterLast("/")
     }
 }

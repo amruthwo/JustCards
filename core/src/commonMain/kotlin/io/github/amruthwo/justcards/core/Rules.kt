@@ -51,7 +51,9 @@ object Freestyle : Game, Rules by FreestyleRules {
 /** Every game the host can start. */
 object Games {
     val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, Switcheroo, LadderRummy, GoFish, Blackjack, Holdem, FiveCardDraw, Hearts, Spades, Euchre, Klondike, FreeCell, Spider, TarotReading, FrenchTarot) }
-    fun byId(id: String): Game = all.firstOrNull { it.id == id } ?: Freestyle
+    fun byId(id: String): Game =
+        if (id.startsWith("pack:")) io.github.amruthwo.justcards.core.pack.Packs.game(id.removePrefix("pack:")) ?: Freestyle
+        else all.firstOrNull { it.id == id } ?: Freestyle
 
     const val FREE = "Free play"
     const val FAMILY = "Family games"
@@ -59,11 +61,13 @@ object Games {
     const val TRICKS = "Trick-taking"
     const val SOLITAIRE = "Solitaire"
     const val TAROT = "Tarot"
+    /** Games from `.jcdx` packs ([io.github.amruthwo.justcards.core.pack.CustomGame]). */
+    const val CUSTOM = "Custom games"
     /** The groups of the game list, in order. */
-    val groups = listOf(FREE, FAMILY, CASINO, TRICKS, SOLITAIRE, TAROT)
+    val groups = listOf(FREE, FAMILY, CASINO, TRICKS, SOLITAIRE, TAROT, CUSTOM)
 
     /** Games whose name, blurb or group mentions [query] (every word of it, any case), in [all]'s order. */
-    fun search(query: String, games: List<Game> = all): List<Game> {
+    fun search(query: String, games: List<Game> = all + io.github.amruthwo.justcards.core.pack.Packs.games()): List<Game> {
         val words = query.lowercase().split(" ").filter { it.isNotBlank() }
         return games.filter { g -> words.all { w -> listOf(g.name, g.blurb, g.group, g.id).any { it.lowercase().contains(w) } } }
     }
@@ -71,7 +75,7 @@ object Games {
     /** Every game's rules, as JSON for GET /games. */
     fun guidesJson(): String = Wire.json.encodeToString(
         kotlinx.serialization.builtins.ListSerializer(GameGuide.serializer()),
-        all.map { GameGuide(it.id, it.name, it.blurb, it.players.first, it.players.last, it.guide) },
+        (all + io.github.amruthwo.justcards.core.pack.Packs.games()).map { GameGuide(it.id, it.name, it.blurb, it.players.first, it.players.last, it.guide) },
     )
 }
 

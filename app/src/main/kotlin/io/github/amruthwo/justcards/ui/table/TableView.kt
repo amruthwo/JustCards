@@ -80,6 +80,7 @@ import io.github.amruthwo.justcards.ui.cards.PlayingCard
 import io.github.amruthwo.justcards.ui.cards.describe
 import io.github.amruthwo.justcards.ui.hex
 import kotlinx.coroutines.launch
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** Things the table asks the screen to do. */
@@ -147,6 +148,14 @@ fun TableView(
             for (pile in listOf(areas.deck, areas.discard) + areas.piles.filterKeys { (patience != null && it in patience.topRow) || state.zone(it)?.cards?.isEmpty() == true }.values.map {
                 Rect(it.left, it.top, it.right, it.top + areas.cardWidth * Design.tokens.layout.cardAspect)
             }) drawRoundRect(line, pile.topLeft, pile.size, r, style = Stroke(1.5.dp.toPx()))
+            // A pack's zones (yours and the shared ones): a dashed place where a card would go.
+            val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
+            for ((zid, er) in areas.extra) {
+                val z = state.zone(zid) ?: continue
+                if (z.owner != null && z.owner != me) continue
+                val ow = if (z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK) er.width else min(er.width, er.height / Design.tokens.layout.cardAspect)
+                drawRoundRect(line.copy(alpha = 0.7f), er.topLeft, Size(ow, er.height), r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+            }
         }
         // Solitaire: tapping the stock (even when it's empty) turns a card, turns the waste back over, or deals a row.
         if (patience != null && GameState.DECK in patience.topRow) Box(
@@ -163,6 +172,15 @@ fun TableView(
         if (!solitaire) {
             Label(if (game?.vars?.get("layout") == "tricks") "Kitty" else "Deck · $deckCount", areas.deck, onTable)
             Label(if (game?.id == "blackjack") "Used · $discardCount" else "Discard · $discardCount", areas.discard, onTable)
+        }
+        // A pack's zones: their names above them (game vars "zones": "pile=Pile;tokens=Tokens").
+        val zoneNames = game?.vars?.get("zones")?.split(";")?.mapNotNull { kv -> kv.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }?.toMap().orEmpty()
+        for ((zid, er) in areas.extra) {
+            val z = state.zone(zid) ?: continue
+            if (z.owner != null && z.owner != me) continue
+            val name = zoneNames[zid.substringBefore(":")] ?: zid.substringBefore(":")
+            val count = if (z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK) " · ${z.cards.size}" else ""
+            Label(name + count, Rect(er.left, er.top - 22 * density.density, er.right, er.top - 22 * density.density), onTable)
         }
         if (game?.id == "blackjack") Label("Dealer" + (game.vars["dealer"]?.let { " · $it" } ?: ""), Rect(areas.table.left, areas.table.top - 26 * density.density, areas.table.right, areas.table.top - 26 * density.density), onTable)
         for ((pid, r) in areas.seats) {
@@ -396,6 +414,16 @@ private fun inHandArea(centre: Offset, a: TableAreas) = centre.y > a.hand.top + 
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
     val hand = GameState.handId(me)
     val margin = a.cardWidth * 0.35f
+    // Onto one of a pack's zones (not another player's private one).
+    a.extra.entries.firstOrNull { (zid, r) ->
+        r.inflate(margin * 0.5f).contains(centre) && s.zone(zid)?.let { it.owner == null || it.owner == me || it.visibility != io.github.amruthwo.justcards.core.Visibility.OWNER } == true
+    }?.let { (zid, _) ->
+        val z = s.zone(zid)!!
+        val others = z.cards.mapNotNull { c -> slots[c.id]?.takeIf { c.id != id } }
+        val index = if (z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK) null else TableLayout.indexAt(centre.x, others)
+        if (zid == from.zone && (index == null || index == from.index)) return null
+        return Action.Move(me, listOf(id), zid, index)
+    }
     // Onto another player's seat: give it to them, face down. Only cards from your own hand or the table.
     if (from.zone == hand || from.zone == GameState.TABLE) {
         a.seats.entries.firstOrNull { (pid, r) -> pid != me && r.inflate(margin * 0.5f).contains(centre) }?.let { (pid, _) ->

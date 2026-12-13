@@ -1,0 +1,32 @@
+{
+ "mode": "freestyle",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "zones": [
+  {
+   "id": "battle",
+   "name": "Battle",
+   "kind": "row",
+   "owner": "each",
+   "visibility": "public",
+   "layout": "spread"
+  },
+  {
+   "id": "won",
+   "name": "Won",
+   "kind": "pile",
+   "owner": "each",
+   "visibility": "hidden",
+   "layout": "stack"
+  }
+ ],
+ "deal": [
+  {
+   "to": "hands",
+   "count": "all"
+  }
+ ]
+}

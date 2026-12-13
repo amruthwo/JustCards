@@ -1,0 +1,54 @@
+{
+ "format": "1.0",
+ "kind": "deck",
+ "id": "justcards.tarot-trumps",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Tarot trumps",
+ "summary": "The 22 trumps of the 1909 Rider-Waite-Smith tarot. An example of a picture deck with credits.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "mixed",
+ "tags": [
+  "deck",
+  "tarot"
+ ],
+ "requires": [],
+ "credits": [
+  {
+   "files": [
+    "img/major-0.webp",
+    "img/major-1.webp",
+    "img/major-2.webp",
+    "img/major-3.webp",
+    "img/major-4.webp",
+    "img/major-5.webp",
+    "img/major-6.webp",
+    "img/major-7.webp",
+    "img/major-8.webp",
+    "img/major-9.webp",
+    "img/major-10.webp",
+    "img/major-11.webp",
+    "img/major-12.webp",
+    "img/major-13.webp",
+    "img/major-14.webp",
+    "img/major-15.webp",
+    "img/major-16.webp",
+    "img/major-17.webp",
+    "img/major-18.webp",
+    "img/major-19.webp",
+    "img/major-20.webp",
+    "img/major-21.webp"
+   ],
+   "title": "Rider-Waite-Smith tarot (1910 printing)",
+   "author": "Pamela Colman Smith",
+   "source": "https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck",
+   "license": "LicenseRef-PD",
+   "changes": "Resized to 400 pixels wide and converted to WebP"
+  }
+ ]
+}

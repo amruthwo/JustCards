@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Draws cards as SVG from design/cards.json. Mirrors app/.../ui/cards/CardPainter.kt: change both together.
 import { cards as G, CardTheme, SuitCode, tokens } from "./design";
+import { isPackFace, packCardName, packFaceSvg } from "./packs";
 
 export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean; face?: string }
 
@@ -37,6 +38,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** A card's name from its face, for screen readers: "The Tower", "Knight of Cups", "Teal Skip". Mirrors Decks.name. */
 export function faceName(face: string): string {
+  if (isPackFace(face)) return packCardName(face);
   if (face.startsWith("tarot/")) {
     const key = face.slice(6);
     if (key.startsWith("major-")) return MAJORS[Number(key.slice(6))] ?? key;
@@ -55,6 +57,8 @@ export function faceName(face: string): string {
 
 /** An SVG string for one card face (viewBox = card size). */
 export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean } = {}): string {
+  // Pack cards: drawn from the deck the host sends, and not cached here (the deck may still be on its way).
+  if (isPackFace(c.face)) return packFaceSvg(c.face!, t);
   const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}`;
   const hit = cache.get(key);
   if (hit) return hit;

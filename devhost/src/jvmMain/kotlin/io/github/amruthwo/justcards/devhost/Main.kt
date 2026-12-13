@@ -26,6 +26,7 @@ import io.ktor.server.application.Application
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.engine.embeddedServer
+import io.ktor.server.request.receive
 import io.ktor.server.request.receiveText
 import io.ktor.server.response.respondBytes
 import io.ktor.server.response.respondText
@@ -240,6 +241,19 @@ private fun Application.module(webRoot: File) {
         post("/dev/adopt") {
             val m = Wire.decodeServer(call.receiveText()) as ServerMessage.TakeOver
             Host.adopt(m); Host.broadcast(); call.respondText("ok")
+        }
+        // Adds a .jcdx pack (the posted file); answers its key (start it with /dev/game "pack:<key>") or why it was refused.
+        post("/dev/pack") {
+            when (val r = io.github.amruthwo.justcards.core.pack.PackZip.read(call.receive<ByteArray>())) {
+                is io.github.amruthwo.justcards.core.pack.PackResult.Ok -> { io.github.amruthwo.justcards.core.pack.Packs.register(r.pack); call.respondText(r.pack.key) }
+                is io.github.amruthwo.justcards.core.pack.PackResult.Bad -> call.respondText(r.reason, status = HttpStatusCode.BadRequest)
+            }
+        }
+        get("/packs/{path...}") {
+            val r = io.github.amruthwo.justcards.core.pack.PackServe.get(call.parameters.getAll("path")?.joinToString("/").orEmpty())
+                ?: return@get call.respondText("not found", status = HttpStatusCode.NotFound)
+            call.response.headers.append("Cache-Control", "public, max-age=31536000, immutable")
+            call.respondBytes(r.bytes, ContentType.parse(r.type))
         }
         get("/dev/waiting") { call.respondText(Host.waiting.joinToString(",")) }
         get("/games") { call.respondText(Games.guidesJson(), ContentType.Application.Json) }

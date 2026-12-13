@@ -103,7 +103,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val hostName = table.state.players.firstOrNull { it.id == HostTable.HOST }?.name
     val theme = Design.theme(themeId)
     val measurer = rememberTextMeasurer(cacheSize = 64)
-    val painter = remember(theme, fourColor) { CardPainter(theme, fourColor, measurer) }
+    val backRef = table.game?.vars?.get("back")
+    val painter = remember(theme, fourColor, backRef) { CardPainter(theme, fourColor, measurer, backRef) }
     val reducedMotion = remember {
         SystemSettings.Global.getFloat(ctx.contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
@@ -609,7 +610,12 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
     var fits by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     fun bots(g: Game) = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
     fun everyonePlays(g: Game) = (seated >= g.players.first || bots(g) > 0) && seated <= g.players.last
-    val found = Games.search(query).filter { !fits || everyonePlays(it) }
+    val adult by Settings.adultPacks.collectAsState()
+    val packs by io.github.amruthwo.justcards.packs.PackStore.packs.collectAsState()
+    val found = remember(query, fits, adult, packs, seated) {
+        Games.search(query).filter { !fits || everyonePlays(it) }
+            .filter { g -> adult || (g as? io.github.amruthwo.justcards.core.pack.CustomGame)?.pack?.manifest?.audience != "adults" }
+    }
     val sections: List<Pair<String?, List<Game>>> = when (sort) {
         "name" -> listOf(null to found.sortedBy { it.name })
         "players" -> listOf(null to found.sortedWith(compareBy<Game>({ it.players.first }, { it.players.last }, { it.name })))
@@ -647,6 +653,12 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
                     for ((head, games) in sections) {
                         head?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
                         for (g in games) GameRow(g, g === current, seated, twoCol, Modifier.weight(1f), { guide(g) }, { start(g) })
+                    }
+                    // Custom games come from packs: a way in to add and manage them, even before there are any.
+                    if (query.isBlank()) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(if (found.none { it is io.github.amruthwo.justcards.core.pack.CustomGame }) "Add games and decks from .jcdx pack files." else "Games from your card packs.",
+                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { onDismiss(); Nav.packs.value = true }) { Text("Card packs") }
                     }
                 }
             }

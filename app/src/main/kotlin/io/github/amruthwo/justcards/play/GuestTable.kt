@@ -83,6 +83,9 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
 
     fun start() {
         if (job?.isActive == true) return
+        // Pack cards at this table are drawn from the host's packs.
+        io.github.amruthwo.justcards.ui.cards.PackArt.forgetRemote()
+        io.github.amruthwo.justcards.ui.cards.PackArt.remote = { "http://${this.host}:${this.port}" }
         job = scope.launch { run() }
     }
 
@@ -95,6 +98,7 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
     }
 
     fun leave() {
+        io.github.amruthwo.justcards.ui.cards.PackArt.forgetRemote()
         _link.value = Link.Closed("left", "You left the table.")
         job?.cancel()
         scope.launch { client.close(); scope.cancel() }

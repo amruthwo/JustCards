@@ -141,7 +141,8 @@ class HostServer(private val context: Context) {
     /** Who is connected right now: the host and every guest with a live connection. */
     fun online(): List<String> = listOf(HostTable.HOST) + _guests.value.values.filter { it.connected }.map { it.player }
 
-    private val guides by lazy { io.github.amruthwo.justcards.core.Games.guidesJson() }
+    // Built each time: packs added since start bring their own games.
+    private val guides get() = io.github.amruthwo.justcards.core.Games.guidesJson()
 
     private fun viewFor(t: Table, player: String?, last: Boolean = true) =
         Views.of(t.state, player, if (last) t.last else null).copy(
@@ -205,6 +206,13 @@ class HostServer(private val context: Context) {
                 call.respondFile(f)
             }
             get("/games") { call.respondText(guides, io.ktor.http.ContentType.Application.Json) }
+            // Pack decks and pictures for guests' cards (core PackServe). A pack's key names its content, so they never change.
+            get("/packs/{path...}") {
+                val r = io.github.amruthwo.justcards.core.pack.PackServe.get(call.parameters.getAll("path")?.joinToString("/").orEmpty())
+                    ?: return@get call.respondText("not found", status = HttpStatusCode.NotFound)
+                call.response.headers.append("Cache-Control", "public, max-age=31536000, immutable")
+                call.respondBytes(r.bytes, ContentType.parse(r.type))
+            }
             get("/{path...}") {
                 var path = call.parameters.getAll("path")?.joinToString("/").orEmpty()
                 if (path.isEmpty()) path = "index.html"
