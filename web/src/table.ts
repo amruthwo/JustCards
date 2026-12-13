@@ -163,7 +163,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
  * Solitaire (Klondike, FreeCell, Spider): the game's top row (stock, waste, foundations, cells) and its columns below,
  * each cascading down (face-down cards closer together), squeezed when a column grows too long. The game describes
  * its zones in vars (core Views.solitaire). The piles go in [Areas.extra], for dropping and outlines.
- * A port of TableLayout.solitaire.
+ * Started as a port of TableLayout.solitaire; the side strips in landscape are web only so far.
  */
 function solitaire(v: PlayerView, w: number, h: number): { slots: Slot[]; areas: Areas } {
   const vars = v.game!.vars;
@@ -172,27 +172,62 @@ function solitaire(v: PlayerView, w: number, h: number): { slots: Slot[]; areas:
   const n = Number(vars.across) || Math.max(columns.length, 1);
   const landscape = w > h * 1.15;
   const pad = 12, gap = n > 8 ? 3 : 4;
-  // Room at the bottom for the action dock.
-  const dock = 84;
-  const cw = Math.min((w - 8 - gap * (n - 1)) / n, landscape ? (h - dock - pad * 3) / 3.4 / ASPECT : 104, 120);
+  // The top row along the top (as on Android), or, in landscape when it gives bigger cards, split into a strip on
+  // each side of the columns (at the row's first gap, else in half) so the columns get the whole height.
+  const rowCw = Math.min((w - 8 - gap * (n - 1)) / n, landscape ? (h - pad * 2.5) / 3.4 / ASPECT : 104, 130);
+  const order = [...top.entries()].sort((a, b) => a[1] - b[1]);
+  let cut = order.findIndex(([, i], k) => k > 0 && i > order[k - 1][1] + 1);
+  if (cut < 0) cut = Math.ceil(order.length / 2);
+  const sides = [order.slice(0, cut).map((e) => e[0]), order.slice(cut).map((e) => e[0])];
+  // Piles in a strip overlap when they must, each showing at least its corner index; two across if one isn't enough.
+  const room = h - pad * 2;
+  const across = (k: number, cw: number) => (k <= 1 || (room - cw * ASPECT) / (k - 1) >= cw * ASPECT * 0.3 ? 1 : 2);
+  const sideCw = (() => {
+    let cw = Math.min(room / 2.6 / ASPECT, 130);
+    for (let pass = 0; pass < 2; pass++) {
+      const units = n + across(sides[0].length, cw) + across(sides[1].length, cw);
+      const gaps = gap * (n - 1) + pad * 2 + gap * 2;
+      cw = Math.min(cw, (w - 8 - gaps) / units);
+    }
+    return cw;
+  })();
+  const useSides = landscape && sideCw > rowCw * 1.08;
+  const cw = useSides ? sideCw : rowCw;
   const ch = cw * ASPECT;
-  const left = (w - (cw * n + gap * (n - 1))) / 2;
-  const x = (i: number) => left + i * (cw + gap);
   const slots: Slot[] = [];
   const extra = new Map<string, Rect>();
   const nowhere = { x: -100000, y: -100000, w: cw, h: ch };
   let deck: Rect = nowhere, discard: Rect = nowhere;
-  for (const [zid, i] of top) {
-    const r = { x: x(i), y: pad, w: cw, h: ch };
+  const put = (zid: string, r: Rect) => {
     if (zid === DECK) deck = r; else if (zid === DISCARD) discard = r; else extra.set(zid, r);
     const z = v.zones.find((q) => q.id === zid);
     z?.cards.forEach((c, k) => {
       const nudge = Math.min(Math.floor(k / 6), 4) * 0.6;
       slots.push({ key: keyOf(z, k), card: c, zone: zid, index: k, w: cw, x: r.x - nudge, y: r.y - nudge, rot: 0, z: 100 + k, shown: z.cards.length - 1 - k < 3 });
     });
+  };
+  let colLeft: number, colTop: number;
+  if (useSides) {
+    const m = sides.map((sd) => (sd.length ? across(sd.length, cw) : 0));
+    const total = (m[0] + m[1]) * cw + Math.max(0, m[0] - 1) * gap + Math.max(0, m[1] - 1) * gap + n * cw + (n - 1) * gap + (m[0] ? pad : 0) + (m[1] ? pad : 0);
+    const x0 = (w - total) / 2;
+    colLeft = x0 + (m[0] ? m[0] * (cw + gap) - gap + pad : 0);
+    colTop = pad;
+    const strip = (ids: string[], across: number, left: number) => {
+      const rows = Math.ceil(ids.length / across);
+      const step = rows <= 1 ? 0 : Math.min(ch + gap * 2, (room - ch) / (rows - 1));
+      ids.forEach((zid, j) => put(zid, { x: left + (j % across) * (cw + gap), y: pad + Math.floor(j / across) * step, w: cw, h: ch }));
+    };
+    strip(sides[0], m[0], x0);
+    strip(sides[1], m[1], colLeft + n * cw + (n - 1) * gap + pad);
+  } else {
+    const left = (w - (cw * n + gap * (n - 1))) / 2;
+    for (const [zid, i] of top) put(zid, { x: left + i * (cw + gap), y: pad, w: cw, h: ch });
+    colLeft = left;
+    colTop = pad + ch + pad * 1.5;
   }
-  const colTop = pad + ch + pad * 1.5;
-  const room = h - colTop - dock;
+  const x = (i: number) => colLeft + i * (cw + gap);
+  const roomBelow = h - colTop - pad;
   columns.forEach((cid, i) => {
     const z = v.zones.find((q) => q.id === cid);
     if (!z) return;
@@ -200,7 +235,7 @@ function solitaire(v: PlayerView, w: number, h: number): { slots: Slot[]; areas:
     // Spread out while there's room; squeezed when a column gets long.
     let downStep = ch * 0.14, upStep = ch * (n > 8 ? 0.3 : 0.36);
     const need = down * downStep + Math.max(0, up - 1) * upStep + ch;
-    if (need > room && room > ch) { const k = (room - ch) / (need - ch); downStep *= k; upStep *= k; }
+    if (need > roomBelow && roomBelow > ch) { const k = (roomBelow - ch) / (need - ch); downStep *= k; upStep *= k; }
     let y = colTop;
     z.cards.forEach((c, k) => {
       slots.push({ key: keyOf(z, k), card: c, zone: cid, index: k, w: cw, x: x(i), y, rot: 0, z: 200 + k, shown: true });
