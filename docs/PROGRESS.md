@@ -678,3 +678,11 @@ Scans are kept in build/tarot-src/ so the cut can be redone offline. Tarot trump
   `TableView` now calls `latestActions` (rememberUpdatedState), like `latestState`. Reproduced over adb before the
   fix (each tap on a 9 replaced the previous pick); after it the user laid down two sets of three.
 - [ ] Select several cards drawn at different times (Ladder Rummy, free play): all stay selected.
+
+## Requests waiting for discussion (user, 2026-12-13, after testing Ladder Rummy on the S24)
+
+Not started; the user wants to talk them through first ("maybe there are issues with those requests").
+1. Ladder Rummy: sort the hand by hand (drag cards to reorder), not only the Sort button.
+2. Drag cards from the hand onto a set or run on the table to add them.
+3. Select several cards and add them to a set or run in one go.
+4. Lay down more than the goal asks for: with a goal of a run of 3, lay a run of 5 all at once.
