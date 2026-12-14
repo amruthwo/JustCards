@@ -24,8 +24,9 @@ at a campsite with no signal. Nothing leaves the room.
 
 - **Free play.** One deck and no rules: deal, draw, play to the table, discard, flip, shuffle. Drag a card onto a
   friend's seat to hand it to them face down. Play any game you already know, or make one up.
-- **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Blackjack, Texas Hold'em and five-card draw (play
-  money only), Hearts, Spades, Euchre (with going alone), and three solitaires: Klondike, FreeCell and Spider.
+- **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Old Maid, Cheat, President, Kings in the Corner,
+  Blackjack, Texas Hold'em and five-card draw (play money only), Hearts, Spades, Euchre (with going alone), Oh Hell!,
+  King (Kral, the Turkish game of twenty contracts), and three solitaires: Klondike, FreeCell and Spider.
   Two games of our own: Switcheroo, a shedding game with its own deck of colors and action cards, and Ladder
   Rummy, a contract rummy with a ladder of eight goals.
 - **Tarot.** French Tarot, the trick-taking game, played with the full 78-card deck, and a light-hearted tarot reading
@@ -33,8 +34,8 @@ at a campsite with no signal. Nothing leaves the room.
   deck, which is in the public domain.
   The game list is grouped, with search and a filter for games everyone at the table can play. Every game has a short how-to-play guide. Optional hints suggest a move and
   highlight the cards, and when a move isn't allowed, the app says why.
-- **Computer players.** Short of people? Computer players fill the empty seats in the poker games, Hearts, Spades
-  Euchre and French Tarot, and play against you in Crazy Eights, Switcheroo, Ladder Rummy and Go Fish. They only know what a person in their seat would, and they take
+- **Computer players.** Short of people? Computer players fill the empty seats in the poker games, the trick-taking
+  games and French Tarot, and play against you in every family game. They only know what a person in their seat would, and they take
   over the hand of anyone who has to leave mid-game.
 - **Play solo anywhere.** [amruthwo.github.io/JustCards/play](https://amruthwo.github.io/JustCards/play/) plays
   the solitaires, the games with computer players, Blackjack and the tarot reading right in the browser, on any phone, tablet or

@@ -156,8 +156,11 @@ fun TableView(
             for ((zid, er) in areas.extra) {
                 val z = state.zone(zid) ?: continue
                 if (z.owner != null && z.owner != me) continue
-                val ow = if (z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK) er.width else min(er.width, er.height / Design.tokens.layout.cardAspect)
-                drawRoundRect(line.copy(alpha = 0.7f), er.topLeft, Size(ow, er.height), r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+                // Kings in the Corner: a pile's area also covers its cascade; outline one card's place.
+                val corners = game?.vars?.get("layout") == "corners"
+                val ow = if (corners) min(er.width, er.height / Design.tokens.layout.cardAspect)
+                    else if (z.layout == io.github.amruthwo.justcards.core.ZoneLayout.STACK) er.width else min(er.width, er.height / Design.tokens.layout.cardAspect)
+                drawRoundRect(line.copy(alpha = 0.7f), er.topLeft, Size(ow, if (corners) ow * Design.tokens.layout.cardAspect else er.height), r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
             }
         }
         // Solitaire: tapping the stock (even when it's empty) turns a card, turns the waste back over, or deals a row.
@@ -173,12 +176,13 @@ fun TableView(
         val deckCount = state.zone(GameState.DECK)?.cards?.size ?: 0
         val discardCount = state.zone(GameState.DISCARD)?.cards?.size ?: 0
         if (!solitaire) {
-            Label(if (game?.vars?.get("layout") == "tricks") "Kitty" else "Deck · $deckCount", areas.deck, onTable)
+            // Kings in the Corner: the pile below the deck covers its label; the status line gives the count.
+            if (game?.vars?.get("layout") != "corners") Label(if (game?.vars?.get("layout") == "tricks") (if (game.id == "oh-hell") "Trump" else "Kitty") else "Deck · $deckCount", areas.deck, onTable)
             Label(if (game?.id == "blackjack") "Used · $discardCount" else "Discard · $discardCount", areas.discard, onTable)
         }
         // A pack's zones: their names above them (game vars "zones": "pile=Pile;tokens=Tokens").
         val zoneNames = game?.vars?.get("zones")?.split(";")?.mapNotNull { kv -> kv.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }?.toMap().orEmpty()
-        for ((zid, er) in areas.extra) {
+        if (game?.vars?.get("layout") != "corners") for ((zid, er) in areas.extra) {
             val z = state.zone(zid) ?: continue
             if (z.owner != null && z.owner != me) continue
             val name = zoneNames[zid.substringBefore(":")] ?: zid.substringBefore(":")

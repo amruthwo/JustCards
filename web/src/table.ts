@@ -97,6 +97,13 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     owned(v, me, table, cardW, seats, selected, slots);
     return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra: new Map() } };
   }
+  if (v.game?.vars.layout === "corners") {
+    // Kings in the Corner: the deck in the middle of a 3 x 3 grid, a pile on each side of it, kings in the corners.
+    table = { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
+    const extra = new Map<string, Rect>();
+    deck = corners(v, table, cardW, extra, slots);
+    return { slots, areas: { deck, discard: OFF, table, hand: handRect, seats, handW, cardW, extra } };
+  }
   if (v.game?.vars.layout === "reading") {
     // A tarot reading: no piles to play with, so the spread gets the whole middle.
     deck = OFF; discard = OFF;
@@ -361,6 +368,58 @@ const OFF: Rect = { x: -100000, y: -100000, w: 0, h: 0 };
  * toward their seats along the top). vars.trick lists the players in the order of the cards; a card beyond that list
  * is yours, being played right now. A port of TableLayout.trick.
  */
+/**
+ * Cells of the Kings in the Corner grid: column and row of each pile, around the deck in the middle. On a wide, short
+ * table, two rows instead: the deck on the left, the side piles in the middle columns, the corners at the ends.
+ * Mirrors TableLayout.CORNER_CELLS and ACROSS_CELLS.
+ */
+const CORNER_CELLS: Record<string, [number, number]> = {
+  "corner-nw": [0, 0], north: [1, 0], "corner-ne": [2, 0],
+  west: [0, 1], east: [2, 1],
+  "corner-sw": [0, 2], south: [1, 2], "corner-se": [2, 2],
+};
+const ACROSS_CELLS: Record<string, [number, number]> = {
+  "corner-nw": [1, 0], north: [2, 0], east: [3, 0], "corner-ne": [4, 0],
+  "corner-sw": [1, 1], west: [2, 1], south: [3, 1], "corner-se": [4, 1],
+};
+
+/**
+ * The Kings in the Corner table: a 3 x 3 grid in [r], the deck in the middle. Each pile's cards cascade down a little,
+ * so the bottom card (the one that moves the pile) shows. Records each pile's place in [extra]; answers the deck's.
+ * Mirrors TableLayout.corners.
+ */
+function corners(v: PlayerView, r: Rect, cardW: number, extra: Map<string, Rect>, slots: Slot[]): Rect {
+  // A wide, short table (landscape): two rows, piles cascading to the right, so each row needs only a card's height.
+  const across = r.w > r.h * 1.6;
+  const cols = across ? 5 : 3, rows = across ? 2 : 3;
+  const cw = across ? Math.min(cardW, r.w / cols / 1.75, r.h / rows / 1.08 / ASPECT) : Math.min(cardW, (r.w / 3) * 0.78, ((r.h / 3) * 0.72) / ASPECT);
+  const ch = cw * ASPECT;
+  const cellW = across ? Math.min(r.w / cols, cw * 1.75) : Math.min(r.w / 3, cw * 1.5);
+  const cellH = across ? Math.min(r.h / rows, ch * 1.08) : Math.min(r.h / 3, ch * 1.55);
+  const left = r.x + (r.w - cellW * cols) / 2, top = r.y + (r.h - cellH * rows) / 2;
+  // A card's place in a cell: at the start of the cascade's way, centered the other way.
+  const m = across ? Math.max(0, (cellW - cw) * 0.1) : Math.max(0, (cellH - ch) * 0.1);
+  const at = (col: number, row: number): Rect => across
+    ? { x: left + col * cellW + m, y: top + row * cellH + (cellH - ch) / 2, w: cw, h: ch }
+    : { x: left + col * cellW + (cellW - cw) / 2, y: top + row * cellH + m, w: cw, h: ch };
+  const deck = across
+    ? { x: left + (cellW - cw) / 2, y: top + cellH - ch / 2, w: cw, h: ch }
+    : { x: left + cellW + (cellW - cw) / 2, y: top + cellH + (cellH - ch) / 2, w: cw, h: ch };
+  const kitty = v.zones.find((z) => z.id === DECK);
+  kitty?.cards.forEach((c, i) => slots.push({ key: keyOf(kitty, i), card: c, zone: DECK, index: i, w: cw, x: deck.x - Math.min(Math.floor(i / 8), 4) * 0.8, y: deck.y - Math.min(Math.floor(i / 8), 4) * 0.8, rot: 0, z: 100 + i, shown: kitty.cards.length - 1 - i < 3 }));
+  for (const [id, [col, row]] of Object.entries(across ? ACROSS_CELLS : CORNER_CELLS)) {
+    const z = v.zones.find((x) => x.id === id);
+    if (!z) continue;
+    const place = at(col, row);
+    const n = z.cards.length;
+    const step = n <= 1 ? 0 : across ? Math.min(cw * 0.24, (cellW - cw - m * 2) / (n - 1)) : Math.min(ch * 0.2, (cellH - ch - m * 2) / (n - 1));
+    const run = step * Math.max(0, n - 1);
+    extra.set(id, across ? { ...place, w: cw + run } : { ...place, h: ch + run });
+    z.cards.forEach((c, i) => slots.push({ key: keyOf(z, i), card: c, zone: id, index: i, w: cw, x: place.x + (across ? i * step : 0), y: place.y + (across ? 0 : i * step), rot: 0, z: 200 + i, shown: true }));
+  }
+  return deck;
+}
+
 function trick(v: PlayerView, me: string, w: number, r: Rect, cardW: number, seats: Map<string, Rect>, slots: Slot[]) {
   const z = v.zones.find((x) => x.id === TABLE);
   if (!z) return;

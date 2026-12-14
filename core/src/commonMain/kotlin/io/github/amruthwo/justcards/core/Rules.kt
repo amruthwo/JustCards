@@ -50,7 +50,7 @@ object Freestyle : Game, Rules by FreestyleRules {
 
 /** Every game the host can start. */
 object Games {
-    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, Switcheroo, LadderRummy, GoFish, Blackjack, Holdem, FiveCardDraw, Hearts, Spades, Euchre, Klondike, FreeCell, Spider, TarotReading, FrenchTarot) }
+    val all: List<Game> by lazy { listOf(Freestyle, CrazyEights, Switcheroo, LadderRummy, GoFish, Blackjack, Holdem, FiveCardDraw, Hearts, Spades, Euchre, OhHell, King, Cheat, President, OldMaid, KingsCorner, Klondike, FreeCell, Spider, TarotReading, FrenchTarot) }
     fun byId(id: String): Game =
         if (id.startsWith("pack:")) io.github.amruthwo.justcards.core.pack.Packs.game(id.removePrefix("pack:")) ?: Freestyle
         else all.firstOrNull { it.id == id } ?: Freestyle

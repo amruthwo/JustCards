@@ -235,9 +235,13 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 for (o in bets) BetChip((o.action as Action.Choose).value!!.toInt(), o.enabled, o.primary) { tap(o) }
             }
             // Bids (Spades: Nil to 13) are small round buttons that wrap, so all fourteen fit without scrolling.
-            val bids = shown.filter { it.action is Action.Choose && (it.action as Action.Choose).choice == "bid" }
+            // Old Maid's "pick" (which of a hand's hidden cards to draw) uses the same buttons.
+            val bids = shown.filter { it.action is Action.Choose && (it.action as Action.Choose).choice.let { c -> c == "bid" || c == "pick" } }
             if (bids.isNotEmpty()) androidx.compose.foundation.layout.FlowRow(m, horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (o in bids) BidButton(o.label, o.enabled, o.primary, small = compact) { tap(o) }
+                for (o in bids) {
+                    val pick = (o.action as Action.Choose).choice == "pick"
+                    BidButton(o.label, o.enabled, o.primary, small = compact, description = if (pick) "Draw card ${o.label}" else null) { tap(o) }
+                }
             }
             // Poker raises: the sizes on offer as small round buttons after "Raise to", and All in.
             val raises = shown.filter { it.action is Action.Choose && (it.action as Action.Choose).choice == "raise" }

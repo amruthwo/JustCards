@@ -111,6 +111,13 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             owned(state, t, seats, selected, slots)
             return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW)
         }
+        if (game?.vars?.get("layout") == "corners") {
+            // Kings in the Corner: the deck in the middle of a 3 x 3 grid, a pile on each side of it, kings in the corners.
+            val t = Rect(pad, midTop, w - pad, midBottom)
+            val extra = HashMap<String, Rect>()
+            val deck = corners(state, t, extra, slots)
+            return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW, extra = extra)
+        }
         if (game?.vars?.get("layout") == "reading") {
             // A tarot reading: no piles to play with, so the spread gets the whole middle.
             deckRect = OFF; discardRect = OFF
@@ -146,6 +153,53 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
 
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra)
+    }
+
+    /**
+     * The Kings in the Corner table: a 3 x 3 grid in [r], the deck in the middle. Each pile's cards cascade down a
+     * little, so the bottom card (the one that moves the pile) shows. Records each pile's place in [extra]; answers
+     * the deck's. Mirrors corners() in web/src/table.ts.
+     */
+    private fun corners(state: GameState, r: Rect, extra: MutableMap<String, Rect>, out: MutableMap<Int, Slot>): Rect {
+        // A wide, short table (landscape): two rows, piles cascading to the right, so each row needs only a card's height.
+        val across = r.width > r.height * 1.6f
+        val cols = if (across) 5 else 3
+        val rows = if (across) 2 else 3
+        val cw = if (across) minOf(cardW, r.width / cols / 1.75f, r.height / rows / 1.08f / aspect) else minOf(cardW, r.width / 3 * 0.78f, r.height / 3 * 0.72f / aspect)
+        val ch = cw * aspect
+        val cellW = if (across) min(r.width / cols, cw * 1.75f) else min(r.width / 3, cw * 1.5f)
+        val cellH = if (across) min(r.height / rows, ch * 1.08f) else min(r.height / 3, ch * 1.55f)
+        val left = r.left + (r.width - cellW * cols) / 2
+        val top = r.top + (r.height - cellH * rows) / 2
+        // A card's place in a cell: at the start of the cascade's way, centered the other way.
+        val m = if (across) max(0f, (cellW - cw) * 0.1f) else max(0f, (cellH - ch) * 0.1f)
+        fun at(col: Int, row: Int): Rect {
+            val x = if (across) left + col * cellW + m else left + col * cellW + (cellW - cw) / 2
+            val y = if (across) top + row * cellH + (cellH - ch) / 2 else top + row * cellH + m
+            return Rect(x, y, x + cw, y + ch)
+        }
+        val deck = if (across) (left + (cellW - cw) / 2).let { x -> (top + cellH - ch / 2).let { y -> Rect(x, y, x + cw, y + ch) } }
+            else (left + cellW + (cellW - cw) / 2).let { x -> (top + cellH + (cellH - ch) / 2).let { y -> Rect(x, y, x + cw, y + ch) } }
+        state.zone(GameState.DECK)?.let { z ->
+            z.cards.forEachIndexed { i, c ->
+                val nudge = min(i / 8, 4) * dp(0.8f)
+                out[c.id] = Slot(deck.left - nudge, deck.top - nudge, cw, 0f, 100f + i, z.id, i, shown = z.cards.size - 1 - i < 3)
+            }
+        }
+        for ((id, cell) in if (across) ACROSS_CELLS else CORNER_CELLS) {
+            val z = state.zone(id) ?: continue
+            val place = at(cell.first, cell.second)
+            val n = z.cards.size
+            val step = when {
+                n <= 1 -> 0f
+                across -> min(cw * 0.24f, (cellW - cw - m * 2) / (n - 1))
+                else -> min(ch * 0.2f, (cellH - ch - m * 2) / (n - 1))
+            }
+            val run = step * max(0, n - 1)
+            extra[id] = if (across) Rect(place.left, place.top, place.right + run, place.bottom) else Rect(place.left, place.top, place.right, place.bottom + run)
+            z.cards.forEachIndexed { i, c -> out[c.id] = Slot(place.left + if (across) i * step else 0f, place.top + if (across) 0f else i * step, cw, 0f, 200f + i, id, i) }
+        }
+        return deck
     }
 
     /**
@@ -452,6 +506,18 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
 
     companion object {
         /** Zones other than the deck, the discard pile, the table and hands: a pack's own piles and rows, and tokens. */
+        /** Cells of the Kings in the Corner grid: column and row of each pile. Mirrors CORNER_CELLS in web/src/table.ts. */
+        val CORNER_CELLS = mapOf(
+            "corner-nw" to (0 to 0), "north" to (1 to 0), "corner-ne" to (2 to 0),
+            "west" to (0 to 1), "east" to (2 to 1),
+            "corner-sw" to (0 to 2), "south" to (1 to 2), "corner-se" to (2 to 2),
+        )
+        /** The same on a wide, short table: two rows, the deck on the left, the corners at the ends. */
+        val ACROSS_CELLS = mapOf(
+            "corner-nw" to (1 to 0), "north" to (2 to 0), "east" to (3 to 0), "corner-ne" to (4 to 0),
+            "corner-sw" to (1 to 1), "west" to (2 to 1), "south" to (3 to 1), "corner-se" to (4 to 1),
+        )
+
         fun isExtra(z: io.github.amruthwo.justcards.core.Zone) =
             z.id != GameState.DECK && z.id != GameState.DISCARD && z.id != GameState.TABLE && z.kind != ZoneKind.HAND
 

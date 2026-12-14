@@ -25,6 +25,8 @@ abstract class TrickGame : Game {
     override val group = Games.TRICKS
     override val computers = true
     open val handSize = 13
+    /** Cards each player gets this hand (Oh Hell! changes it from hand to hand). */
+    open fun cardsFor(s: GameState): Int = handSize
     /** Points that end the game. */
     abstract val target: Int
     open val partners = false
@@ -91,6 +93,14 @@ abstract class TrickGame : Game {
     open fun botPhase(s: GameState, p: String): Action? = null
     /** Whether [p] sits this hand out (Euchre: the partner of someone going alone). */
     open fun sitsOut(s: GameState, p: String): Boolean = false
+    /** Something to note when [w] takes a trick (King's last two tricks). */
+    open fun onTrickWon(s: GameState, w: String): GameState = s
+    /** The hand can end before every card is played (King, once nothing more can be scored). */
+    open fun handOver(s: GameState): Boolean = false
+    /** Narrows [follow], the cards of the suit led that [p] holds, for games with more rules than following suit. */
+    open fun followRule(s: GameState, p: String, follow: List<Card>): List<Card> = follow
+    /** Why [c] can't be played when [p] can follow suit but the game asks for more (King: head the trick). */
+    open fun followReason(s: GameState, p: String, c: Card): Reason? = null
 
     // ------------------------------------------------------------------ helpers
 
@@ -137,7 +147,7 @@ abstract class TrickGame : Game {
         val h = hand(s, p)
         val led = ledSuit(s) ?: return h.filter { leadRule(s, p, it, h) == null }.ifEmpty { h }
         val follow = h.filter { suitOf(s, it) == led }
-        if (follow.isNotEmpty()) return follow
+        if (follow.isNotEmpty()) return followRule(s, p, follow).ifEmpty { follow }
         return h.filter { discardRule(s, p, it, h) == null }.ifEmpty { h }
     }
 
@@ -146,11 +156,11 @@ abstract class TrickGame : Game {
         if (c in legal(s, p)) return null
         val h = hand(s, p)
         val led = ledSuit(s) ?: return leadRule(s, p, c, h)
-        if (h.any { suitOf(s, it) == led }) return Reason("follow_suit", "Follow suit: play ${a(led)}.")
+        if (h.any { suitOf(s, it) == led }) return if (suitOf(s, c) == led) followReason(s, p, c) ?: Reason("follow_suit", "Follow suit: play ${a(led)}.") else Reason("follow_suit", "Follow suit: play ${a(led)}.")
         return discardRule(s, p, c, h)
     }
 
-    private fun a(suit: Suit) = when (suit) { Suit.HEARTS -> "a heart"; Suit.SPADES -> "a spade"; Suit.CLUBS -> "a club"; Suit.DIAMONDS -> "a diamond" }
+    fun a(suit: Suit) = when (suit) { Suit.HEARTS -> "a heart"; Suit.SPADES -> "a spade"; Suit.CLUBS -> "a club"; Suit.DIAMONDS -> "a diamond" }
 
     /** Suits in alternating colors, high cards to the right: how dealt hands are arranged. */
     open fun sortKey(c: Card): Int = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS).indexOf(c.suit) * 100 + high(c.rank)
@@ -181,7 +191,7 @@ abstract class TrickGame : Game {
         val first = (seat(state, dealer(state)) + 1) % n
         val hands = List(n) { mutableListOf<Int>() }
         var k = 0
-        repeat(handSize) { repeat(n) { i -> hands[(first + i) % n] += all[k++] } }
+        repeat(cardsFor(state)) { repeat(n) { i -> hands[(first + i) % n] += all[k++] } }
         val rest = all.drop(k)
         var s = state.copy(rng = rng.state, zones = state.zones.map { z ->
             when {
@@ -226,7 +236,7 @@ abstract class TrickGame : Game {
     override fun choose(state: GameState, action: Action.Choose): Pair<GameState, Summary>? {
         if (action.choice == "next" && state.vars[PHASE] == DONE) {
             val s = state.withVar(DEALER, state.nextPlayer(dealer(state))).withVar(ROUND, ((state.vars[ROUND]?.toIntOrNull() ?: 1) + 1).toString())
-            return deal(s) to Summary("deal", action.by, GameState.DECK, null, count = handSize * state.players.size)
+            return deal(s) to Summary("deal", action.by, GameState.DECK, null, count = cardsFor(s) * state.players.size)
         }
         return choosePhase(state, action)
     }
@@ -248,8 +258,8 @@ abstract class TrickGame : Game {
         s = onPlayed(s.withVar(TRICK, order.joinToString(",")), p, s.card(action.cards.single()))
         if (order.size < active(s).size) return s.copy(turn = nextActive(s, p))
         val (w, _) = winning(s)!!
-        s = s.withVar(WON, w).withVar(took(w), (tricksTaken(s, w) + 1).toString())
-        return if (s.players.all { hand(s, it.id).isEmpty() }) endHand(s) else s.copy(turn = w)
+        s = onTrickWon(s.withVar(WON, w).withVar(took(w), (tricksTaken(s, w) + 1).toString()), w)
+        return if (s.players.all { hand(s, it.id).isEmpty() } || handOver(s)) endHand(s) else s.copy(turn = w)
     }
 
     // ------------------------------------------------------------------ what players see and can do

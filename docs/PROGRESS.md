@@ -751,7 +751,7 @@ Test:
 - Android toolbar: 36dp corners instead of fully round, so two rows of moves are a rounded rectangle, not an oval.
   User confirmed on the S24.
 
-## Format 1.1: rule templates and American spelling (built 2026-12-13, not device tested, not committed)
+## Format 1.1: rule templates and American spelling (built 2026-12-13, committed b3bf3cd, not device tested)
 
 - `docs/jcdx-format.md` is version 1.1: rule templates (section 13, `shedding@1` in full), deal counts by players
   (section 6), American spellings `color`, `center`, `{suit.color}` (1.0's `colour`, `centre`, `{suit.colour}` still
@@ -775,3 +775,36 @@ Checklist:
 - [ ] Switcheroo (as rules): color choice, swap, Draw 2 and Wild Draw 4 behave as in the built-in game.
 - [ ] Deck builder on a phone: switch to Shedding, add a special card with two effects, save, import in the app.
 - [ ] Settings and game text read "color" (profile, four-color suits).
+
+## Six new games (built 2026-12-13, not device tested, not committed)
+
+- Family: **Cheat** (I Doubt It; 3 to 8; lay 1 to 4 face down as the rank in turn, anyone may call Cheat! until the
+  next lay; computers call what they can prove and sometimes guess), **President** (Scum; 3 to 7; singles to
+  quads, pass until the pile clears, Scum gives two best and gets two back, Vice-Scum one; five rounds, points by
+  place), **Old Maid** (2 to 8; Q♣ out, pairs go down, draw a hidden card by number from the next player; drag your
+  own cards to hide the queen), **Kings in the Corner** (2 to 4; draw at the start of your turn, build down in
+  alternating colors, kings to corners, move a side pile by its bottom card, Done).
+- Trick-taking: **Oh Hell!** (3 to 7; 7 cards down to 1 and back, turned-up trump, the dealer can't make the bids
+  add up, exact bid scores 10 + bid) and **King** (Kral; 4 players, 20 hands; each player chooses 3 penalty
+  contracts and 2 trump hands, each penalty contract twice in all: no tricks −50, no hearts −30, no K/J −60, no
+  queens −100, K♥ −320, last two −180 each; trumps +50 a trick, so a game adds up to zero; must head the trick and
+  overtrump in trump hands, must throw or play a penalty card when it can't win; hearts and trumps not led until
+  played; a penalty hand stops when its cards are all taken). "Most common rules": the user will bring their
+  girlfriend's house rules.
+- TrickGame gained `cardsFor`, `onTrickWon`, `handOver`, `followRule`/`followReason` (Oh Hell! and King use them).
+- Clients: `pick` choices draw as number chips like bids (Old Maid); disabled bid chips show as off (the Oh Hell!
+  dealer's banned bid). New "corners" layout (web `corners()` in table.ts, Android `TableLayout.corners`): a 3 x 3
+  grid round the deck in portrait, two rows with sideways cascades on a wide, short table; side piles drag whole by
+  their bottom card. Oh Hell!'s turned-up card is labeled Trump.
+- Tests: `NewGamesTest` plays every game to the end with computers at every player count (cards never lost, every
+  computer move allowed), King adds up to zero over 10 whole games with 3 + 2 choices each, plus rule checks.
+- Checked in headless Chromium (Play solo page): all six start and play; Kings in the Corner drag of cards, kings and
+  whole piles, portrait and landscape.
+
+Checklist:
+- [ ] Oh Hell! with 5 or more people (the trick layout with many seats has only been seen with 4).
+- [ ] King: choose contracts and trump; the hint and refusals read well; a hand stops early once the queens are out.
+- [ ] Cheat: the Cheat! button shows for everyone between lays, and there's time to press it before computers move on.
+- [ ] President: card swap at the start of round 2 (President chooses two to give back).
+- [ ] Old Maid: number chips, hiding the queen by dragging within your hand.
+- [ ] Kings in the Corner on the S24 in both orientations: drag a pile by its bottom card, kings into corners.

@@ -37,7 +37,10 @@ object Bots {
     fun next(state: GameState): Action? {
         if (state.over) return null
         val game = Games.byId(state.game)
-        val bots = state.players.filter { isBot(it.id) }.sortedBy { if (it.id == state.turn) 0 else 1 }
+        // Whoever's turn it is goes first, except in Cheat, where the others may call out the last cards before
+        // the next player covers them.
+        val callFirst = state.game == Cheat.id
+        val bots = state.players.filter { isBot(it.id) }.sortedBy { if ((it.id == state.turn) != callFirst) 0 else 1 }
         for (b in bots) game.bot(state, b.id)?.let { return it }
         return null
     }
@@ -46,6 +49,7 @@ object Bots {
     fun delay(state: GameState): Long = when {
         state.vars[TrickGame.WON] != null -> 1500 // let everyone see the finished trick
         state.turn == null -> 450 // passing cards, all at once
+        state.game == Cheat.id && state.vars["claim"] != null -> 2600 // time for people to call Cheat!
         else -> 850
     }
 

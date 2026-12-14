@@ -238,7 +238,8 @@ function drawLabels() {
   const place = (el: HTMLElement, r: Rect) => { el.style.transform = `translate(${r.x}px, ${r.y}px)`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`; };
   place($("deckOutline"), areas.deck);
   place($("discardOutline"), areas.discard);
-  $("deckLabel").textContent = view.game?.vars.layout === "tricks" ? "Kitty" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
+  // Kings in the Corner: the pile below the deck covers its label; the status line gives the count.
+  $("deckLabel").textContent = view.game?.vars.layout === "tricks" ? (view.game.id === "oh-hell" ? "Trump" : "Kitty") : view.game?.vars.layout === "corners" ? "" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
   $("discardLabel").textContent = `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
   $("discardLabel").textContent = view.game?.id === "blackjack" ? `Used · ${z(DISCARD)?.cards.length ?? 0}` : $("discardLabel").textContent;
   const seats = $("seats");
@@ -252,12 +253,14 @@ function drawLabels() {
     seats.appendChild(d);
   }
   $("table").classList.toggle("solitaire", !!solitaire());
-  // A solitaire's piles: an outline where a card would go, no names.
-  if (solitaire()) for (const r of areas.extra.values()) {
+  // A solitaire's piles, and Kings in the Corner's: an outline where a card would go, no names.
+  if (solitaire() || view.game?.vars.layout === "corners") for (const r of areas.extra.values()) {
     const o = document.createElement("div");
     o.className = "outline zone-outline";
     o.style.transform = `translate(${r.x}px, ${r.y}px)`;
-    o.style.width = `${r.w}px`; o.style.height = `${r.w * 1.4}px`;
+    // One card's place: a corners pile's area also covers its cascade, which runs down or across.
+    const cw = view.game?.vars.layout === "corners" ? Math.min(r.w, r.h / 1.4) : r.w;
+    o.style.width = `${cw}px`; o.style.height = `${cw * 1.4}px`;
     seats.appendChild(o);
   }
   // A pack's own zones: their names above them (yours and the shared ones; others' are small at their seats).
@@ -397,14 +400,18 @@ function drawBar() {
       bar.appendChild(row);
     }
     // Bids (Spades: Nil to 13) are small round buttons that wrap, so all fourteen fit without scrolling.
-    const isBid = (o: Option) => o.action.type === "choose" && o.action.choice === "bid";
+    // Old Maid's "pick" (which of a hand's hidden cards to draw) uses the same chips.
+    const isBid = (o: Option) => o.action.type === "choose" && (o.action.choice === "bid" || o.action.choice === "pick");
     const bids = shown.filter(isBid);
     if (bids.length) {
       const row = document.createElement("div"); row.className = "chips bids";
       for (const o of bids) {
-        const c = button(o.label, () => tap(o), !!o.primary);
+        const off = o.enabled === false;
+        const c = button(o.label, () => tap(o), !!o.primary && !off);
         c.classList.add("bid");
-        c.setAttribute("aria-label", o.label === "Nil" ? "Bid nil" : `Bid ${o.label}`);
+        if (off) { c.classList.add("off"); c.setAttribute("aria-disabled", "true"); }
+        const pick = o.action.type === "choose" && o.action.choice === "pick";
+        c.setAttribute("aria-label", pick ? `Draw card ${o.label}` : o.label === "Nil" ? "Bid nil" : `Bid ${o.label}`);
         row.appendChild(c);
       }
       bar.appendChild(row);
@@ -524,8 +531,11 @@ function draggable(s: Slot) {
   const z = view?.zones.find((x) => x.id === s.zone);
   if (!z) return false;
   if (s.zone === handId(me) || s.zone === TABLE) return true;
+  // Kings in the Corner: a side pile moves whole, by its bottom card.
+  if (view?.game?.vars.layout === "corners") return SIDES.includes(s.zone) && s.index === 0;
   return (s.zone === DECK || s.zone === DISCARD) && s.index === z.cards.length - 1;
 }
+const SIDES = ["north", "east", "south", "west"];
 
 $("cards").addEventListener("pointerdown", (e) => {
   const el = (e.target as HTMLElement).closest(".card") as HTMLElement | null;
@@ -534,7 +544,7 @@ $("cards").addEventListener("pointerdown", (e) => {
   if (s && solitaire() && !draggable(s)) { if (s.zone === DECK) stockTap(); return; }
   if (!s || !draggable(s)) return;
   const box = $("table").getBoundingClientRect();
-  press = { key: s.key, x0: e.clientX, y0: e.clientY, slot: s, dx: e.clientX - box.left - s.x, dy: e.clientY - box.top - s.y, moved: false, id: e.pointerId, run: solitaire() ? runOf(s) : [s] };
+  press = { key: s.key, x0: e.clientX, y0: e.clientY, slot: s, dx: e.clientX - box.left - s.x, dy: e.clientY - box.top - s.y, moved: false, id: e.pointerId, run: solitaire() ? runOf(s) : view?.game?.vars.layout === "corners" && s.zone !== handId(me) ? slots.filter((x) => x.zone === s.zone).sort((a, b) => a.index - b.index) : [s] };
   el.setPointerCapture(e.pointerId);
 });
 
