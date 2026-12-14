@@ -858,8 +858,11 @@ fab.append(icon("keyboard_arrow_down"));
 function closeMenu() { tableMenu.classList.remove("open"); fab.setAttribute("aria-expanded", "false"); }
 fab.onclick = (e) => {
   e.stopPropagation();
+  // Read this before tick(): on iPhone the haptic is a click on a hidden switch, which reaches the page's
+  // close-on-click handler and would make an open menu look closed (and reopen it).
+  const wasOpen = tableMenu.classList.contains("open");
   tick();
-  if (tableMenu.classList.contains("open")) { closeMenu(); return; }
+  if (wasOpen) { closeMenu(); return; }
   tableMenu.innerHTML = "";
   for (const entry of menuEntries()) {
     if (!entry) { tableMenu.append(document.createElement("hr")); continue; }
@@ -873,7 +876,11 @@ fab.onclick = (e) => {
   tableMenu.classList.add("open");
   fab.setAttribute("aria-expanded", "true");
 };
-document.addEventListener("click", (e) => { if (!tableMenu.contains(e.target as Node)) closeMenu(); });
+document.addEventListener("click", (e) => {
+  const t = e.target as Node;
+  if (tableMenu.contains(t) || $("hapticLabel").contains(t)) return; // the iPhone haptic switch isn't a tap outside
+  closeMenu();
+});
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
 $("soundBox").onchange = () => { prefs.sound = $<HTMLInputElement>("soundBox").checked; };
