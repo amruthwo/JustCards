@@ -737,3 +737,9 @@ Test:
 - [ ] Web on iPhone: toolbar, menu (Settings, How to play), home-screen bottom strip.
 - [ ] Colour change in Settings while seated (iPhone and Android guest): your seat's avatar colour changes.
 - [ ] Ladder Rummy: lay down a longer run; add two cards to a meld at once.
+
+## 0.3.3 (released 2026-12-13)
+
+- Web menu button on iPhone: the haptic (a click on a hidden switch) reached the close-on-click handler first, so
+  the button reopened the menu. Fixed in web/src/main.ts; user confirmed on the iPhone at a table hosted by the S24.
+  Guests get the web page from the host's APK, so web fixes reach tables only with a new app release.
