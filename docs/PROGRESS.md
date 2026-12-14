@@ -708,7 +708,7 @@ Test on the S24:
 - [ ] Ladder Rummy (and Hearts): drag a card along your hand; it moves, no "not allowed".
 - [ ] Web: Play solo, Join a game returns to the code page; iPhone home-screen icon from the join page.
 
-## 0.3.2 (2026-12-13, built, not released yet)
+## 0.3.2 (released 2026-12-13)
 
 From the user's look at 0.3.1 in landscape ("Hosti…" cut off, the arrow smaller than the label) and their intent
 (the split belongs to the bottom toolbar):
