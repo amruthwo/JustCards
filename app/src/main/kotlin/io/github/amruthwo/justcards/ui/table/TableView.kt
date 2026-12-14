@@ -215,6 +215,22 @@ fun TableView(
             }
         }
 
+        // Your own line, above your hand, in games that keep a score or a badge (Ladder Rummy's rung and points):
+        // other players see it on your seat, and you had nowhere to see it.
+        if (game != null && !solitaire && state.players.any { it.id == me } && areas.hand.width > 0f) {
+            val badge = game.badges[me]
+            val score = game.takeIf { it.scoreLabel != "cards" }?.scores?.get(me)?.let { if (game.scoreLabel.isNotEmpty()) "$it ${game.scoreLabel}" else "$it" }
+            if (badge != null || score != null) {
+                val text = listOfNotNull("You", badge, score).joinToString(" · ")
+                // At the right end, clear of the deck and discard labels on the left.
+                Box(
+                    Modifier.offset { IntOffset(areas.hand.left.roundToInt(), (areas.hand.top - 20.dp.toPx()).roundToInt()) }
+                        .width(with(density) { areas.hand.width.toDp() } - 10.dp),
+                    contentAlignment = Alignment.TopEnd,
+                ) { Text(text, color = onTable.copy(alpha = 0.9f), fontSize = 13.sp, fontWeight = FontWeight.Medium, maxLines = 1) }
+            }
+        }
+
         val moveSpec: AnimationSpec<Offset> = if (reducedMotion) snap() else spring(Design.tokens.motion.move.damping, Design.tokens.motion.move.stiffness)
         val floatSpec: AnimationSpec<Float> = if (reducedMotion) snap() else spring(Design.tokens.motion.move.damping, Design.tokens.motion.move.stiffness)
         val flipSpec: AnimationSpec<Float> = if (reducedMotion) snap() else spring(0.75f, 260f)

@@ -279,13 +279,13 @@ object HostTable {
     fun seat(id: String, name: String, emoji: String, color: Int): String {
         val s = _table.value.state
         val existing = s.players.firstOrNull { it.id == id }
-        // A guest who didn't pick a colour gets the next one round the table.
-        val c = roster[id]?.color ?: if (color > 0) color else (roster.size % 9) + 1
+        // A guest who didn't pick a colour gets the next one round the table; one who picks a new one gets it.
+        val c = if (color > 0) color else roster[id]?.color ?: existing?.color ?: ((roster.size % 9) + 1)
         val known = roster[id]
         val seatedNow = s.players.count { it.id != HOST } + if (s.players.any { it.id == HOST }) 1 else 0
         if (existing == null && known != null) {
             // Waiting (or watching a solo game): keep their place, just update the profile.
-            roster[id] = known.copy(name = name, emoji = emoji)
+            roster[id] = known.copy(name = name, emoji = emoji, color = c)
             publishRoster()
         } else if (existing == null && (game !== Freestyle || seatedNow >= seatsFor(game))) {
             // A game is on, or the table is full: watch, and wait in line for the next game.
@@ -295,8 +295,9 @@ object HostTable {
         } else if (existing == null) {
             since[id] = System.currentTimeMillis()
             act(Action.Join(HOST, Player(id, name, emoji, c)))
-        } else if (existing.name != name || existing.emoji != emoji) {
-            act(Action.Rename(HOST, id, name, emoji))
+        } else if (existing.name != name || existing.emoji != emoji || existing.color != c) {
+            roster[id] = existing.copy(name = name, emoji = emoji, color = c)
+            act(Action.Rename(HOST, id, name, emoji, c))
         }
         return id
     }
@@ -305,7 +306,7 @@ object HostTable {
     fun updateHost() {
         val me = hostPlayer()
         val p = _table.value.state.players.firstOrNull { it.id == HOST }
-        if (p != null && (p.name != me.name || p.emoji != me.emoji)) act(Action.Rename(HOST, HOST, me.name, me.emoji))
+        if (p != null && (p.name != me.name || p.emoji != me.emoji || (me.color > 0 && p.color != me.color))) act(Action.Rename(HOST, HOST, me.name, me.emoji, me.color))
     }
 
     private fun save() {

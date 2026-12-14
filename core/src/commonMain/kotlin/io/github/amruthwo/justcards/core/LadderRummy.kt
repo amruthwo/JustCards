@@ -58,7 +58,7 @@ object LadderRummy : Game {
         GuideSection("Goal", "Climb all eight rungs of the ladder. Each rung is a goal made of sets and runs; finish the top one first to win."),
         GuideSection("The ladder", ladder.indices.joinToString("; ") { "${it + 1}: ${goalText(it + 1)}" } + "."),
         GuideSection("Sets and runs", "A set is three or more cards of the same rank, like 9 9 9. A run is cards in a row, in any suits, like 4 5 6 7; an ace can be low (A 2 3) or high (Q K A). Jokers stand in for any card, but each set or run needs at least two real cards."),
-        GuideSection("Your turn", "Draw the top card of the deck, or take the top of the discard pile. If you hold your whole goal, select all of its cards and tap Lay down. Once you're down you may add cards to any set or run on the table. End your turn by discarding one card."),
+        GuideSection("Your turn", "Draw the top card of the deck, or take the top of the discard pile. If you hold your whole goal, select all of its cards and tap Lay down. A set or run may be longer than the goal asks, like a run of 5 for a run of 4. Once you're down you may add cards to any set or run on the table, one or several at a time. End your turn by discarding one card."),
         GuideSection("End of a round", "The round ends when someone plays or discards their last card. Everyone who laid down their goal climbs a rung; the others try the same rung again. Cards left in your hand cost points: 5 for 2 to 9, 10 for 10 to king, 15 for an ace and 25 for a joker."),
         GuideSection("Winning", "When someone finishes the top rung, the game ends. If more than one player does it in the same round, the one with the fewest points wins."),
     )
@@ -168,6 +168,28 @@ object LadderRummy : Game {
         return null
     }
 
+    /**
+     * Every one of [cards] laid as [parts], each part at least its size (a run of 5 for "a run of 3"), or null.
+     * Small hands (at most eleven cards), so trying the subsets for each part is quick.
+     */
+    fun split(cards: List<Card>, parts: List<Part>): List<List<Card>>? {
+        if (parts.isEmpty()) return if (cards.isEmpty()) emptyList() else null
+        val part = parts.first()
+        fun fits(m: List<Card>) = if (part.run) asRun(m, part.size) else asSet(m, part.size)
+        if (parts.size == 1) return fits(cards)?.let { listOf(it) }
+        val room = cards.size - parts.drop(1).sumOf { it.size }
+        if (cards.size > 16 || room < part.size) return null
+        for (mask in 1 until (1 shl cards.size)) {
+            val n = mask.countOneBits()
+            if (n < part.size || n > room) continue
+            val pick = cards.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+            val meld = fits(pick) ?: continue
+            val rest = split(cards.filterIndexed { i, _ -> mask and (1 shl i) == 0 }, parts.drop(1)) ?: continue
+            return listOf(meld) + rest
+        }
+        return null
+    }
+
     private fun candidates(cards: List<Card>, part: Part): Sequence<List<Card>> = sequence {
         val jokers = cards.filter(::joker)
         val real = cards.filter { !joker(it) }
@@ -198,10 +220,29 @@ object LadderRummy : Game {
     private fun hand(s: GameState, p: String) = s.handOf(p)!!.cards.map { s.card(it.id) }
 
     /** The meld [c] can be added to, as the new meld, or null. */
-    private fun layOff(s: GameState, meld: Meld, c: Card): Meld? {
-        val cards = meld.cards.map { s.card(it) } + c
-        val laid = if (meld.run) asRun(cards, 3) else asSet(cards, 3)
+    private fun layOff(s: GameState, meld: Meld, c: Card): Meld? = layOff(s, meld, listOf(c))
+
+    /** The meld with all of [cards] added, or null if they don't all fit together. */
+    private fun layOff(s: GameState, meld: Meld, cards: List<Card>): Meld? {
+        val all = meld.cards.map { s.card(it) } + cards
+        val laid = if (meld.run) asRun(all, 3) else asSet(all, 3)
         return laid?.let { Meld(meld.run, it.map { x -> x.id }) }
+    }
+
+    /** The cards in [hand] that can go on [meld], alone or together with others from the hand. */
+    private fun fitting(s: GameState, meld: Meld, hand: List<Card>): Set<Int> {
+        val on = meld.cards.map { s.card(it) }
+        val values = on.filter { !joker(it) }.map { it.rank.value }.toSet()
+        val rank = on.firstOrNull { !joker(it) }?.rank
+        val maybe = hand.filter { joker(it) || if (meld.run) it.rank.value !in values else it.rank == rank }
+        if (maybe.size > 11) return maybe.filter { layOff(s, meld, it) != null }.map { it.id }.toSet()
+        val out = mutableSetOf<Int>()
+        for (mask in 1 until (1 shl maybe.size)) {
+            val pick = maybe.filterIndexed { i, _ -> mask and (1 shl i) != 0 }
+            if (pick.all { it.id in out }) continue
+            if (layOff(s, meld, pick) != null) out += pick.map { it.id }
+        }
+        return out
     }
 
     override fun check(state: GameState, action: Action): Reason? {
@@ -232,8 +273,8 @@ object LadderRummy : Game {
                     action.to == GameState.TABLE && action.index == null -> layDownReason(state, action.by, ids)
                     action.to == GameState.TABLE -> when {
                         !isDown(state, action.by) -> Reason("not_down", "Lay down your own goal before adding to the table.")
-                        ids.size != 1 -> Reason("one_card", "Add one card at a time.")
-                        melds(state).getOrNull(action.index!!)?.let { layOff(state, it, state.card(ids.single())) } == null -> Reason("no_fit", "That card doesn't fit there.")
+                        melds(state).getOrNull(action.index!!)?.let { layOff(state, it, ids.map { id -> state.card(id) }) } == null ->
+                            Reason("no_fit", if (ids.size == 1) "That card doesn't fit there." else "Those cards don't fit there together.")
                         else -> null
                     }
                     else -> GameRules.notInThisGame
@@ -244,11 +285,12 @@ object LadderRummy : Game {
     }
 
     private fun layDownReason(s: GameState, p: String, ids: List<Int>): Reason? {
-        if (isDown(s, p)) return Reason("down", "You've laid your goal already. Add single cards to the melds instead.")
+        if (isDown(s, p)) return Reason("down", "You've laid your goal already. Add cards to the melds on the table instead.")
         val parts = ladder[rung(s, p) - 1]
         val need = parts.sumOf { it.size }
-        if (ids.size != need) return Reason("count", "Your goal is ${goalText(rung(s, p))}: select exactly $need cards.")
-        if (find(ids.map { s.card(it) }, parts) == null) return Reason("not_goal", "Those cards don't make ${goalText(rung(s, p))}.")
+        if (ids.size < need) return Reason("count", "Your goal is ${goalText(rung(s, p))}: select at least $need cards.")
+        if (split(ids.map { s.card(it) }, parts) == null) return Reason("not_goal", "Those cards don't make ${goalText(rung(s, p))}" +
+            if (ids.size > need) " with every card used." else ".")
         if (ids.size == s.handOf(p)!!.cards.size) return Reason("keep_one", "Keep a card to discard at the end of your turn.")
         return null
     }
@@ -278,15 +320,15 @@ object LadderRummy : Game {
                         else refill(s.copy(turn = s.nextPlayer(action.by)).withVar(PHASE, "draw"))
                 }
                 action.index == null -> {
-                    val laid = find(action.cards.map { s.card(it) }, ladder[rung(s, action.by) - 1])!!
                     val parts = ladder[rung(s, action.by) - 1]
+                    val laid = split(action.cards.map { s.card(it) }, parts)!!
                     val new = laid.mapIndexed { i, m -> Meld(parts[i].run, (if (parts[i].run) asRun(m, 3)!! else m).map { it.id }) }
                     s = withMelds(s, melds(s) + new).withVar(DOWN, (s.vars[DOWN].orEmpty().split(",").filter { it.isNotBlank() } + action.by).joinToString(","))
                 }
                 else -> {
                     val all = melds(s)
                     val i = action.index!!
-                    val fixed = all[i].let { m -> layOff(s.withZone(s.zone(GameState.TABLE)!!.copy(cards = s.zone(GameState.TABLE)!!.cards.filter { it.id != action.cards.single() })), m, s.card(action.cards.single()))!! }
+                    val fixed = layOff(s, all[i], action.cards.map { s.card(it) })!!
                     s = withMelds(s, all.mapIndexed { k, m -> if (k == i) fixed else m })
                     if (s.handOf(action.by)!!.cards.isEmpty()) s = endRound(s, action.by)
                 }
@@ -352,8 +394,11 @@ object LadderRummy : Game {
             out += Option("Lay down", Action.Move(player, emptyList(), GameState.TABLE), cards = cards.map { it.id }, selection = true, primary = plan != null)
         } else {
             val melds = melds(state)
-            for (c in cards) melds.forEachIndexed { i, m ->
-                if (layOff(state, m, c) != null) out += Option("Add to ${meldName(state, m)}", Action.Move(player, listOf(c.id), GameState.TABLE, index = i), cards = listOf(c.id), primary = true)
+            // One button per meld, for whatever is selected: a single card, or several that fit on together.
+            melds.forEachIndexed { i, m ->
+                val fit = fitting(state, m, cards)
+                if (fit.isNotEmpty()) out += Option("Add to ${meldName(state, m)}", Action.Move(player, emptyList(), GameState.TABLE, index = i),
+                    cards = fit.toList(), primary = true, selection = true)
             }
         }
         val bad = discardPick(state, player)

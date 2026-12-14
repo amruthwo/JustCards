@@ -60,6 +60,65 @@ class LadderRummyTest {
         assertEquals(one, (opt.actionFor(one) as Action.Move).cards)
     }
 
+    /** [s] with [p]'s hand made of exactly these cards (taken from wherever they are), and [p] to play. */
+    private fun withHand(s: GameState, p: String, cards: String): GameState {
+        val used = mutableSetOf<Int>()
+        val ids = cards.split(" ").map { t ->
+            s.cards.values.first { c -> c.id !in used && (if (t == "JK") c.rank == Rank.JOKER else c.suit != null && c.rank.label == t.dropLast(1) && c.suit!!.name.first() == t.last()) }
+                .id.also { used += it }
+        }
+        var out = s
+        for (z in s.zones) out = out.withZone(z.copy(cards = z.cards.filter { it.id !in used }))
+        val hand = out.zone(GameState.handId(p))!!
+        // Swap: the hand's old cards go to the deck, so the count of cards stays 108.
+        val deck = out.zone(GameState.DECK)!!
+        out = out.withZone(deck.copy(cards = deck.cards + hand.cards))
+        return out.withZone(out.zone(GameState.handId(p))!!.copy(cards = ids.map { Placed(it, true) })).copy(turn = p).withVar("phase", "play")
+    }
+
+    @Test fun layDownMayBeLongerThanTheGoal() {
+        var s = withHand(LadderRummy.setup(5, people), "a", "9S 9H 9D 9C 4H 4D 4S KC")
+        val hand = s.handOf("a")!!.cards.map { it.id }
+        // Two sets of 3, laid as a set of 4 and a set of 3: seven cards, one kept to discard.
+        s = s.ok(Action.Move("a", hand.take(7), GameState.TABLE))
+        assertEquals("4,3", s.vars["groups"])
+        assertTrue(LadderRummy.isDown(s, "a"))
+        // Every selected card has to be used.
+        var t = withHand(LadderRummy.setup(5, people), "a", "9S 9H 9D 4H 4D 4S KC 2D")
+        val h2 = t.handOf("a")!!.cards.map { it.id }
+        assertIs<Outcome.Rejected>(Engine.apply(t, Action.Move("a", h2.take(7), GameState.TABLE)))
+        // A run of 6 for "a set of 3 and a run of 4" (rung 2).
+        t = withHand(LadderRummy.setup(6, people), "a", "5S 5H 5D 6C 7H 8D 9S 10C JD QH").withVar("rung:a", "2")
+        val h3 = t.handOf("a")!!.cards.map { it.id }
+        t = t.ok(Action.Move("a", h3.take(9), GameState.TABLE))
+        assertEquals(setOf(3, 6), t.vars["groups"]!!.split(",").map { it.toInt() }.toSet())
+    }
+
+    @Test fun severalCardsGoOnAMeldAtOnce() {
+        var s = withHand(LadderRummy.setup(5, people), "a", "9S 9H 9D 4H 4D 4S 9C 5D 6D KC")
+        val hand = s.handOf("a")!!.cards.map { it.id }
+        s = s.ok(Action.Move("a", hand.take(6), GameState.TABLE))
+        val melds = LadderRummy.melds(s)
+        val fours = melds.indexOfFirst { m -> s.card(m.cards.first()).rank == Rank.FOUR || s.card(m.cards.last()).rank == Rank.FOUR }
+        // One "Add to" button per meld, for a selection: 5D and 6D together extend nothing (a set of 4s), but the 9C fits the 9s.
+        val nines = melds.indices.first { it != fours }
+        val opt = LadderRummy.options(s, "a").first { it.selection && (it.action as Action.Move).index == nines }
+        assertTrue(hand[6] in opt.cards)
+        s = s.ok(opt.actionFor(listOf(hand[6])))
+        assertEquals(4, LadderRummy.melds(s)[nines].cards.size)
+        // Two cards that don't fit together are refused with a reason.
+        assertIs<Outcome.Rejected>(Engine.apply(s, Action.Move("a", listOf(hand[7], hand[8]), GameState.TABLE, index = fours)))
+        // A run takes two cards at once: lay a run, then add both ends.
+        var r = withHand(LadderRummy.setup(6, people), "a", "5S 5H 5D 6C 7H 8D 9S 5C 10H KD").withVar("rung:a", "2")
+        val h = r.handOf("a")!!.cards.map { it.id }
+        r = r.ok(Action.Move("a", h.take(7), GameState.TABLE))
+        val run = LadderRummy.melds(r).indexOfFirst { it.run }
+        val add = LadderRummy.options(r, "a").first { it.selection && (it.action as Action.Move).index == run }
+        assertEquals(setOf(h[7], h[8]), add.cards.toSet())
+        r = r.ok(add.actionFor(listOf(h[7], h[8])))
+        assertEquals(6, LadderRummy.melds(r)[run].cards.size)
+    }
+
     @Test fun computersClimbTheLadder() {
         for (seed in 1L..6L) {
             val seats = people + listOf(Player("cpu-1", "Robo"), Player("cpu-2", "Bolt")).take((seed % 3).toInt())

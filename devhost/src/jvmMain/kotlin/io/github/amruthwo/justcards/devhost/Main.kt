@@ -151,12 +151,12 @@ object Host {
                         }
                         val name = m.name.trim().take(24).ifBlank { "Guest" }
                         val existing = state.players.firstOrNull { it.id == id }
-                        val p = Player(id, name, m.emoji, roster[id]?.color ?: if (m.color > 0) m.color else state.players.size % 9 + 1)
+                        val p = Player(id, name, m.emoji, if (m.color > 0) m.color else roster[id]?.color ?: existing?.color ?: (state.players.size % 9 + 1))
                         synchronized(this) {
                             if (existing == null && roster.containsKey(id)) roster[id] = p
                             else if (existing == null && state.game != "freestyle") { roster[id] = p; waiting = waiting - id + id }
                             else if (existing == null) { roster[id] = p; act(Action.Join(HOST, p)) }
-                            else if (existing.name != name || existing.emoji != m.emoji) { roster[id] = p; act(Action.Rename(HOST, id, name, m.emoji)) }
+                            else if (existing.name != name || existing.emoji != m.emoji || existing.color != p.color) { roster[id] = p; act(Action.Rename(HOST, id, name, m.emoji, p.color)) }
                         }
                         val s = Session(m.client, id, ws)
                         me = s

@@ -154,7 +154,7 @@ object Engine {
             s.copy(players = s.players + a.player, zones = s.zones + hand) to Summary("join", a.by, to = hand.id)
         }
         is Action.Rename ->
-            s.copy(players = s.players.map { if (it.id == a.player) it.copy(name = a.name, emoji = a.emoji) else it }) to Summary("rename", a.by)
+            s.copy(players = s.players.map { if (it.id == a.player) it.copy(name = a.name, emoji = a.emoji, color = if (a.color > 0) a.color else it.color) else it }) to Summary("rename", a.by)
         is Action.Leave -> {
             val hand = s.handOf(a.player)
             var next = s.copy(players = s.players.filterNot { it.id == a.player })

@@ -63,9 +63,15 @@ sealed interface Action {
     @Serializable @SerialName("join")
     data class Join(override val by: String, val player: Player) : Action
 
-    /** A player changes their name or emoji. Done by the host (when a guest renames themselves). */
+    /**
+     * A player changes their name, emoji or [color] (an avatar colour index; 0 keeps the one they have). Done by the
+     * host (when a guest renames themselves). A host before 0.3.2 ignores [color].
+     */
     @Serializable @SerialName("rename")
-    data class Rename(override val by: String, val player: String, val name: String, val emoji: String) : Action
+    data class Rename(
+        override val by: String, val player: String, val name: String, val emoji: String,
+        @kotlinx.serialization.EncodeDefault(kotlinx.serialization.EncodeDefault.Mode.NEVER) val color: Int = 0,
+    ) : Action
 
     /** A player leaves: their hand goes onto the discard pile face down. */
     @Serializable @SerialName("leave")

@@ -204,22 +204,6 @@ fun BetChip(amount: Int, enabled: Boolean, suggested: Boolean, modifier: Modifie
 @Composable
 private fun RoundedPolygon.toShapeOnce(): Shape = toShape()
 
-/** The floating toolbar the moves live in: a rounded tray that grows and shrinks with a spring, and never scrolls. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun ActionDock(modifier: Modifier = Modifier, content: @Composable FlowRowScope.() -> Unit) {
-    val cs = MaterialTheme.colorScheme
-    Surface(modifier, shape = RoundedCornerShape(36.dp), color = cs.surfaceContainerHigh, contentColor = cs.onSurface, shadowElevation = 10.dp, tonalElevation = 2.dp) {
-        FlowRow(
-            Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec()).padding(8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            itemVerticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-    }
-}
-
 enum class PopKind(val glyph: String) { INFO("♣"), NOPE("×"), HINT("★"), WIN("♥"), CHIPS("♦") }
 
 /** What a pop-up says. A new message replaces the one showing. */
@@ -283,13 +267,14 @@ private data class Quad4(val a: Color, val b: Color, val c: Color, val d: Color)
 
 /** The beginner hint: a little tertiary speech bubble with a twirling star, not a line of small print. */
 @Composable
-fun HintBubble(text: String, modifier: Modifier = Modifier) {
+fun HintBubble(text: String, modifier: Modifier = Modifier, compact: Boolean = false) {
     val cs = MaterialTheme.colorScheme
+    // [compact]: the narrow side rail of a phone on its side, where every line of height counts.
     Surface(modifier, shape = RoundedCornerShape(topStart = 6.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 22.dp), color = cs.tertiaryContainer, contentColor = cs.onTertiaryContainer) {
-        Row(Modifier.padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            MorphBadge("★", cs.tertiary, cs.onTertiary, 28.dp, MaterialShapes.Flower, MaterialShapes.Clover4Leaf)
-            Spacer(Modifier.width(8.dp))
-            Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+        Row(Modifier.padding(start = 6.dp, end = if (compact) 10.dp else 14.dp, top = if (compact) 4.dp else 6.dp, bottom = if (compact) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            MorphBadge("★", cs.tertiary, cs.onTertiary, if (compact) 20.dp else 28.dp, MaterialShapes.Flower, MaterialShapes.Clover4Leaf)
+            Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
+            Text(text, style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         }
     }
 }

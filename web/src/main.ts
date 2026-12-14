@@ -6,6 +6,7 @@ import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, Rect, Renderer, Slot } from "./table";
 import { faceName } from "./cards";
+import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
@@ -478,11 +479,6 @@ function drawBar() {
       button("Deal", openDeal, true),
       button("Draw", () => act({ type: "draw", by: me, from: DECK, to: handId(me) })),
       button("Shuffle", () => { act({ type: "shuffle", by: me, zone: DECK }); toast("Shuffled the deck"); }),
-      more([
-        ["Sort by suit", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })],
-        ["Sort by rank", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
-        ["Collect all cards and shuffle", () => { act({ type: "gather", by: me }); act({ type: "shuffle", by: me, zone: DECK }); }],
-      ]),
     );
   }
 }
@@ -838,6 +834,47 @@ function openSettings() {
   if (!d.open) d.showModal();
 }
 $("settingsBtn").onclick = openSettings;
+
+// ---------------------------------------------------------------- the table menu, at the end of the toolbar
+/** What the menu holds right now: [label, icon, action], with null between groups. */
+function menuEntries(): ([string, string, () => void] | null)[] {
+  const out: ([string, string, () => void] | null)[] = [];
+  if (view && !view.game && view.players.some((p) => p.id === me)) {
+    out.push(
+      ["Sort by suit", "sort", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })],
+      ["Sort by rank", "format_list_numbered", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
+      ["Collect all cards and shuffle", "shuffle", () => { act({ type: "gather", by: me }); act({ type: "shuffle", by: me, zone: DECK }); }],
+      null,
+    );
+  }
+  if (conn.menu) out.push(["Games", "playing_cards", () => conn.menu!()]);
+  out.push(["Settings", "settings", openSettings]);
+  if (view?.game) out.push(["How to play", "help", () => openGuide()]);
+  return out;
+}
+const fab = $("menuFab");
+const tableMenu = $("tableMenu");
+fab.append(icon("keyboard_arrow_down"));
+function closeMenu() { tableMenu.classList.remove("open"); fab.setAttribute("aria-expanded", "false"); }
+fab.onclick = (e) => {
+  e.stopPropagation();
+  tick();
+  if (tableMenu.classList.contains("open")) { closeMenu(); return; }
+  tableMenu.innerHTML = "";
+  for (const entry of menuEntries()) {
+    if (!entry) { tableMenu.append(document.createElement("hr")); continue; }
+    const [label, name, run] = entry;
+    const b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role", "menuitem");
+    b.append(icon(name), document.createTextNode(label));
+    b.onclick = () => { closeMenu(); run(); };
+    tableMenu.append(b);
+  }
+  tableMenu.classList.add("open");
+  fab.setAttribute("aria-expanded", "true");
+};
+document.addEventListener("click", (e) => { if (!tableMenu.contains(e.target as Node)) closeMenu(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
 $("soundBox").onchange = () => { prefs.sound = $<HTMLInputElement>("soundBox").checked; };
 $("hintsBox").onchange = () => { prefs.hints = $<HTMLInputElement>("hintsBox").checked; draw(); };

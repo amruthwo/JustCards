@@ -18,6 +18,8 @@
   :root { color-scheme: dark; --felt: #355624; --felt-2: #4A7233; --cream: #FBF6EA; --ink: #1B1A15; --gold: #D29F3F; }
   * { box-sizing: border-box; }
   html, body { margin: 0; min-height: 100%; }
+  /* iOS 26 home-screen apps can leave a strip at the bottom showing the root background: felt, not white. */
+  html { background: var(--felt); }
   body {
     font: 17px/1.45 system-ui, -apple-system, Roboto, "Helvetica Neue", sans-serif; color: var(--cream);
     background: radial-gradient(circle at 50% 35%, var(--felt-2), var(--felt) 70%); min-height: 100vh;

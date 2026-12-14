@@ -707,3 +707,33 @@ Test on the S24:
 - [ ] Back when not hosting goes home as before.
 - [ ] Ladder Rummy (and Hearts): drag a card along your hand; it moves, no "not allowed".
 - [ ] Web: Play solo, Join a game returns to the code page; iPhone home-screen icon from the join page.
+
+## 0.3.2 (2026-12-13, built, not released yet)
+
+From the user's look at 0.3.1 in landscape ("Hosti…" cut off, the arrow smaller than the label) and their intent
+(the split belongs to the bottom toolbar):
+- Split toolbar: the moves in a Material 3 Expressive floating toolbar (FloatingToolbarDefaults colours and shape),
+  with the floating action button attached at its end opening the table menu (Games, Start over, End game,
+  Settings, How to play; in free play also Sort by suit/rank and Collect and shuffle, with a divider). The arrow
+  points up (the way the menu opens) and turns down while open. Landscape rail: the moves stacked, the button beside
+  them. The top bar keeps ‹, the title and a Hosting/Invite pill. The free-play ⋯ button is gone.
+- Rail hint is compact (smaller badge and text): the whole hint fits on the S24 in landscape.
+- Your own line above your hand in scored games ("You · Rung 1 · 0 points"): Android showed other players'
+  scores on their seats but never yours (the web shows it in the header).
+Checked on the S24 in landscape (Crazy Eights, Ladder Rummy). Portrait shown with the first version only.
+- [ ] Portrait: toolbar plus button, the menu opens above it; free play menu with the divider.
+- [ ] Your score line in portrait, Hearts/Spades, Blackjack and poker (chips).
+
+Also in 0.3.2:
+- Ladder Rummy: lay-downs may be longer than the goal (`LadderRummy.split`, every selected card used); several
+  cards go on a meld at once (one selection "Add to" option per meld, `fitting`). Tests: layDownMayBeLongerThanTheGoal,
+  severalCardsGoOnAMeldAtOnce.
+- Colour changes reach the table: `Action.Rename` carries an optional `color` (0 = keep; left out of the JSON, older
+  hosts ignore it). Host applies it from hello; Android guests and the host's own seat send it.
+- Web split toolbar (#dock: #bar plus #menuFab and #tableMenu with Material Symbols from `web/src/icons.ts`);
+  Settings and How to play moved from the header into the menu; in solo the Games pill is hidden (it's in the menu).
+- iOS home-screen bottom strip: the root background is the theme's felt (web) / felt (join page).
+Test:
+- [ ] Web on iPhone: toolbar, menu (Settings, How to play), home-screen bottom strip.
+- [ ] Colour change in Settings while seated (iPhone and Android guest): your seat's avatar colour changes.
+- [ ] Ladder Rummy: lay down a longer run; add two cards to a meld at once.

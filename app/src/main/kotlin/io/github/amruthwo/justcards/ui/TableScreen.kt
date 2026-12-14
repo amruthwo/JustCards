@@ -50,6 +50,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.animateContentSize
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -280,16 +281,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     JcButton("Deal", Look.PRIMARY, m, c) { showDeal = true }
                     JcButton("Draw", Look.TONAL, m, c) { act(Action.Draw(me, GameState.DECK, GameState.handId(me))) }
                     JcButton("Shuffle", Look.TONAL, m, c) { act(Action.Shuffle(me, GameState.DECK)); pops.show("Shuffled the deck") }
-                    // Less common: one tap away in a menu, so the dock stays one row.
-                    Box(m) {
-                        if (c) JcButton("More", Look.QUIET, m, c) { sortMenu = true }
-                        else RoundButton("⋯", "More", MaterialTheme.colorScheme.onSurface) { sortMenu = true }
-                        IconMenu(sortMenu, { sortMenu = false }, listOf(
-                            MenuEntry("Sort by suit", R.drawable.ic_sym_sort) { act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) },
-                            MenuEntry("Sort by rank", R.drawable.ic_sym_format_list_numbered) { act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) },
-                            MenuEntry("Collect all cards and shuffle", R.drawable.ic_sym_shuffle) { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) },
-                        ))
-                    }
+                    // Less common moves (sorting, collecting) are in the table menu, at the toolbar's end.
                 }
             }
         }
@@ -328,10 +320,16 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
         val menuEntries = buildList {
-            if (source.isHost) add(MenuEntry("Games", R.drawable.ic_sym_playing_cards) { showGames = true })
+            if (game == null) {
+                add(MenuEntry("Sort by suit", R.drawable.ic_sym_sort) { act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
+                add(MenuEntry("Sort by rank", R.drawable.ic_sym_format_list_numbered) { act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
+                add(MenuEntry("Collect all cards and shuffle", R.drawable.ic_sym_shuffle) { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) })
+            }
+            if (source.isHost) add(MenuEntry("Games", R.drawable.ic_sym_playing_cards, newGroup = true) { showGames = true })
+            else add(MenuEntry("Settings", R.drawable.ic_sym_settings, newGroup = true) { showSettings = true })
             if (source.isHost) add(MenuEntry(restartWord, R.drawable.ic_sym_restart_alt) { confirmEnd = "restart" })
             if (source.isHost && game != null) add(MenuEntry("End game", R.drawable.ic_sym_stop_circle) { confirmEnd = "end" })
-            add(MenuEntry("Settings", R.drawable.ic_sym_settings) { showSettings = true })
+            if (source.isHost) add(MenuEntry("Settings", R.drawable.ic_sym_settings) { showSettings = true })
             game?.let { g -> add(MenuEntry("How to play", R.drawable.ic_sym_help) { showGuide = g.id }) }
         }
         val tableView: @Composable (Modifier) -> Unit = { m ->
@@ -349,23 +347,26 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     tableView(Modifier.weight(1f).fillMaxHeight())
                     Column(
-                        Modifier.width(196.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
+                        Modifier.width(212.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 6.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         // One row of round buttons, so the moves sit right below without scrolling.
                         val onFelt = hex(theme.ui.onTable)
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             RoundButton("‹", "Home", onFelt, onBack)
-                            TableSplitButton(hostLabel, onHostButton, menuEntries, Modifier.weight(1f), small = true)
+                            HostPill(hostLabel, onFelt, Modifier.weight(1f), onHostButton)
                         }
                         Text(gameName, style = MaterialTheme.typography.titleMedium, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         railStatus()
-                        if (state.players.any { it.id == me } || game == null) actionButtons(Modifier.fillMaxWidth(), true)
-                        if (hints) game?.hint?.let { HintBubble(it.text) }
+                        // The same split toolbar as the dock, stacked: the moves, and the table menu attached below.
+                        SplitToolbar(menuEntries, vertical = true, actions = state.players.any { it.id == me } || game == null) {
+                            actionButtons(Modifier.fillMaxWidth(), true)
+                        }
+                        if (hints) game?.hint?.let { HintBubble(it.text, compact = true) }
                     }
                 }
             } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                // Narrow screens put Games and Settings in the split button's menu, so the title keeps its room.
+                // Games, Settings and the rest are in the menu at the end of the toolbar, so the title keeps its room.
                 val onFelt = hex(theme.ui.onTable)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     RoundButton("‹", "Home", onFelt, onBack)
@@ -376,12 +377,14 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     if (roomy && source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
                     if (roomy && source.isHost) TextButton(onClick = { confirmEnd = if (game != null) "end" else "restart" }, colors = onTableText) { Text(if (game != null) "End game" else restartWord) }
                     Spacer(Modifier.width(6.dp))
-                    TableSplitButton(hostLabel, onHostButton, menuEntries)
+                    HostPill(hostLabel, onFelt, onClick = onHostButton)
                 }
                 statusLine(Modifier.fillMaxWidth())
                 tableView(Modifier.weight(1f).fillMaxWidth())
-                // The moves float in a rounded tray over the bottom of the felt; a crowded row wraps, never scrolls.
-                if (state.players.any { it.id == me } || game == null) ActionDock(Modifier.align(Alignment.CenterHorizontally).padding(start = 12.dp, end = 12.dp, bottom = 10.dp)) {
+                // The moves float in a rounded tray over the bottom of the felt (a crowded row wraps, never scrolls), split
+                // like a split button: the game's moves, then an arrow that opens the table menu.
+                SplitToolbar(menuEntries, Modifier.align(Alignment.CenterHorizontally).padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+                    actions = state.players.any { it.id == me } || game == null) {
                     actionButtons(Modifier, false)
                 }
             }
@@ -546,7 +549,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
     var editProfile by remember { mutableStateOf(false) }
     fun profileChanged() {
         if (source.isHost) HostTable.updateHost()
-        else source.act(Action.Rename(source.me, source.me, Settings.name.value.ifBlank { "Guest" }, Settings.emoji.value))
+        else source.act(Action.Rename(source.me, source.me, Settings.name.value.ifBlank { "Guest" }, Settings.emoji.value, Settings.color.value))
     }
     if (editProfile) { ProfileDialog { editProfile = false; profileChanged() }; return }
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
@@ -745,55 +748,87 @@ fun GuideDialog(id: String, onDismiss: () -> Unit) {
 private data class Quad(val a: String, val b: String, val c: Boolean, val d: (Boolean) -> Unit)
 
 /** One entry in a table menu: a label with an icon (a Material Symbol in res/drawable). */
-class MenuEntry(val label: String, @androidx.annotation.DrawableRes val icon: Int, val onClick: () -> Unit)
+class MenuEntry(val label: String, @androidx.annotation.DrawableRes val icon: Int, val newGroup: Boolean = false, val onClick: () -> Unit)
 
 /** A menu of [entries] with an icon beside each label, under whatever [anchor] draws. */
 @Composable
 fun IconMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>) {
     DropdownMenu(open, onDismissRequest = onDismiss, shape = MaterialTheme.shapes.large) {
-        for (e in entries) DropdownMenuItem(
+        for ((i, e) in entries.withIndex()) {
+          if (e.newGroup && i > 0) androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 4.dp))
+          DropdownMenuItem(
             text = { Text(e.label) },
             leadingIcon = { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(e.icon), contentDescription = null) },
             onClick = { onDismiss(); e.onClick() },
-        )
+          )
+        }
     }
 }
 
-/**
- * The table's split button (Material 3 Expressive): the main action ([label]: Invite, Hosting, Leave) on the left,
- * and on the right an arrow that opens [entries], the menu that used to sit behind the three dots.
- */
+/** Invite, Hosting · n or Leave, at the top of the table: a tonal pill on the felt, like the round buttons. */
 @Composable
-fun TableSplitButton(label: String, onClick: () -> Unit, entries: List<MenuEntry>, modifier: Modifier = Modifier, small: Boolean = false) {
+fun HostPill(label: String, onFelt: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    androidx.compose.material3.FilledTonalButton(
+        onClick = onClick, modifier = modifier.heightIn(min = 40.dp), shapes = ButtonDefaults.shapes(),
+        colors = ButtonDefaults.filledTonalButtonColors(containerColor = onFelt.copy(alpha = 0.16f), contentColor = onFelt),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp),
+    ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.labelLarge) }
+}
+
+/**
+ * The moves toolbar, split (Material 3 Expressive floating toolbar with its floating action button): the game's own
+ * moves in the toolbar, and attached at its end the button that opens the table menu ([entries]). The arrow points
+ * the way the menu opens, up, and turns over while it's open. [vertical] is for the side rail of a phone on its
+ * side: the moves stack, with the button beside them so the rail keeps its height for the hint. Without [actions]
+ * (watching, or the host's table screen) only the button shows.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun SplitToolbar(entries: List<MenuEntry>, modifier: Modifier = Modifier, vertical: Boolean = false, actions: Boolean = true, content: @Composable () -> Unit) {
+    val colors = androidx.compose.material3.FloatingToolbarDefaults.standardFloatingToolbarColors()
     var open by remember { mutableStateOf(false) }
-    val height = if (small) androidx.compose.material3.SplitButtonDefaults.ExtraSmallContainerHeight else androidx.compose.material3.SplitButtonDefaults.SmallContainerHeight
-    androidx.compose.material3.SplitButtonLayout(
-        leadingButton = {
-            androidx.compose.material3.SplitButtonDefaults.TonalLeadingButton(
-                onClick = onClick, modifier = Modifier.heightIn(min = height),
-                shapes = androidx.compose.material3.SplitButtonDefaults.leadingButtonShapesFor(height),
-                contentPadding = androidx.compose.material3.SplitButtonDefaults.leadingButtonContentPaddingFor(height),
-            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-        },
-        trailingButton = {
-            Box {
-                androidx.compose.material3.SplitButtonDefaults.TonalTrailingButton(
-                    checked = open, onCheckedChange = { open = it },
-                    modifier = Modifier.heightIn(min = height).semantics { contentDescription = "Menu" },
-                    shapes = androidx.compose.material3.SplitButtonDefaults.trailingButtonShapesFor(height),
-                    contentPadding = androidx.compose.material3.SplitButtonDefaults.trailingButtonContentPaddingFor(height),
-                ) {
-                    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "chevron")
-                    androidx.compose.material3.Icon(
-                        androidx.compose.ui.res.painterResource(R.drawable.ic_sym_keyboard_arrow_down), contentDescription = null,
-                        modifier = Modifier.size(androidx.compose.material3.SplitButtonDefaults.trailingButtonIconSizeFor(height)).graphicsLayer { rotationZ = turn },
-                    )
-                }
-                IconMenu(open, { open = false }, entries)
+    val springy = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+    val toolbar: @Composable (Modifier, @Composable () -> Unit) -> Unit = { m, inside ->
+        androidx.compose.material3.Surface(
+            // A pill along the bottom; standing up in the rail, a fully round end would make an oval, so large corners.
+            m, shape = if (vertical) MaterialTheme.shapes.extraLarge else androidx.compose.material3.FloatingToolbarDefaults.ContainerShape,
+            color = colors.toolbarContainerColor, contentColor = colors.toolbarContentColor, shadowElevation = 6.dp,
+        ) { inside() }
+    }
+    val menuButton: @Composable () -> Unit = {
+        Box {
+            val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 0f else 180f, MaterialTheme.motionScheme.defaultSpatialSpec(), label = "arrow")
+            androidx.compose.material3.FloatingToolbarDefaults.StandardFloatingActionButton(
+                onClick = { open = !open },
+                // Its own size (56dp): left to itself it fills the space it's given, and the toolbar beside it gets none.
+                modifier = Modifier.size(56.dp).semantics { contentDescription = if (open) "Close the table menu" else "Table menu" },
+                containerColor = colors.fabContainerColor, contentColor = colors.fabContentColor,
+            ) {
+                // The icon is a down arrow: turned over it points up, the way the menu opens.
+                androidx.compose.material3.Icon(
+                    androidx.compose.ui.res.painterResource(R.drawable.ic_sym_keyboard_arrow_down), contentDescription = null,
+                    modifier = Modifier.size(28.dp).graphicsLayer { rotationZ = turn },
+                )
             }
-        },
-        modifier = modifier,
-    )
+            IconMenu(open, { open = false }, entries)
+        }
+    }
+    if (vertical) Row(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+        if (actions) toolbar(Modifier.weight(1f)) {
+            Column(springy.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
+        } else Spacer(Modifier.weight(1f))
+        menuButton()
+    } else Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (actions) toolbar(Modifier.weight(1f, fill = false)) {
+            androidx.compose.foundation.layout.FlowRow(
+                springy.padding(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) { content() }
+        }
+        menuButton()
+    }
 }
 
 /** A small round tonal button with one symbol on it ("‹", "?", "⋮"); [label] is what screen readers say. */

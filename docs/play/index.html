@@ -34,7 +34,14 @@
   <div id="banner" class="banner" role="status" hidden></div>
   <div id="waitingLine" class="waitingLine" hidden></div>
 </main>
-<nav id="bar" aria-label="Actions"></nav>
+<!-- The split toolbar: the game's moves, and attached at the end the button for the table menu. -->
+<div id="dock">
+  <nav id="bar" aria-label="Actions"></nav>
+  <div id="menuWrap">
+    <div id="tableMenu" class="menu" role="menu"></div>
+    <button id="menuFab" type="button" aria-label="Table menu" aria-expanded="false" aria-controls="tableMenu"></button>
+  </div>
+</div>
 <div id="toast" role="status" aria-live="polite"></div>
 <label id="hapticLabel" class="haptic" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
 
