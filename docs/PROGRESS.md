@@ -743,3 +743,10 @@ Test:
 - Web menu button on iPhone: the haptic (a click on a hidden switch) reached the close-on-click handler first, so
   the button reopened the menu. Fixed in web/src/main.ts; user confirmed on the iPhone at a table hosted by the S24.
   Guests get the web page from the host's APK, so web fixes reach tables only with a new app release.
+
+## 0.3.4 (released 2026-12-13)
+
+- Web landscape rail: menu button beside the moves, name and connection dot on one line, compact hint; the whole
+  hint fits at iPhone 15 landscape size (measured). User confirmed on Ezgi's iPhone.
+- Android toolbar: 36dp corners instead of fully round, so two rows of moves are a rounded rectangle, not an oval.
+  User confirmed on the S24.

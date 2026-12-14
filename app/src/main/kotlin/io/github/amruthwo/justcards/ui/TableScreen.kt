@@ -790,8 +790,9 @@ fun SplitToolbar(entries: List<MenuEntry>, modifier: Modifier = Modifier, vertic
     val springy = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
     val toolbar: @Composable (Modifier, @Composable () -> Unit) -> Unit = { m, inside ->
         androidx.compose.material3.Surface(
-            // A pill along the bottom; standing up in the rail, a fully round end would make an oval, so large corners.
-            m, shape = if (vertical) MaterialTheme.shapes.extraLarge else androidx.compose.material3.FloatingToolbarDefaults.ContainerShape,
+            // A pill for one row of moves (36dp corners on a ~68dp toolbar); two rows (Switcheroo's colours, bids) or the
+            // rail's stack become a rounded rectangle instead of a stretched oval, which fully round corners would make.
+            m, shape = if (vertical) MaterialTheme.shapes.extraLarge else RoundedCornerShape(36.dp),
             color = colors.toolbarContainerColor, contentColor = colors.toolbarContentColor, shadowElevation = 6.dp,
         ) { inside() }
     }

@@ -248,16 +248,18 @@ dialog { max-height: calc(100dvh - 24px); }
 
 /* A phone on its side: header and actions move into a column on the right, so the cards get the full height. */
 @media (orientation: landscape) and (max-height: 480px) {
-  body { grid-template-columns: 1fr 168px; grid-template-rows: auto auto 1fr; }
+  body { grid-template-columns: 1fr 196px; grid-template-rows: auto auto 1fr; }
   #table { grid-column: 1; grid-row: 1 / span 3; }
   #game { grid-column: 2; grid-row: 2; padding: 4px 8px; font-size: 13px; }
   #game .gameRow { flex-direction: column; align-items: stretch; }
   header { grid-column: 2; grid-row: 1; flex-direction: column; align-items: stretch; padding: 6px 8px 0; gap: 4px; }
   header .you { flex: none; text-align: center; font-size: 14px; }
-  #dock { grid-column: 2; grid-row: 3; flex-direction: column; align-items: stretch; justify-content: flex-start; margin: 0 6px 6px; max-width: none; min-height: 0; align-self: start; max-height: 100%; }
+  /* The menu button sits beside the moves, as on Android, so the rail keeps its height for the hint. */
+  #dock { grid-column: 2; grid-row: 3; flex-direction: row; align-items: flex-end; justify-content: flex-start; margin: 0 6px 6px; max-width: none; min-height: 0; align-self: start; max-height: 100%; }
+  #dock #bar { flex: 1 1 auto; max-height: 100%; }
   #bar { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; overflow-x: hidden; overflow-y: auto; padding: 8px;
     width: auto; max-width: none; border-radius: 28px; min-height: 0; }
-  #menuWrap { align-self: flex-end; }
+  #menuWrap { align-self: flex-end; flex: none; }
   #dock { gap: 6px; }
   #dock #bar { gap: 6px; }
   #dock #bar button { min-height: 42px; padding: 8px 12px; font-size: 15px; }
@@ -280,7 +282,8 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
   #game:not([hidden]) { display: contents; }
   #game .gameRow { grid-column: 2; grid-row: 2; display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 4px 8px; font-size: 13px; }
   #bar { grid-row: 3; max-height: 64vh; }
-  #hint:not([hidden]) { grid-column: 2; grid-row: 4; margin: 0 8px 8px; min-height: 0; max-height: 100%; overflow-y: auto; align-self: start; font-size: 12.5px; }
+  #hint:not([hidden]) { grid-column: 2; grid-row: 4; margin: 0 8px 8px; min-height: 0; max-height: 100%; overflow-y: auto; align-self: start; font-size: 12px; line-height: 1.3; }
+  #hint .badge { width: 22px; height: 22px; font-size: 12px; }
 }
 
 /* Bids: round, wrapping buttons. */
@@ -292,9 +295,9 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 @media (orientation: landscape) and (max-height: 480px) {
   #bar .chips.bids { gap: 5px; }
   #bar button.bid { width: 38px !important; height: 38px; min-height: 38px !important; font-size: 14px; }
-  /* Name on its own line, then the connection dot and Settings side by side. */
-  header { flex-direction: row; flex-wrap: wrap; justify-content: center; }
-  header .you { flex: 1 0 100%; }
+  /* Name and the connection dot on one line (Settings is in the menu now). */
+  header { flex-direction: row; flex-wrap: nowrap; justify-content: center; align-items: center; }
+  header .you { flex: 1 1 auto; min-width: 0; }
   header .pill { font-size: 0; padding: 0; width: 32px; min-height: 32px; flex: none; }
   header .pill::before { font-size: 14px; }
   header .pill.connected::before { content: "●"; }
