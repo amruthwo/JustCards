@@ -702,8 +702,8 @@ Built from the user's requests after 0.3.0:
   browser offers one. README: Open the web app and Get the Android app buttons.
 
 Test on the S24:
-- [ ] Split button on the table (portrait, landscape rail): left side opens Invite/Hosting, arrow opens the menu with icons.
-- [ ] Back arrow and back gesture while hosting: dialog; Stop hosting goes home and the notification goes away; Keep hosting stays.
+- [ ] Split button on the table (portrait checked 2026-12-13; landscape rail still to check): left side opens Invite/Hosting, arrow opens the menu with icons.
+- [x] Back arrow and back gesture while hosting: dialog; Stop hosting goes home and the notification goes away; Keep hosting stays. (User confirmed Stop hosting 2026-12-13.)
 - [ ] Back when not hosting goes home as before.
 - [ ] Ladder Rummy (and Hearts): drag a card along your hand; it moves, no "not allowed".
 - [ ] Web: Play solo, Join a game returns to the code page; iPhone home-screen icon from the join page.
