@@ -776,7 +776,7 @@ Checklist:
 - [ ] Deck builder on a phone: switch to Shedding, add a special card with two effects, save, import in the app.
 - [ ] Settings and game text read "color" (profile, four-color suits).
 
-## Six new games (built 2026-12-13, not device tested, not committed)
+## Six new games (built 2026-12-13, committed 01f0a70, released in 0.4.0)
 
 - Family: **Cheat** (I Doubt It; 3 to 8; lay 1 to 4 face down as the rank in turn, anyone may call Cheat! until the
   next lay; computers call what they can prove and sometimes guess), **President** (Scum; 3 to 7; singles to
