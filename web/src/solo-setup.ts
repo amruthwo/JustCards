@@ -25,3 +25,11 @@ if (nameTitle) nameTitle.textContent = "What's your name?";
 const nameGo = document.querySelector("#nameForm button[type=submit]");
 if (nameGo) nameGo.textContent = "Play";
 document.title = "Just Cards: play solo";
+
+// A way back to the join page, for playing with friends on a host's Wi-Fi: in the header, next to Settings.
+const join = document.createElement("a");
+join.id = "joinLink";
+join.href = "../";
+join.textContent = "Join a game";
+join.title = "Join a game on a host's phone";
+document.getElementById("settingsBtn")?.before(join);

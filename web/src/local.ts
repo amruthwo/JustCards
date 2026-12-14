@@ -62,7 +62,11 @@ export class LocalConnection {
     const intro = document.createElement("p");
     intro.className = "small";
     intro.textContent = "Solitaires, and games against computer players, right here. No internet needed once this page has loaded. To play with friends, one Android phone hosts.";
-    dlg.append(h, intro);
+    const join = document.createElement("a");
+    join.className = "joinGame";
+    join.href = "../";
+    join.textContent = "Join a game on a host's phone instead";
+    dlg.append(h, intro, join);
     const current = games.find((g) => g.id === this.t.gameId);
     if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id), "primary"));
     const groups = [...new Set(games.map((g) => g.group))];

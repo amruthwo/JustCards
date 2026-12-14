@@ -686,3 +686,24 @@ Not started; the user wants to talk them through first ("maybe there are issues 
 2. Drag cards from the hand onto a set or run on the table to add them.
 3. Select several cards and add them to a set or run in one go.
 4. Lay down more than the goal asks for: with a goal of a run of 3, lay a run of 5 all at once.
+
+## 0.3.1 (2026-12-13)
+
+Built from the user's requests after 0.3.0:
+- Manual sort: dragging a card within your own hand is sent as a reorder (allowed in every game), on Android
+  (TableView) and the web (main.ts `inHand`). Checked in the browser: solo Ladder Rummy, a hand card moved mid-game.
+- Split button (Material 3 Expressive `SplitButtonLayout`, tonal) replaces Invite/Hosting/Leave plus the three-dot
+  menu, in the top bar, the landscape rail and the tablet bar; menu entries have Material Symbols icons
+  (`res/drawable/ic_sym_*`). Sort and More menus have icons.
+- Back while hosting asks "End the game and stop hosting?" (before, the app sent a running host straight back to
+  its table). Stopping waits for the service before going home.
+- Solo play: Join a game link in the header and in the game list; the solo manifest's scope covers the join page.
+- Join page: home-screen instructions for iPhone/iPad, Android and computers, and an Install button where the
+  browser offers one. README: Open the web app and Get the Android app buttons.
+
+Test on the S24:
+- [ ] Split button on the table (portrait, landscape rail): left side opens Invite/Hosting, arrow opens the menu with icons.
+- [ ] Back arrow and back gesture while hosting: dialog; Stop hosting goes home and the notification goes away; Keep hosting stays.
+- [ ] Back when not hosting goes home as before.
+- [ ] Ladder Rummy (and Hearts): drag a card along your hand; it moves, no "not allowed".
+- [ ] Web: Play solo, Join a game returns to the code page; iPhone home-screen icon from the join page.

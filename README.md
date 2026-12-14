@@ -7,6 +7,13 @@ whatever they have: another Android phone, an iPhone, an iPad, a laptop. It work
 at a campsite with no signal. Nothing leaves the room.
 
 <p align="center">
+  <a href="https://amruthwo.github.io/JustCards/"><img src="docs/images/button-web.svg" width="300" alt="Open the web app: join a game or play solo, at amruthwo.github.io/JustCards"></a>
+  &nbsp;
+  <a href="https://github.com/amruthwo/JustCards/releases/latest"><img src="docs/images/button-android.svg" width="300" alt="Get the Android app: download the latest APK"></a>
+</p>
+<p align="center"><a href="https://amruthwo.github.io/JustCards/"><b>amruthwo.github.io/JustCards</b></a></p>
+
+<p align="center">
   <img src="docs/images/hearts.png" width="200" alt="Hearts against three computer players: a trick in the middle and a hint saying which diamond to play">
   <img src="docs/images/spades.png" width="200" alt="Spades bidding in the Berry theme, with round bid buttons from Nil to 13">
   <img src="docs/images/euchre.png" width="200" alt="Euchre in the Ocean theme: the upcard on the kitty, Order up or Pass">

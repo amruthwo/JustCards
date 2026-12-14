@@ -377,7 +377,15 @@ fun TableView(
                                     val next = if (inHandArea(centre, latestAreas)) {
                                         val at = layout.gapAt(latestState, id, centre.x).roundToInt()
                                         preview = null
-                                        if (s.zone == GameState.handId(me) && at == s.index) null else Action.Move(me, listOf(id), GameState.handId(me), at)
+                                        val hand = GameState.handId(me)
+                                        when {
+                                            s.zone == hand && at == s.index -> null
+                                            // Rearranging your own hand is a reorder, which every game allows (a move is refused mid-game).
+                                            s.zone == hand -> latestState.zone(hand)?.cards?.map { it.id }?.let { ids ->
+                                                Action.Reorder(me, hand, (ids - id).toMutableList().apply { add(at.coerceIn(0, this.size), id) })
+                                            }
+                                            else -> Action.Move(me, listOf(id), hand, at)
+                                        }
                                     } else drop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = it }
                                     if (next != pending) {
                                         if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)

@@ -2,7 +2,7 @@
 // Keeps the launcher, the deck builder, the gallery and solo play working offline (at a campsite, on the host's Wi-Fi
 // with no internet). Network first so updates arrive when online; the caches when there is no internet. Solo play
 // fills its own cache "jc-play" with all its files (web/src/solo-setup.ts). Bump CACHE on changes.
-const CACHE = "jc-launcher-v3";
+const CACHE = "jc-launcher-v4";
 const KEEP = [CACHE, "jc-play"];
 const FILES = ["./", "./index.html", "./launcher.js", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png", "./icons/favicon-32.png", "./icons/logo.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))); self.skipWaiting(); });

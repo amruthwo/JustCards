@@ -25,6 +25,9 @@ button.primary { background: var(--primary); color: var(--on-primary); }
 button:disabled { opacity: .4; cursor: default; }
 button[aria-pressed="true"] { outline: 3px solid var(--selected); }
 header button { background: transparent; color: var(--on-table); padding: 6px 10px; }
+/* Solo play: the way back to the join page. */
+#joinLink { color: var(--on-table); font-weight: 600; text-decoration: none; padding: 6px 10px; border-radius: 999px; background: rgba(255,255,255,.12); white-space: nowrap; text-align: center; }
+#soloGames .joinGame { display: block; margin: 2px 0 10px; color: inherit; font-weight: 600; }
 .pill { font-size: 13px; border-radius: 999px; padding: 4px 12px; min-height: 32px; border: 1px solid color-mix(in srgb, var(--on-table) 40%, transparent); }
 .pill.connected::before { content: "● "; color: #6fd06f; }
 .pill.offline, .pill.replaced, .pill.removed, .pill.outdated { background: #8E1F1A; color: #fff; border-color: transparent; }

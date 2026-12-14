@@ -80,3 +80,21 @@ if (typeof document !== "undefined") {
   if (q) { input.value = q; join(); }
   if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 }
+
+// Chrome, Edge and Android can install the page with one tap: show a button when the browser offers it.
+let installEvent = null;
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installEvent = e;
+  document.getElementById("installBtn").hidden = false;
+});
+document.getElementById("installBtn").onclick = async () => {
+  if (!installEvent) return;
+  installEvent.prompt();
+  await installEvent.userChoice.catch(() => {});
+  installEvent = null;
+  document.getElementById("installBtn").hidden = true;
+};
+addEventListener("appinstalled", () => { document.getElementById("installBtn").hidden = true; });
+// Opened from the home screen already: no need to explain how to add it.
+if (matchMedia("(display-mode: standalone)").matches || navigator.standalone) document.getElementById("install").hidden = true;

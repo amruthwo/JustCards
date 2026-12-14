@@ -3,6 +3,11 @@
 // offline play (web/src/solo-setup.ts).
 const fs = require("fs"), path = require("path");
 const root = path.join(__dirname, "..", "docs", "play");
+// Added to a home screen from here, the app also covers the join page one level up (Join a game): inside its scope,
+// iOS and Android keep it full screen instead of opening a browser view with an address bar.
+const mf = path.join(root, "manifest.webmanifest");
+const m = JSON.parse(fs.readFileSync(mf, "utf8"));
+fs.writeFileSync(mf, JSON.stringify({ ...m, scope: "../", start_url: "./" }, null, 2) + "\n");
 const out = [];
 (function walk(d) {
   for (const e of fs.readdirSync(d, { withFileTypes: true }).sort((a, b) => a.name.localeCompare(b.name))) {

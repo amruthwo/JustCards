@@ -36,6 +36,7 @@ export type Action =
   | { type: "flip"; by: string; cards?: number[]; from?: string; at?: number[] }
   | { type: "shuffle"; by: string; zone: string }
   | { type: "sort"; by: string; zone: string; mode: "suit" | "rank"; aceHigh?: boolean }
+  | { type: "reorder"; by: string; zone: string; order: number[] }
   | { type: "deal"; by: string; from: string; to: string[]; count: number }
   | { type: "gather"; by: string; into?: string }
   | { type: "choose"; by: string; choice: string; value?: string; target?: string };

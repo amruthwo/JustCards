@@ -43,6 +43,12 @@
   summary { cursor: pointer; font-weight: 600; }
   a { color: var(--cream); }
   .more { margin-top: 18px; font-size: 15px; }
+  details + details { margin-top: 10px; }
+  details h3 { font-size: 15px; margin: 14px 0 2px; }
+  details ol, details ul { margin: 4px 0; padding-left: 22px; }
+  details li { margin: 3px 0; }
+  .note { font-size: 14px; opacity: .8; }
+  button.install { display: block; width: 100%; padding: 12px 20px; margin: 10px 0 4px; }
 </style>
 </head>
 <body>
@@ -63,6 +69,30 @@
     <p>Just Cards games run on an Android phone in the same room. Everyone else joins on that phone's Wi-Fi (or the Wi-Fi it makes for the game), with nothing to install.</p>
     <p>The code tells this page where the host phone is, and the game opens right here. Add this page to your home screen to keep it handy: it works without internet.</p>
     <p>Hosting a game needs the Android app. <a href="https://github.com/amruthwo/JustCards">Get it on GitHub</a>.</p>
+  </details>
+  <details id="install">
+    <summary>Add Just Cards to your home screen</summary>
+    <p>It opens like an app, full screen, and works without internet.</p>
+    <button id="installBtn" class="go install" type="button" hidden>Install Just Cards</button>
+    <h3>iPhone and iPad</h3>
+    <ol>
+      <li>Open this page in Safari.</li>
+      <li>Tap the Share button (the square with an arrow), then <b>Add to Home Screen</b>. You may need to tap <b>More</b> to find it.</li>
+      <li>Leave <b>Open as Web App</b> on, and tap <b>Add</b>.</li>
+    </ol>
+    <p class="note">Games open on the host phone's own address, which is a different site from this page, so iOS shows them with a browser bar at the top. If you play with the same group often, you can add a second icon for a full-screen table: join through <b>Or open justcards.local</b> above, then add that page to your home screen the same way. That icon goes straight to whichever phone is hosting on your Wi-Fi, but it can't take a code and won't open when nobody is hosting, so keep this one too.</p>
+    <h3>Android</h3>
+    <ol>
+      <li>Open this page in Chrome.</li>
+      <li>Tap the menu (three dots), then <b>Add to home screen</b> and <b>Install</b>.</li>
+    </ol>
+    <p class="note">To host games, get the Android app instead: <a href="https://github.com/amruthwo/JustCards/releases/latest">download it from GitHub</a>.</p>
+    <h3>Computer</h3>
+    <ul>
+      <li><b>Chrome or Edge:</b> click the install icon at the right of the address bar. In Chrome, you can also open the menu (three dots), then <b>Cast, save, and share</b>, then <b>Install page as app</b>.</li>
+      <li><b>Safari on a Mac:</b> <b>File</b>, then <b>Add to Dock</b>.</li>
+      <li><b>Firefox:</b> bookmark this page.</li>
+    </ul>
   </details>
   <p class="more"><a href="play/">Play solo</a> · <a href="builder/">Make your own deck or game</a> · <a href="gallery/">Pack gallery</a></p>
 </main>

@@ -16,5 +16,6 @@ Source, author and license of every image, font and sound in the project.
 | Switcheroo cards: colours, symbols, action glyphs | `design/cards.json` (`switch`), drawn by `web/src/cards.ts` and `app/.../ui/cards/CardPainter.kt` | Drawn for this project | GPL-3.0-or-later, with the code |
 | Example packs | `examples/packs/*` (built into `.jcdx` files by `tools/build-packs.sh`) | Written for this project; the Tarot trumps example reuses 22 of the tarot pictures above (credited inside the pack) | Pack text and data CC0-1.0 (each pack's manifest says so); tarot pictures public domain as above |
 | Notification icon | `app/src/main/res/drawable/ic_stat_cards.xml` | Drawn for this project | GPL-3.0-or-later |
+| Menu icons | `app/src/main/res/drawable/ic_sym_*.xml` | Material Symbols (Rounded) by Google ([google/material-design-icons](https://github.com/google/material-design-icons)), unchanged apart from removing the theme tint | Apache-2.0 |
 
 Card text uses the device's own serif and sans-serif fonts; no font files are bundled. Prefer CC0 and OFL.

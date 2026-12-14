@@ -83,6 +83,8 @@ import io.github.amruthwo.justcards.play.TableSource
 import io.github.amruthwo.justcards.ui.cards.CardPainter
 import io.github.amruthwo.justcards.ui.table.TableActions
 import io.github.amruthwo.justcards.ui.table.TableView
+import io.github.amruthwo.justcards.R
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
@@ -129,7 +131,11 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val live = selected.filter { id -> state.zoneOf(id)?.let { it.id == GameState.handId(me) || it.id == GameState.TABLE } == true }.toSet()
     if (live != selected) selected = live
 
-    androidx.activity.compose.BackHandler { if (source.isHost) onLeave() else confirmLeave = true }
+    // Back (the ‹ button or the phone's back gesture). A host that is hosting has to stop first: while hosting, the
+    // app always returns to the table, so going home without stopping did nothing.
+    var confirmStop by remember { mutableStateOf(false) }
+    val onBack: () -> Unit = { if (!source.isHost) confirmLeave = true else if (running) confirmStop = true else onLeave() }
+    androidx.activity.compose.BackHandler(onBack = onBack)
     fun act(a: Action) = source.act(a) { reason ->
         Feel.play(Feel.Sound.NOPE, 0.5f); Feel.buzz(Feel.Buzz.NOPE)
         pops.show(reason.message, PopKind.NOPE)
@@ -246,10 +252,10 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             if (selected.isNotEmpty()) JcButton("Clear", Look.QUIET, m, compact) { selected = emptySet() }
             else if ((state.handOf(me)?.cards?.size ?: 0) > 1 && g.id != "blackjack" && g.id != "holdem") Box(m) {
                 JcButton("Sort", Look.QUIET, m, compact) { sortMenu = true }
-                DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }) {
-                    DropdownMenuItem(text = { Text("By suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
-                    DropdownMenuItem(text = { Text("By rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
-                }
+                IconMenu(sortMenu, { sortMenu = false }, listOf(
+                    MenuEntry("By suit", R.drawable.ic_sym_sort) { act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) },
+                    MenuEntry("By rank", R.drawable.ic_sym_format_list_numbered) { act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) },
+                ))
             }
             if (source.isHost && (g.over || io.github.amruthwo.justcards.core.Solitaire.of(g.id) != null)) {
                 JcButton(if (g.over) "Play again" else "New deal", if (g.over) Look.PRIMARY else Look.TONAL, m, compact) { HostTable.newTable(); selected = emptySet() }
@@ -278,11 +284,11 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     Box(m) {
                         if (c) JcButton("More", Look.QUIET, m, c) { sortMenu = true }
                         else RoundButton("⋯", "More", MaterialTheme.colorScheme.onSurface) { sortMenu = true }
-                        DropdownMenu(sortMenu, onDismissRequest = { sortMenu = false }, shape = MaterialTheme.shapes.large) {
-                            DropdownMenuItem(text = { Text("Sort by suit") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
-                            DropdownMenuItem(text = { Text("Sort by rank") }, onClick = { sortMenu = false; act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
-                            DropdownMenuItem(text = { Text("Collect all cards and shuffle") }, onClick = { sortMenu = false; act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) })
-                        }
+                        IconMenu(sortMenu, { sortMenu = false }, listOf(
+                            MenuEntry("Sort by suit", R.drawable.ic_sym_sort) { act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) },
+                            MenuEntry("Sort by rank", R.drawable.ic_sym_format_list_numbered) { act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) },
+                            MenuEntry("Collect all cards and shuffle", R.drawable.ic_sym_shuffle) { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) },
+                        ))
                     }
                 }
             }
@@ -321,6 +327,13 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         }
         val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
+        val menuEntries = buildList {
+            if (source.isHost) add(MenuEntry("Games", R.drawable.ic_sym_playing_cards) { showGames = true })
+            if (source.isHost) add(MenuEntry(restartWord, R.drawable.ic_sym_restart_alt) { confirmEnd = "restart" })
+            if (source.isHost && game != null) add(MenuEntry("End game", R.drawable.ic_sym_stop_circle) { confirmEnd = "end" })
+            add(MenuEntry("Settings", R.drawable.ic_sym_settings) { showSettings = true })
+            game?.let { g -> add(MenuEntry("How to play", R.drawable.ic_sym_help) { showGuide = g.id }) }
+        }
         val tableView: @Composable (Modifier) -> Unit = { m ->
             TableView(
                 state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
@@ -340,23 +353,10 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         // One row of round buttons, so the moves sit right below without scrolling.
-                        var railMenu by remember { mutableStateOf(false) }
                         val onFelt = hex(theme.ui.onTable)
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            RoundButton("‹", "Home", onFelt, onLeave)
-                            TextButton(onClick = onHostButton, Modifier.weight(1f), colors = onTableText, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp)) {
-                                Text(hostLabel, maxLines = 1, style = MaterialTheme.typography.labelLarge)
-                            }
-                            Box {
-                                RoundButton("⋮", "Menu", onFelt) { railMenu = true }
-                                DropdownMenu(railMenu, onDismissRequest = { railMenu = false }, shape = MaterialTheme.shapes.large) {
-                                    if (source.isHost) DropdownMenuItem(text = { Text("Games") }, onClick = { railMenu = false; showGames = true })
-                                    if (source.isHost) DropdownMenuItem(text = { Text(restartWord) }, onClick = { railMenu = false; confirmEnd = "restart" })
-                                    if (source.isHost && game != null) DropdownMenuItem(text = { Text("End game") }, onClick = { railMenu = false; confirmEnd = "end" })
-                                    DropdownMenuItem(text = { Text("Settings") }, onClick = { railMenu = false; showSettings = true })
-                                    game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { railMenu = false; showGuide = g.id }) }
-                                }
-                            }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            RoundButton("‹", "Home", onFelt, onBack)
+                            TableSplitButton(hostLabel, onHostButton, menuEntries, Modifier.weight(1f), small = true)
                         }
                         Text(gameName, style = MaterialTheme.typography.titleMedium, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         railStatus()
@@ -365,29 +365,18 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     }
                 }
             } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-                // Narrow screens put Games and Settings in a menu, so the title keeps its room.
-                var menu by remember { mutableStateOf(false) }
+                // Narrow screens put Games and Settings in the split button's menu, so the title keeps its room.
                 val onFelt = hex(theme.ui.onTable)
                 Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RoundButton("‹", "Home", onFelt, onLeave)
+                    RoundButton("‹", "Home", onFelt, onBack)
                     Spacer(Modifier.width(10.dp))
                     Text(title, style = MaterialTheme.typography.titleLarge, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
                         modifier = Modifier.weight(1f))
                     if (roomy && source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
                     if (roomy && source.isHost) TextButton(onClick = { confirmEnd = if (game != null) "end" else "restart" }, colors = onTableText) { Text(if (game != null) "End game" else restartWord) }
-                    TextButton(onClick = onHostButton, colors = onTableText, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) { Text(hostLabel, maxLines = 1) }
-                    if (roomy) TextButton(onClick = { showSettings = true }, colors = onTableText) { Text("Settings") }
-                    else Box {
-                        RoundButton("⋮", "Menu", onFelt) { menu = true }
-                        DropdownMenu(menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.large) {
-                            if (source.isHost) DropdownMenuItem(text = { Text("Games") }, onClick = { menu = false; showGames = true })
-                            if (source.isHost) DropdownMenuItem(text = { Text(restartWord) }, onClick = { menu = false; confirmEnd = "restart" })
-                            if (source.isHost && game != null) DropdownMenuItem(text = { Text("End game") }, onClick = { menu = false; confirmEnd = "end" })
-                            DropdownMenuItem(text = { Text("Settings") }, onClick = { menu = false; showSettings = true })
-                            game?.let { g -> DropdownMenuItem(text = { Text("How to play") }, onClick = { menu = false; showGuide = g.id }) }
-                        }
-                    }
+                    Spacer(Modifier.width(6.dp))
+                    TableSplitButton(hostLabel, onHostButton, menuEntries)
                 }
                 statusLine(Modifier.fillMaxWidth())
                 tableView(Modifier.weight(1f).fillMaxWidth())
@@ -480,6 +469,24 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             HostTable.newTable(g)
         }
         showGuide?.let { id -> GuideDialog(id) { showGuide = null } }
+        if (confirmStop) AlertDialog(
+            onDismissRequest = { confirmStop = false },
+            title = { Text("End the game and stop hosting?") },
+            text = { Text(if (guests.values.any { it.connected }) "Everyone at the table is disconnected, and the table closes." else "The table closes and nobody else can join.") },
+            confirmButton = {
+                Button(onClick = {
+                    confirmStop = false; selected = emptySet()
+                    HostTable.newTable(io.github.amruthwo.justcards.core.Freestyle)
+                    HostService.stop(ctx)
+                    // Home only once the service has stopped: while it still runs, the app sends a host back to its table.
+                    scope.launch {
+                        kotlinx.coroutines.withTimeoutOrNull(3000) { Hosting.running.first { !it } }
+                        onLeave()
+                    }
+                }) { Text("Stop hosting") }
+            },
+            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Keep hosting") } },
+        )
         if (confirmLeave) AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text("Leave the table?") },
@@ -736,6 +743,58 @@ fun GuideDialog(id: String, onDismiss: () -> Unit) {
 }
 
 private data class Quad(val a: String, val b: String, val c: Boolean, val d: (Boolean) -> Unit)
+
+/** One entry in a table menu: a label with an icon (a Material Symbol in res/drawable). */
+class MenuEntry(val label: String, @androidx.annotation.DrawableRes val icon: Int, val onClick: () -> Unit)
+
+/** A menu of [entries] with an icon beside each label, under whatever [anchor] draws. */
+@Composable
+fun IconMenu(open: Boolean, onDismiss: () -> Unit, entries: List<MenuEntry>) {
+    DropdownMenu(open, onDismissRequest = onDismiss, shape = MaterialTheme.shapes.large) {
+        for (e in entries) DropdownMenuItem(
+            text = { Text(e.label) },
+            leadingIcon = { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(e.icon), contentDescription = null) },
+            onClick = { onDismiss(); e.onClick() },
+        )
+    }
+}
+
+/**
+ * The table's split button (Material 3 Expressive): the main action ([label]: Invite, Hosting, Leave) on the left,
+ * and on the right an arrow that opens [entries], the menu that used to sit behind the three dots.
+ */
+@Composable
+fun TableSplitButton(label: String, onClick: () -> Unit, entries: List<MenuEntry>, modifier: Modifier = Modifier, small: Boolean = false) {
+    var open by remember { mutableStateOf(false) }
+    val height = if (small) androidx.compose.material3.SplitButtonDefaults.ExtraSmallContainerHeight else androidx.compose.material3.SplitButtonDefaults.SmallContainerHeight
+    androidx.compose.material3.SplitButtonLayout(
+        leadingButton = {
+            androidx.compose.material3.SplitButtonDefaults.TonalLeadingButton(
+                onClick = onClick, modifier = Modifier.heightIn(min = height),
+                shapes = androidx.compose.material3.SplitButtonDefaults.leadingButtonShapesFor(height),
+                contentPadding = androidx.compose.material3.SplitButtonDefaults.leadingButtonContentPaddingFor(height),
+            ) { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        },
+        trailingButton = {
+            Box {
+                androidx.compose.material3.SplitButtonDefaults.TonalTrailingButton(
+                    checked = open, onCheckedChange = { open = it },
+                    modifier = Modifier.heightIn(min = height).semantics { contentDescription = "Menu" },
+                    shapes = androidx.compose.material3.SplitButtonDefaults.trailingButtonShapesFor(height),
+                    contentPadding = androidx.compose.material3.SplitButtonDefaults.trailingButtonContentPaddingFor(height),
+                ) {
+                    val turn by androidx.compose.animation.core.animateFloatAsState(if (open) 180f else 0f, label = "chevron")
+                    androidx.compose.material3.Icon(
+                        androidx.compose.ui.res.painterResource(R.drawable.ic_sym_keyboard_arrow_down), contentDescription = null,
+                        modifier = Modifier.size(androidx.compose.material3.SplitButtonDefaults.trailingButtonIconSizeFor(height)).graphicsLayer { rotationZ = turn },
+                    )
+                }
+                IconMenu(open, { open = false }, entries)
+            }
+        },
+        modifier = modifier,
+    )
+}
 
 /** A small round tonal button with one symbol on it ("‹", "?", "⋮"); [label] is what screen readers say. */
 @Composable

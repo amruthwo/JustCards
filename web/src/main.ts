@@ -330,7 +330,18 @@ function avatar(emoji: string, color: number, fallback: number): HTMLElement {
 
 // ---------------------------------------------------------------- actions
 function act(a: Action) {
-  if (!conn.act(a)) toast("Not connected right now.");
+  if (!conn.act(inHand(a))) toast("Not connected right now.");
+}
+
+/** Moving one of your own cards within your hand is sent as a reorder, which every game allows (a move is refused mid-game). */
+function inHand(a: Action): Action {
+  if (a.type !== "move" || a.to !== handId(me) || a.index === undefined || a.cards?.length !== 1) return a;
+  const ids = view?.zones.find((z) => z.id === a.to)?.cards.map((c) => c.id);
+  const id = a.cards[0];
+  if (!ids || !ids.includes(id) || ids.some((x) => x === undefined)) return a;
+  const order = (ids as number[]).filter((x) => x !== id);
+  order.splice(Math.max(0, Math.min(a.index, order.length)), 0, id);
+  return { type: "reorder", by: a.by, zone: a.to, order };
 }
 
 /** Cards in [keys] (all in one zone) by id when visible, otherwise by position. */
