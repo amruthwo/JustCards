@@ -1,11 +1,11 @@
 {
- "format": "1.0",
+ "format": "1.1",
  "kind": "deck",
  "id": "justcards.number-cards",
- "version": 1,
- "versionName": "1.0",
+ "version": 2,
+ "versionName": "2.0",
  "name": "Number cards",
- "summary": "Sixty cards numbered 1 to 15 in four colours, drawn by the app. An example of a drawn deck.",
+ "summary": "Sixty cards numbered 1 to 15 in four colors, drawn by the app. An example of a drawn deck.",
  "language": "en",
  "author": {
   "name": "Just Cards",

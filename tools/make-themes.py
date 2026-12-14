@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Adds Material 3 Expressive colour themes to design/themes.json, generated from seed colours with Google's
+"""Adds Material 3 Expressive color themes to design/themes.json, generated from seed colors with Google's
 material-color-utilities (Python port: pip install materialyoucolor), using the 2025 (Expressive) spec.
 
 Each theme takes its felt from deep tones of the primary palette, card backs from the primary, court trim and the
-selection colour from the tertiary, and every UI colour role from the scheme itself. The hand-made themes (classic,
+selection color from the tertiary, and every UI color role from the scheme itself. The hand-made themes (classic,
 minimal, deluxe) are kept; generated ones (marked "generated": true) are replaced on every run.
 
 Usage: python3 tools/make-themes.py

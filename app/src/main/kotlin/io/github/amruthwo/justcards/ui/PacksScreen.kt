@@ -172,7 +172,7 @@ private fun PackRow(p: Pack, onDetails: () -> Unit, onShare: () -> Unit, onDelet
     }
 }
 
-/** Everything about a pack: summary, who made it, its licence, credits for its pictures, and its rule sheet. */
+/** Everything about a pack: summary, who made it, its license, credits for its pictures, and its rule sheet. */
 @Composable
 fun PackDetails(p: Pack, onDismiss: () -> Unit) {
     AlertDialog(
@@ -196,7 +196,7 @@ private fun PackFacts(p: Pack) {
     val m = p.manifest
     m.summary?.let { Text(it.get(p.lang, p.lang), style = MaterialTheme.typography.bodyMedium) }
     Text("${p.kindText()} · ${sizeText(p.size())}", style = MaterialTheme.typography.bodySmall)
-    Text("By ${m.author.name}${m.author.url?.let { " ($it)" } ?: ""}. Licence: ${m.license}." + (m.versionName?.let { " Version $it." } ?: ""), style = MaterialTheme.typography.bodySmall)
+    Text("By ${m.author.name}${m.author.url?.let { " ($it)" } ?: ""}. License: ${m.license}." + (m.versionName?.let { " Version $it." } ?: ""), style = MaterialTheme.typography.bodySmall)
     m.basedOn?.let { Text("Based on ${it.id} version ${it.version}${it.author?.let { a -> " by $a" } ?: ""}.", style = MaterialTheme.typography.bodySmall) }
     val pictures = p.files.keys.filter { it.startsWith("img/") || it == m.thumbnail }
     if (pictures.isNotEmpty()) {

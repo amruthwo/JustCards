@@ -141,7 +141,7 @@ abstract class TrickGame : Game {
         return h.filter { discardRule(s, p, it, h) == null }.ifEmpty { h }
     }
 
-    /** Why [c] can't be played now (for greyed-out buttons and refusals). */
+    /** Why [c] can't be played now (for grayed-out buttons and refusals). */
     fun whyNot(s: GameState, p: String, c: Card): Reason? {
         if (c in legal(s, p)) return null
         val h = hand(s, p)
@@ -152,7 +152,7 @@ abstract class TrickGame : Game {
 
     private fun a(suit: Suit) = when (suit) { Suit.HEARTS -> "a heart"; Suit.SPADES -> "a spade"; Suit.CLUBS -> "a club"; Suit.DIAMONDS -> "a diamond" }
 
-    /** Suits in alternating colours, high cards to the right: how dealt hands are arranged. */
+    /** Suits in alternating colors, high cards to the right: how dealt hands are arranged. */
     open fun sortKey(c: Card): Int = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS).indexOf(c.suit) * 100 + high(c.rank)
 
     // ------------------------------------------------------------------ setup and dealing

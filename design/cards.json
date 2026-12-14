@@ -30,7 +30,7 @@
   },
   "court": { "insetX": 37, "insetY": 31, "radius": 10, "letterSize": 96, "pipSize": 54 },
   "switch": {
-    "_comment": "Switcheroo's own deck: card colour, the colour's symbol (also for colour-blind players), action glyphs. Paths in a 100 x 100 box, nonzero fill.",
+    "_comment": "Switcheroo's own deck: card color, the color's symbol (also for color-blind players), action glyphs. Paths in a 100 x 100 box, nonzero fill.",
     "colours": {
       "coral": "#E4572E",
       "gold": "#D99A1E",

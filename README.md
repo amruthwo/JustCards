@@ -26,7 +26,7 @@ at a campsite with no signal. Nothing leaves the room.
   friend's seat to hand it to them face down. Play any game you already know, or make one up.
 - **Real games, with the rules kept for you.** Crazy Eights, Go Fish, Blackjack, Texas Hold'em and five-card draw (play
   money only), Hearts, Spades, Euchre (with going alone), and three solitaires: Klondike, FreeCell and Spider.
-  Two games of our own: Switcheroo, a shedding game with its own deck of colours and action cards, and Ladder
+  Two games of our own: Switcheroo, a shedding game with its own deck of colors and action cards, and Ladder
   Rummy, a contract rummy with a ladder of eight goals.
 - **Tarot.** French Tarot, the trick-taking game, played with the full 78-card deck, and a light-hearted tarot reading
   for parties (just for fun, not a prediction). The pictures are Pamela Colman Smith's from the 1909 Rider-Waite-Smith
@@ -64,7 +64,7 @@ at a campsite with no signal. Nothing leaves the room.
 <p align="center">
   <img src="docs/images/freeplay.png" width="200" alt="Free play in the Deluxe theme: deck, discard, cards on the table and a hand">
   <img src="docs/images/blackjack.png" width="200" alt="Blackjack in the Tangerine theme against the dealer, play money only">
-  <img src="docs/images/settings.png" width="200" alt="Settings: name, colour, emoji, theme swatches, four-colour suits, hints and sound">
+  <img src="docs/images/settings.png" width="200" alt="Settings: name, color, emoji, theme swatches, four-color suits, hints and sound">
   <img src="docs/images/launcher.png" width="200" alt="The join page: type the six-digit code from the host's phone">
 </p>
 
@@ -85,7 +85,7 @@ Just Cards is on GitHub only (not the Play Store, for now).
    [latest release](https://github.com/amruthwo/JustCards/releases/latest) and download `JustCards-<version>.apk`.
 2. Open the file. Android asks you to allow installing apps from your browser or files app: allow it, then
    Install.
-3. Open Just Cards, pick a name, an emoji and a colour, and open your table.
+3. Open Just Cards, pick a name, an emoji and a color, and open your table.
 
 Updates: Settings, Check for updates. Or join a friend whose phone has a newer version: the app offers to update
 from their phone, no internet needed.

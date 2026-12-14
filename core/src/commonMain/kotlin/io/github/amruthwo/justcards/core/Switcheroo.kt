@@ -5,28 +5,28 @@ import io.github.amruthwo.justcards.core.GameRules.cardName
 import io.github.amruthwo.justcards.core.GameRules.name
 
 /**
- * Switcheroo, 2 to 8 players, with its own 104-card deck ([SwitchDeck]). Match the top card's colour or value;
- * action cards skip the next player, turn play around or make them draw two; wild cards call a colour; Wild Draw 4
+ * Switcheroo, 2 to 8 players, with its own 104-card deck ([SwitchDeck]). Match the top card's color or value;
+ * action cards skip the next player, turn play around or make them draw two; wild cards call a color; Wild Draw 4
  * also gives the next player four cards; a Swap is wild and trades your hand with another player's. First out wins.
  *
- * vars: "phase" = "play" | "colour" (the player who played a wild picks a colour) | "swap" (picks whom to swap with),
- * "colour" = the colour in force after a wild, "dir" = "1" or "-1", "drew" = "1" once the turn player has drawn,
+ * vars: "phase" = "play" | "color" (the player who played a wild picks a color) | "swap" (picks whom to swap with),
+ * "color" = the color in force after a wild, "dir" = "1" or "-1", "drew" = "1" once the turn player has drawn,
  * "last" = what the last action card did, for the status line.
  */
 object Switcheroo : Game {
     override val id = "switcheroo"
     override val name = "Switcheroo"
     override val players = 2..8
-    override val blurb = "Match colours or numbers, skip, reverse, pile on cards, and swap hands. First out wins."
+    override val blurb = "Match colors or numbers, skip, reverse, pile on cards, and swap hands. First out wins."
     override val scoreLabel = "cards"
     override val computers = true
     override val guide = listOf(
         GuideSection("Goal", "Be the first to play every card in your hand."),
-        GuideSection("The deck", "Switcheroo has its own deck: four colours (coral sun, gold star, teal wave, plum moon), numbered 1 to 9, with action cards in each colour and a few wild ones. The symbol on each card tells the colours apart if they're hard to see."),
+        GuideSection("The deck", "Switcheroo has its own deck: four colors (coral sun, gold star, teal wave, plum moon), numbered 1 to 9, with action cards in each color and a few wild ones. The symbol on each card tells the colors apart if they're hard to see."),
         GuideSection("Setup", "Everyone gets 7 cards. One numbered card is turned up to start the pile."),
-        GuideSection("Your turn", "Play one card that matches the top card's colour, or its number or symbol. A teal 4 goes on any teal card or any 4."),
+        GuideSection("Your turn", "Play one card that matches the top card's color, or its number or symbol. A teal 4 goes on any teal card or any 4."),
         GuideSection("Action cards", "Skip: the next player misses a turn. Reverse: play turns the other way (with two players it works like Skip). Draw 2: the next player takes two cards and misses a turn."),
-        GuideSection("Wild cards", "Wild goes on anything; you say which colour comes next. Wild Draw 4 does that and the next player takes four cards and misses a turn. Swap is wild too: call a colour, then trade your whole hand with any other player."),
+        GuideSection("Wild cards", "Wild goes on anything; you say which color comes next. Wild Draw 4 does that and the next player takes four cards and misses a turn. Swap is wild too: call a color, then trade your whole hand with any other player."),
         GuideSection("Can't play?", "Draw one card. If it fits you may play it; otherwise pass. You may draw instead of playing if you'd rather keep a card back."),
         GuideSection("Winning", "The first player with no cards left wins. Everyone else's score is the cards they were left holding."),
     )
@@ -53,7 +53,7 @@ object Switcheroo : Game {
     fun colourOf(c: Card) = SwitchDeck.colour(c.face)
     private fun isWild(c: Card) = colourOf(c) == null
 
-    /** The colour to match: the one called after a wild, else the top card's. */
+    /** The color to match: the one called after a wild, else the top card's. */
     fun current(s: GameState): String? = s.vars[COLOUR] ?: s.top(GameState.DISCARD)?.let { colourOf(it) }
 
     fun canPlay(s: GameState, c: Card): Boolean {
@@ -86,7 +86,7 @@ object Switcheroo : Game {
         if (action.by != state.turn) return GameRules.notYourTurn
         val phase = state.vars[PHASE]
         val hand = GameState.handId(action.by)
-        val waiting = when (phase) { "colour" -> Reason("choose_colour", "Choose a colour first."); "swap" -> Reason("choose_swap", "Choose whom to swap with first."); else -> null }
+        val waiting = when (phase) { "colour" -> Reason("choose_colour", "Choose a color first."); "swap" -> Reason("choose_swap", "Choose whom to swap with first."); else -> null }
         return when (action) {
             is Action.Move -> when {
                 waiting != null -> waiting
@@ -226,7 +226,7 @@ object Switcheroo : Game {
     private fun bestColour(state: GameState, player: String): String =
         state.handOf(player)!!.cards.mapNotNull { colourOf(state.card(it.id)) }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key ?: SwitchDeck.colours.first()
 
-    /** Plays a fitting coloured card (actions first when the next player is close to out), keeps wilds for last. */
+    /** Plays a fitting colored card (actions first when the next player is close to out), keeps wilds for last. */
     override fun bot(state: GameState, player: String): Action? {
         if (state.over || state.turn != player) return null
         when (state.vars[PHASE]) {
@@ -254,7 +254,7 @@ object Switcheroo : Game {
     override fun hint(state: GameState, player: String): Hint? {
         if (state.turn != player || state.over) return null
         when (state.vars[PHASE]) {
-            "colour" -> return Hint("Call the colour you hold most of: ${colourWord(bestColour(state, player))}.")
+            "colour" -> return Hint("Call the color you hold most of: ${colourWord(bestColour(state, player))}.")
             "swap" -> {
                 val least = state.players.filter { it.id != player }.minByOrNull { state.handOf(it.id)?.cards?.size ?: 99 }
                 return Hint(least?.let { "${it.name} has the fewest cards. Swapping with them gets you closer to going out." } ?: "Pick a player.")
@@ -264,7 +264,7 @@ object Switcheroo : Game {
         val coloured = ok.filter { !isWild(it) }
         return when {
             coloured.isNotEmpty() -> Hint("You can play ${coloured.joinToString { cardName(it) }}. Keep wild cards for when you're stuck.", coloured.map { it.id })
-            ok.isNotEmpty() -> Hint("Only a wild card fits. Play it and call a colour you have.", ok.map { it.id })
+            ok.isNotEmpty() -> Hint("Only a wild card fits. Play it and call a color you have.", ok.map { it.id })
             state.vars[DREW] == "1" -> Hint("Nothing fits. Pass.")
             else -> Hint("Nothing fits. Draw a card.")
         }
@@ -277,10 +277,10 @@ object Switcheroo : Game {
         if (state.over) return if (viewer in state.winners) "You win!" else "${name(state, state.winners.firstOrNull())} wins!"
         val turn = state.turn
         val last = state.vars[LAST]?.let { "$it " }.orEmpty()
-        val called = state.vars[COLOUR]?.let { " Colour: ${colourWord(it)}." }.orEmpty()
+        val called = state.vars[COLOUR]?.let { " Color: ${colourWord(it)}." }.orEmpty()
         val way = if (state.vars[DIR] == "-1" && state.players.size > 2) " (reversed)" else ""
         return when (state.vars[PHASE]) {
-            "colour" -> if (turn == viewer) "Choose a colour." else "${name(state, turn)} is choosing a colour."
+            "colour" -> if (turn == viewer) "Choose a color." else "${name(state, turn)} is choosing a color."
             "swap" -> if (turn == viewer) "Choose whom to swap hands with." else "${name(state, turn)} is choosing whom to swap with."
             else -> if (turn == viewer) "${last}Your turn$way: play ${need(state)}.$called" else "$last${name(state, turn)}'s turn$way.$called"
         }

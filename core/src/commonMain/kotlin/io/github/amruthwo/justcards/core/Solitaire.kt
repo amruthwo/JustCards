@@ -43,7 +43,7 @@ interface Solitaire : Game {
 
         /**
          * Whether the card at [index] in column [zone] already sits on the card under it: that one is face up, a rank
-         * higher, and [colours] accepts the pair (under, card), e.g. alternating colours.
+         * higher, and [colours] accepts the pair (under, card), e.g. alternating colors.
          */
         fun settled(s: GameState, zone: String, index: Int, colours: (Card, Card) -> Boolean): Boolean {
             val z = s.zone(zone) ?: return false

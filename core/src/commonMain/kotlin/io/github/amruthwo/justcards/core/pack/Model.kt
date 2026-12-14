@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.amruthwo.justcards.core.pack
 
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.json.JsonNames
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.descriptors.SerialDescriptor
 import kotlinx.serialization.encoding.Decoder
@@ -14,7 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The parts of a `.jcdx` pack, as docs/jcdx-format.md (version 1.0) describes them. Unknown fields are ignored when
+ * The parts of a `.jcdx` pack, as docs/jcdx-format.md (version 1.1) describes them. Unknown fields are ignored when
  * reading. Faces stay as JSON ([CardDef.face], [DeckDef.styles]) because a style's blanks are free-form; [Faces]
  * reads them.
  */
@@ -106,8 +108,10 @@ data class Shape(val width: Double = 250.0, val height: Double = 350.0, val radi
     val standard: Boolean get() = kotlin.math.abs(width * 350.0 - height * 250.0) < 0.01 * width * 350.0
 }
 
+/** A suit. The 1.0 spelling `colour` is still read (format 1.1 writes `color`). */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
-data class SuitDef(val id: String, val name: Text, val colour: String, val symbol: String)
+data class SuitDef(val id: String, val name: Text, @JsonNames("colour") val color: String, val symbol: String)
 
 @Serializable
 data class RankDef(val id: String, val name: Text? = null, val label: String, val value: Int = 0)
@@ -167,18 +171,48 @@ data class ZoneDef(
     val layout: String = "stack",
 )
 
+/**
+ * A deal step's count: a number, "all" ([n] null), or (format 1.1) numbers by how many players there are, keyed
+ * "2", "3-4" or "5+" ([byPlayers]).
+ */
 @Serializable(with = DealCountSerializer::class)
-data class DealCount(val n: Int?) { val all get() = n == null }
+data class DealCount(val n: Int?, val byPlayers: Map<String, Int> = emptyMap()) {
+    val all get() = n == null && byPlayers.isEmpty()
+    val varies get() = byPlayers.isNotEmpty()
+
+    /** How many for [players] players: null means the whole deck; a count with no key for them gives 0. */
+    fun forPlayers(players: Int): Int? = if (!varies) n else byPlayers.entries.firstOrNull { (k, _) -> players in range(k)!! }?.value ?: 0
+
+    companion object {
+        /** The players a key covers, or null if it isn't "N", "N-M" or "N+". */
+        fun range(key: String): IntRange? = when {
+            key.endsWith("+") -> key.dropLast(1).toIntOrNull()?.let { it..99 }
+            "-" in key -> key.split("-").let { p -> if (p.size != 2) null else p[0].toIntOrNull()?.let { a -> p[1].toIntOrNull()?.let { b -> if (a <= b) a..b else null } } }
+            else -> key.toIntOrNull()?.let { it..it }
+        }
+    }
+}
 
 object DealCountSerializer : KSerializer<DealCount> {
     override val descriptor: SerialDescriptor = JsonElement.serializer().descriptor
     override fun deserialize(decoder: Decoder): DealCount {
-        val p = (decoder as JsonDecoder).decodeJsonElement() as? JsonPrimitive ?: throw IllegalArgumentException("count must be a number or \"all\"")
+        val e = (decoder as JsonDecoder).decodeJsonElement()
+        if (e is JsonObject) {
+            val m = e.mapValues { (k, v) ->
+                require(DealCount.range(k) != null) { "a deal count key must be a number of players such as \"2\", \"3-4\" or \"5+\", not \"$k\"" }
+                (v as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toIntOrNull() ?: throw IllegalArgumentException("deal counts by players must be whole numbers")
+            }
+            require(m.isNotEmpty()) { "a deal count by players needs at least one entry" }
+            return DealCount(null, m)
+        }
+        val p = e as? JsonPrimitive ?: throw IllegalArgumentException("count must be a number, \"all\", or numbers by players")
         if (p.isString) { require(p.content == "all") { "count must be a number or \"all\"" }; return DealCount(null) }
         return DealCount(p.content.toIntOrNull() ?: throw IllegalArgumentException("count must be a whole number"))
     }
-    override fun serialize(encoder: Encoder, value: DealCount) =
-        (encoder as JsonEncoder).encodeJsonElement(value.n?.let(::JsonPrimitive) ?: JsonPrimitive("all"))
+    override fun serialize(encoder: Encoder, value: DealCount) = (encoder as JsonEncoder).encodeJsonElement(when {
+        value.varies -> JsonObject(value.byPlayers.mapValues { JsonPrimitive(it.value) })
+        else -> value.n?.let(::JsonPrimitive) ?: JsonPrimitive("all")
+    })
 }
 
 @Serializable
@@ -194,7 +228,7 @@ data class ScoreDef(val show: Boolean = false, val start: Int = 0, val goal: Int
 data class TokenDef(
     val id: String,
     val name: Text,
-    val colour: String? = null,
+    @OptIn(ExperimentalSerializationApi::class) @JsonNames("colour") val color: String? = null,
     val image: String? = null,
     val each: Int = 0,
     val shared: Int = 0,
@@ -202,7 +236,10 @@ data class TokenDef(
 
 @Serializable
 data class GameDef(
+    /** "freestyle", or (format 1.1) "rules" with a [template] and its [parts]. */
     val mode: String,
+    val template: String? = null,
+    val parts: JsonObject? = null,
     val decks: List<DeckUse>,
     val zones: List<ZoneDef> = emptyList(),
     val deal: List<DealStep> = emptyList(),

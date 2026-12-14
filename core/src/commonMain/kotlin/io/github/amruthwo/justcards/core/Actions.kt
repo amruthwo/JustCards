@@ -64,7 +64,7 @@ sealed interface Action {
     data class Join(override val by: String, val player: Player) : Action
 
     /**
-     * A player changes their name, emoji or [color] (an avatar colour index; 0 keeps the one they have). Done by the
+     * A player changes their name, emoji or [color] (an avatar color index; 0 keeps the one they have). Done by the
      * host (when a guest renames themselves). A host before 0.3.2 ignores [color].
      */
     @Serializable @SerialName("rename")
@@ -92,7 +92,7 @@ sealed interface Action {
 
 @Serializable
 enum class SortMode {
-    /** Suits in alternating colours (spades, hearts, clubs, diamonds), then rank. */
+    /** Suits in alternating colors (spades, hearts, clubs, diamonds), then rank. */
     @SerialName("suit") SUIT,
     /** Rank, then suit. */
     @SerialName("rank") RANK,

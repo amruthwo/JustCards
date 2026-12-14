@@ -10,25 +10,25 @@
   {
    "id": "red",
    "name": "Red",
-   "colour": "#C62828",
+   "color": "#C62828",
    "symbol": "dot"
   },
   {
    "id": "blue",
    "name": "Blue",
-   "colour": "#1565C0",
+   "color": "#1565C0",
    "symbol": "dot"
   },
   {
    "id": "green",
    "name": "Green",
-   "colour": "#2E7D32",
+   "color": "#2E7D32",
    "symbol": "dot"
   },
   {
    "id": "gold",
    "name": "Gold",
-   "colour": "#B8860B",
+   "color": "#B8860B",
    "symbol": "dot"
   }
  ],
@@ -122,7 +122,7 @@
  },
  "styles": {
   "big": {
-   "background": "{suit.colour}",
+   "background": "{suit.color}",
    "elements": [
     {
      "type": "rect",
@@ -148,10 +148,10 @@
      "x": 125,
      "y": 210,
      "size": 104,
-     "align": "centre",
+     "align": "center",
      "font": "display",
      "weight": "bold",
-     "colour": "{suit.colour}",
+     "color": "{suit.color}",
      "maxWidth": 160
     }
    ]

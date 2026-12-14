@@ -2,12 +2,43 @@
  "format": 1,
  "packs": [
   {
-   "id": "justcards.number-cards",
+   "id": "justcards.crazy-eights-rules",
    "version": 1,
    "versionName": "1.0",
+   "kind": "game",
+   "name": "Crazy Eights (as rules)",
+   "summary": "Crazy Eights written with the shedding template. Copy it in the deck builder to make your own matching game.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 2,
+    "max": 7
+   },
+   "audience": "kids",
+   "tags": [
+    "tutorial",
+    "family",
+    "rules"
+   ],
+   "minutes": 15,
+   "requires": [
+    "rules:shedding@1"
+   ],
+   "uses": [],
+   "format": "1.1",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.crazy-eights-rules-1.jcdx",
+   "size": 13790,
+   "sha256": "d2afa8222ac33a4f64eab12f1ce6077eadfb9755ed03198e3dbc24d97695ce38",
+   "thumbnail": "thumbs/justcards.crazy-eights-rules.webp"
+  },
+  {
+   "id": "justcards.number-cards",
+   "version": 2,
+   "versionName": "2.0",
    "kind": "deck",
    "name": "Number cards",
-   "summary": "Sixty cards numbered 1 to 15 in four colours, drawn by the app. An example of a drawn deck.",
+   "summary": "Sixty cards numbered 1 to 15 in four colors, drawn by the app. An example of a drawn deck.",
    "language": "en",
    "author": "Just Cards",
    "audience": "kids",
@@ -17,17 +48,17 @@
    ],
    "requires": [],
    "uses": [],
-   "format": "1.0",
+   "format": "1.1",
    "license": "CC0-1.0",
-   "file": "packs/justcards.number-cards-1.jcdx",
-   "size": 22735,
-   "sha256": "9d469898dce03a467654fe9684494dcc4f44a76354bd989b2a7f0f713d23274e",
+   "file": "packs/justcards.number-cards-2.jcdx",
+   "size": 22740,
+   "sha256": "d65e9c4a0c8a80553471923617f8081115a0d2fdb5120f6e872f330e1f33f28e",
    "thumbnail": "thumbs/justcards.number-cards.webp"
   },
   {
    "id": "justcards.number-climb",
-   "version": 1,
-   "versionName": "1.0",
+   "version": 2,
+   "versionName": "2.0",
    "kind": "game",
    "name": "Number Climb",
    "summary": "Build a climbing row of numbers before anyone else. Uses the Number cards pack.",
@@ -47,17 +78,48 @@
    "uses": [
     "pack:justcards.number-cards/numbers"
    ],
-   "format": "1.0",
+   "format": "1.1",
    "license": "CC0-1.0",
-   "file": "packs/justcards.number-climb-1.jcdx",
-   "size": 22377,
-   "sha256": "12abdfe3954cbbf490215e1f279bb61cee8bd7ebfce9865708f9bf9ec5d29d53",
+   "file": "packs/justcards.number-climb-2.jcdx",
+   "size": 22376,
+   "sha256": "7f6f85916d92b57f2e4169f4d22fcecb12f33f214f0939188f6d5cd39c41956d",
    "thumbnail": "thumbs/justcards.number-climb.webp"
   },
   {
+   "id": "justcards.switcheroo-rules",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Switcheroo (as rules)",
+   "summary": "Switcheroo written with the shedding template, with its own deck. Copy it to make your own action-card game.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 2,
+    "max": 8
+   },
+   "audience": "kids",
+   "tags": [
+    "tutorial",
+    "family",
+    "rules"
+   ],
+   "minutes": 20,
+   "requires": [
+    "rules:shedding@1"
+   ],
+   "uses": [],
+   "format": "1.1",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.switcheroo-rules-1.jcdx",
+   "size": 16078,
+   "sha256": "4c0f198fe33ea16c4f36f048557c9657de2e47838ee281329954ccc806889502",
+   "thumbnail": "thumbs/justcards.switcheroo-rules.webp"
+  },
+  {
    "id": "justcards.tarot-trumps",
-   "version": 3,
-   "versionName": "3.0",
+   "version": 4,
+   "versionName": "4.0",
    "kind": "deck",
    "name": "Tarot trumps",
    "summary": "The 22 trumps of the 1909 Rider-Waite-Smith tarot. An example of a picture deck with credits.",
@@ -72,9 +134,9 @@
    "uses": [],
    "format": "1.0",
    "license": "CC0-1.0",
-   "file": "packs/justcards.tarot-trumps-3.jcdx",
-   "size": 1553100,
-   "sha256": "ec994b3347299655a1ed10beb8d43b1e801e45adaa259063cb902263eda0c1db",
+   "file": "packs/justcards.tarot-trumps-4.jcdx",
+   "size": 1553101,
+   "sha256": "cfeee3bce9040d7adf7df6e0e5d9a0acf53f24938e1811a79c61fe169e3f08e3",
    "thumbnail": "thumbs/justcards.tarot-trumps.webp"
   },
   {

@@ -1,0 +1,30 @@
+{
+ "format": "1.1",
+ "kind": "game",
+ "id": "justcards.switcheroo-rules",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Switcheroo (as rules)",
+ "summary": "Switcheroo written with the shedding template, with its own deck. Copy it to make your own action-card game.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "tutorial",
+  "family",
+  "rules"
+ ],
+ "requires": [
+  "rules:shedding@1"
+ ],
+ "players": {
+  "min": 2,
+  "max": 8
+ },
+ "minutes": 20,
+ "thumbnail": "thumb.webp"
+}

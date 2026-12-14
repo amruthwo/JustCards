@@ -12,7 +12,7 @@ object Packs {
     const val TOKENS = "_tokens"
 
     private var byKey: Map<String, Pack> = emptyMap()
-    private var games: Map<String, CustomGame> = emptyMap()
+    private var games: Map<String, Game> = emptyMap()
     private var names: Map<String, String> = emptyMap()
     private var drawn: Map<String, DrawDeck> = emptyMap()
 
@@ -43,7 +43,8 @@ object Packs {
         games[key]?.let { return it }
         val p = byKey[key] ?: return null
         if (missing(p).isNotEmpty()) return null
-        return CustomGame(p).also { games = games + (key to it) }
+        val g: Game = if (p.game?.mode == "rules") SheddingGame(p) else CustomGame(p)
+        return g.also { games = games + (key to it) }
     }
 
     /** The games of every pack here that can be played (newest version of each). */
@@ -113,7 +114,7 @@ object Packs {
                     add(DrawElement("image", 25.0, 75.0, 200.0, 200.0, image = t.image, fit = "contain", pw = info?.width ?: 0, ph = info?.height ?: 0))
                 }
                 else {
-                    add(DrawElement("ellipse", 25.0, 75.0, 200.0, 200.0, fill = t.colour, stroke = "#00000040", strokeWidth = 6.0))
+                    add(DrawElement("ellipse", 25.0, 75.0, 200.0, 200.0, fill = t.color, stroke = "#00000040", strokeWidth = 6.0))
                     add(DrawElement("ellipse", 55.0, 105.0, 140.0, 140.0, stroke = "#FFFFFF99", strokeWidth = 6.0))
                 }
                 add(DrawElement("text", 125.0, 320.0, text = name, size = 30.0, align = "centre", font = "body", weight = "bold", maxWidth = 220.0))

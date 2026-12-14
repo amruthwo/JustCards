@@ -47,6 +47,20 @@ class PackTest {
         assertEquals(16, p.key.length)
     }
 
+    @Test fun americanAndBritishSpellingsDrawTheSameCards() {
+        // Format 1.0 wrote colour, centre and {suit.colour}; 1.1 writes color, center and {suit.color}. Both are read.
+        val old = read(sample())
+        val us = read(sample().map { e ->
+            if (e.name != "decks/pantry.json") e
+            else PackEntry(e.name, e.bytes.decodeToString().replace("colour", "color").replace("\"centre\"", "\"center\"").encodeToByteArray(), e.stored)
+        }.let { entries -> PackWriter.entries(PackReader.json.decodeFromString(JsonObject.serializer(), entries[1].bytes.decodeToString()).let { JsonObject(it - "files") },
+            entries.drop(2).associate { it.name to it.bytes }) })
+        assertTrue(us.files.getValue("decks/pantry.json").decodeToString().let { "color" in it && "colour" !in it && "\"center\"" in it })
+        Packs.register(old); Packs.register(us)
+        assertEquals(Packs.drawDeck(old.key, "pantry"), Packs.drawDeck(us.key, "pantry"))
+        assertEquals(old.decks.getValue("pantry").suits, us.decks.getValue("pantry").suits)
+    }
+
     @Test fun badPacksAreRefusedWithAReason() {
         fun refused(entries: List<PackEntry>, words: String) {
             val r = PackReader.read(entries)
@@ -58,7 +72,7 @@ class PackTest {
         refused(good.map { if (it.name == "rules/en.md") PackEntry(it.name, "changed".encodeToByteArray(), false) else it }, "rules/en.md")
         refused(good + PackEntry("../evil", ByteArray(1), false), "name that isn't allowed")
         refused(good + PackEntry("rules/en.md", ByteArray(1), false), "twice")
-        refused(pack(requires = listOf("rules:shedding@1")), "newer Just Cards")
+        refused(pack(requires = listOf("rules:tricks@1")), "newer Just Cards")
         refused(pack(face = """{"style":"big","colour":"#000000","extra":"{nope}"}""", styleText = "{nope2}"), "{nope2}")
         refused(pack(extraFiles = mapOf("img/fake.webp" to "not a picture".encodeToByteArray())), "isn't a PNG")
         refused(pack(extraFiles = mapOf("img/big.webp" to webp(3000, 100))), "2048")

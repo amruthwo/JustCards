@@ -120,7 +120,7 @@ Please note anything that looks wrong, feels slow, or is hard to understand. Scr
 
 ### Round 1 results (2026-12-11)
 Tested on the S24 Ultra, the Tab S9 Ultra, the SM-P200 and a laptop; the iPhone wasn't available. Most things worked. Three problems, all fixed:
-- **Android: a card moved inside the hand was drawn on top of its new neighbours.** It kept the "in flight" boost to the front of the pile from its last move, and the boost never wore off. Now it only lasts while the card is moving.
+- **Android: a card moved inside the hand was drawn on top of its new neighbors.** It kept the "in flight" boost to the front of the pile from its last move, and the boost never wore off. Now it only lasts while the card is moving.
 - **Remove seemed to do nothing.** The guest was removed, but their browser sat straight back down the next time it reconnected. Remove now closes that guest's connection with close code 4001. Their browser shows "Removed by the host. Tap to rejoin" and doesn't reconnect by itself.
 - **Landscape on a phone was small.** When the screen is wide and less than 480 dp tall, the top bar and action bar move into a column on the right, on Android and in the browser. Cards are also sized a little larger in landscape.
 
@@ -146,7 +146,7 @@ Built while the user was away, together with Phases 3 to 5; none of it has been 
 ### Done
 - **Home screen** (Android): your profile, your own table, games found nearby, and joining by code or address. If the
   app was killed while hosting, it offers to resume the saved table.
-- **Profiles**: name, an emoji and a colour, on Android and in the browser. Seats show them as a coloured circle.
+- **Profiles**: name, an emoji and a color, on Android and in the browser. Seats show them as a colored circle.
 - **Android guests**: an Android phone can sit at another phone's table, using the same protocol as browsers
   (`GuestTable`). Hidden cards arrive without faces; `core`'s `Masker` gives them stand-in ids that stay steady, so
   a card drawn by someone else still flies across, and turns the guest's moves on hidden cards into positions.
@@ -172,7 +172,7 @@ Built while the user was away, together with Phases 3 to 5; none of it has been 
   decoder round-trips all 66,304 addresses and rejects every single-digit typo.
 
 ### Device test checklist (Phase 2)
-1. Open the app: the home screen asks for your name, emoji and colour.
+1. Open the app: the home screen asks for your name, emoji and color.
 2. On the S24 Ultra, open your table, then Invite, then Start hosting. On a second Android phone (Tab S9 Ultra,
    Pixel 8 or S23) with this build, the game shows up under "Join a game nearby" with your name. Join it.
 3. Play for a while across both phones and a browser: deal, draw, play, give a card by dragging it onto someone's seat.
@@ -204,7 +204,7 @@ Built while the user was away, together with Phases 3 to 5; none of it has been 
 - **On every table**: the host picks the game (Games, or "Choose a game" on a fresh table); a game with fewer seats
   than players seats the first ones and the rest watch (they keep their seat for the next game). "How to play" for
   every game, in our own words. Beginner hints (on by default, in Settings) suggest a move and outline the cards.
-  Moves that aren't allowed show greyed; tapping one says why. Seats show whose turn it is and the score.
+  Moves that aren't allowed show grayed; tapping one says why. Seats show whose turn it is and the score.
 - Checked here: about 60 core tests, run on JVM and JS, play hundreds of whole games with random players and check
   no card is ever lost or doubled, every offered move is accepted, nobody's view shows a hidden card, and saves
   replay. A bot following Klondike's hints solves some deals. In the browser, against the desktop host: a full game
@@ -299,7 +299,7 @@ gh release create v0.1.0 build/release/JustCards-0.1.0.apk --title "Just Cards 0
 Material 3 Expressive makeover, real card sounds, and fixes from the first device test.
 
 - Type: JC Flex (Google Sans Flex, OFL, subset by `tools/make-font.py`) on both clients, using its roundness and width axes.
-- Colour roles with containers in `design/themes.json`; springy expressive motion; morphing Material shapes for badges,
+- Color roles with containers in `design/themes.json`; springy expressive motion; morphing Material shapes for badges,
   avatars and loading. Pop-ups (`PopHost`) replace snackbars and toasts: morphing badge, drop-in spring, shake for "not allowed".
 - Moves sit in a floating dock that wraps instead of scrolling; bets are poker chips; the hint is a speech bubble.
 - Klondike win cascade (bouncing cards with trails). Seat badges: blackjack totals and results. Dealer label on the web.
@@ -324,7 +324,7 @@ Checklist:
 - Sounds follow what moved (`Feel.cuesFor`, `cuesFor` in web/src/sound.ts): one card is one hit, two cards two hits,
   three or more (a Klondike run, recycling the stock, collecting, sorting) a riffle, a deal one slide per card in time
   with the deal animation. "Your turn" is a short click after the move's own sound (it was a four-card riffle).
-  Recordings trimmed to their first hit and levelled; a two-hit "single card" take was dropped.
+  Recordings trimmed to their first hit and leveled; a two-hit "single card" take was dropped.
 - Seven Material 3 Expressive themes generated by `tools/make-themes.py` (material-color-utilities, 2025 spec):
   Berry, Ocean, Tangerine, Lavender, Mint, Midnight (dark), Ember (dark). Theme picker is swatches on both clients.
 
@@ -335,7 +335,7 @@ Checklist:
 
 ### Win and lose, who hears what (2026-12-12)
 
-- Winner's device: a rising steel-drum jingle and confetti (theme colours; none with reduced motion). Others at the
+- Winner's device: a rising steel-drum jingle and confetti (theme colors; none with reduced motion). Others at the
   table who lost: a short falling sax "womp". Watchers and table screens hear neither. Blackjack: per hand, a won
   hand jingles with confetti, a lost one womps, a push is chips.
 - Klondike can now be lost: when no move could ever help (`Klondike.stuck`), the game ends with no winner, the
@@ -445,7 +445,7 @@ Checklist:
   `tarot/cups-knight`, `switch/teal-7`); new ranks `KNIGHT` ("C") and `SPECIAL` ("X", no suit, the face says what it
   is). `PROTOCOL_VERSION` is 2: older Android guests are told to update. Options can be `selection` moves (the client
   sends the selected cards), used for laying down melds and setting aside the tarot dog.
-- **Switcheroo** (`core/Switcheroo.kt`, deck `SwitchDeck`): our own 104-card deck, four colours with a symbol each
+- **Switcheroo** (`core/Switcheroo.kt`, deck `SwitchDeck`): our own 104-card deck, four colors with a symbol each
   (coral sun, gold star, teal wave, plum moon), Skip, Reverse, Draw 2, Wild, Wild Draw 4 and an original Swap card
   (wild, then trade hands with anyone). Card art drawn by both clients from `design/cards.json` (`switch`).
 - **Ladder Rummy** (`core/LadderRummy.kt`): two decks and four jokers, ten cards, eight goals of sets and runs (runs any
@@ -468,7 +468,7 @@ Checklist:
 Checklist:
 - [ ] Older phone as guest (v0.1.2) is asked to update (protocol 2).
 - [x] Switcheroo with computer players: Skip, Reverse (two players: plays again), Draw 2, Wild, Wild Draw 4, Swap
-  (pick a player); the colour symbols readable on a small phone; "1 card!" badge.
+  (pick a player); the color symbols readable on a small phone; "1 card!" badge.
 - [ ] Ladder Rummy: select your goal's cards and Lay down; add to melds; the "you just took that card" refusal;
   Next round; melds readable on the phone and tablet.
 - [ ] Tarot reading: each spread, Turn the next card, Turn them all, an upside-down card, the reading panel (phone
@@ -481,7 +481,7 @@ Checklist:
 
 - **The format:** `docs/jcdx-format.md`, version 1.0, approved 2026-12-12. A pack is a ZIP holding a manifest, an
   optional `game.json`, decks, rule sheets, pictures and credits. Decisions: `owner.name` ids, `game.json`, a 10 MB
-  limit, pictures need no particular licence (credits recommended, the owner screens gallery pull requests),
+  limit, pictures need no particular license (credits recommended, the owner screens gallery pull requests),
   adult packs allowed but hidden by default, one `.jcdx` extension for games and decks.
 - **Engine** (`core/pack/`):
   - `PackReader` checks everything in section 9 before using anything. `PackZip` (JVM) unzips with a 25 MB cap
@@ -544,7 +544,7 @@ code together (side by side on wide screens, stacked on phones), in place of two
   - Cards: add pictures (shrunk to 840 px and saved again as WebP, which also drops photo metadata; the first
     picture sets the deck's shape), a numbered set (big numbers or pips, drawn by the app), text cards, a sheet of
     cards. Per card: name, suit, rank, corner label, copies, corner index, style blanks, picture. Deck settings
-    cover shape and back (the theme's, a colour or a picture). "Edit as JSON" for everything else.
+    cover shape and back (the theme's, a color or a picture). "Edit as JSON" for everything else.
   - Game: decks (built-in, this pack's, or another pack's), places, deal steps, turns, scores, tokens.
   - Saving checks the pack with the app's own checker (`core/src/jsMain/.../PackTools.kt`, Kotlin compiled to JS)
     and downloads it. The same pack saves to the same bytes. Unused pictures are left out, a 512 px thumbnail is
@@ -661,14 +661,14 @@ Tarot pictures re-centred: the user saw art off-centre on some cards. The source
 printing often sits off-centre on its card). `tools/make-tarot.sh` now cuts each of the 78 scans around its printed
 black frame with an even paper margin, all at 400 x 670 (the trumps pack's 250:419 shape), and the built-in tarot,
 web and app use them. Tarot trumps pack is now version 2 in the gallery (version 1 file removed; check passes with --base).
-Version 2 was still off on many cards (user): the frame was found by trimming to the corner colour, and many scans
+Version 2 was still off on many cards (user): the frame was found by trimming to the corner color, and many scans
 have dark corners or faint frame lines, and the even margin picked up the scan's background past the card's edge.
 Now the frame is found from line profiles along the middle of each side (a dark line at least 2 px thick with paper
-outside it), and the margin is the card's own paper colour. Measured on all 78: sides differ by at most 1 px (of 400).
+outside it), and the margin is the card's own paper color. Measured on all 78: sides differ by at most 1 px (of 400).
 Scans are kept in build/tarot-src/ so the cut can be redone offline. Tarot trumps version 3.
 
-- [x] Tarot trumps: Card packs > Browse the gallery shows Update (version 3); after it, the cards are centred and the older version is gone.
-- [ ] Tarot reading and French Tarot: the pictures look centred, with even borders.
+- [x] Tarot trumps: Card packs > Browse the gallery shows Update (version 3); after it, the cards are centered and the older version is gone.
+- [ ] Tarot reading and French Tarot: the pictures look centered, with even borders.
 
 ## Fixed while testing (2026-12-12)
 
@@ -712,7 +712,7 @@ Test on the S24:
 
 From the user's look at 0.3.1 in landscape ("Hosti…" cut off, the arrow smaller than the label) and their intent
 (the split belongs to the bottom toolbar):
-- Split toolbar: the moves in a Material 3 Expressive floating toolbar (FloatingToolbarDefaults colours and shape),
+- Split toolbar: the moves in a Material 3 Expressive floating toolbar (FloatingToolbarDefaults colors and shape),
   with the floating action button attached at its end opening the table menu (Games, Start over, End game,
   Settings, How to play; in free play also Sort by suit/rank and Collect and shuffle, with a divider). The arrow
   points up (the way the menu opens) and turns down while open. Landscape rail: the moves stacked, the button beside
@@ -728,14 +728,14 @@ Also in 0.3.2:
 - Ladder Rummy: lay-downs may be longer than the goal (`LadderRummy.split`, every selected card used); several
   cards go on a meld at once (one selection "Add to" option per meld, `fitting`). Tests: layDownMayBeLongerThanTheGoal,
   severalCardsGoOnAMeldAtOnce.
-- Colour changes reach the table: `Action.Rename` carries an optional `color` (0 = keep; left out of the JSON, older
+- Color changes reach the table: `Action.Rename` carries an optional `color` (0 = keep; left out of the JSON, older
   hosts ignore it). Host applies it from hello; Android guests and the host's own seat send it.
 - Web split toolbar (#dock: #bar plus #menuFab and #tableMenu with Material Symbols from `web/src/icons.ts`);
   Settings and How to play moved from the header into the menu; in solo the Games pill is hidden (it's in the menu).
 - iOS home-screen bottom strip: the root background is the theme's felt (web) / felt (join page).
 Test:
 - [ ] Web on iPhone: toolbar, menu (Settings, How to play), home-screen bottom strip.
-- [ ] Colour change in Settings while seated (iPhone and Android guest): your seat's avatar colour changes.
+- [ ] Color change in Settings while seated (iPhone and Android guest): your seat's avatar color changes.
 - [ ] Ladder Rummy: lay down a longer run; add two cards to a meld at once.
 
 ## 0.3.3 (released 2026-12-13)
@@ -750,3 +750,28 @@ Test:
   hint fits at iPhone 15 landscape size (measured). User confirmed on Ezgi's iPhone.
 - Android toolbar: 36dp corners instead of fully round, so two rows of moves are a rounded rectangle, not an oval.
   User confirmed on the S24.
+
+## Format 1.1: rule templates and American spelling (built 2026-12-13, not device tested, not committed)
+
+- `docs/jcdx-format.md` is version 1.1: rule templates (section 13, `shedding@1` in full), deal counts by players
+  (section 6), American spellings `color`, `center`, `{suit.color}` (1.0's `colour`, `centre`, `{suit.colour}` still
+  read). Decisions 7 to 13. The rules draft now points at the format document.
+- core: `pack/Shedding.kt` (parts, checks, `SheddingGame`: matching, wilds, nine effects, stacking, draw rules,
+  rounds with goal or a set number, points, badge, computer players, hints, a guide written from the parts).
+  `PackReader` knows `rules:shedding@1`, checks parts (names a rank or effect it doesn't know) and the 1.1 rules;
+  `Packs.game` runs rules packs on the template. `DealCount.byPlayers`.
+- `SheddingTest`: JSON Crazy Eights and Switcheroo against the built-ins, 2 to 6 players, 40 seeds each, comparing
+  tables, turns, scores, random state and allowed moves after every move; every effect played out by computers.
+- Deck builder: Freestyle or Shedding, the parts as a form, "Start from Crazy Eights / Switcheroo", deal counts by
+  players; writes the lowest format and `requires`; writes American keys and converts older packs on opening.
+- Gallery: Crazy Eights (as rules) and Switcheroo (as rules) examples; Number cards 2, Number Climb 2 (1.1 spellings),
+  Tarot trumps 4 (credit text). Apps before this one can't open the new versions of those.
+- American English in every text people read (app, web, game text, docs); code names and the host-to-guest drawing
+  data keep their old spellings (older guests keep working; saved Switcheroo games keep their "colour" phase).
+- Checked: a full Switcheroo-rules game played over the protocol by two headless web guests (devhost).
+
+Checklist:
+- [ ] Card packs > Browse the gallery: Crazy Eights (as rules) imports and plays with a computer player.
+- [ ] Switcheroo (as rules): color choice, swap, Draw 2 and Wild Draw 4 behave as in the built-in game.
+- [ ] Deck builder on a phone: switch to Shedding, add a special card with two effects, save, import in the app.
+- [ ] Settings and game text read "color" (profile, four-color suits).

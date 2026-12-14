@@ -6,7 +6,7 @@ package io.github.amruthwo.justcards.core
  * can open the game from the code alone. The host always listens on [HOST_PORT].
  *
  * Format: five digits `v` (00000 to 99999) then one Damm check digit, which catches every single wrong digit and
- * every swap of two neighbouring digits.
+ * every swap of two neighboring digits.
  *
  * | v               | address              | typical network                       |
  * |-----------------|----------------------|---------------------------------------|

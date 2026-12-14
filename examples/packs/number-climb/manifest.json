@@ -1,9 +1,9 @@
 {
- "format": "1.0",
+ "format": "1.1",
  "kind": "game",
  "id": "justcards.number-climb",
- "version": 1,
- "versionName": "1.0",
+ "version": 2,
+ "versionName": "2.0",
  "name": "Number Climb",
  "summary": "Build a climbing row of numbers before anyone else. Uses the Number cards pack.",
  "language": "en",

@@ -19,7 +19,7 @@ import kotlin.math.sqrt
 /** Sound effects and vibration, each switchable in settings. */
 object Feel {
     /**
-     * Real card and chip recordings (Kenney's Casino Audio, CC0), trimmed to start on the sound and levelled.
+     * Real card and chip recordings (Kenney's Casino Audio, CC0), trimmed to start on the sound and leveled.
      * Every single-card sound is one hit; a sound with several takes picks one at random.
      */
     enum class Sound(vararg val res: Int) {

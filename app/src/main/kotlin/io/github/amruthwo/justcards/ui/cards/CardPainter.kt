@@ -101,7 +101,7 @@ class CardPainter(
         }
     }
 
-    /** Text centred on [x], baseline at [baseline], in card units. [maxWidth] squeezes it horizontally ("10"). */
+    /** Text centered on [x], baseline at [baseline], in card units. [maxWidth] squeezes it horizontally ("10"). */
     private fun DrawScope.text(t: String, x: Float, baseline: Float, size: Float, color: Color, maxWidth: Float = Float.MAX_VALUE, spacing: Float = 0f) {
         // Measure at a fixed large size in px units, then scale: keeps glyphs crisp and independent of density.
         val style = TextStyle(fontFamily = font, fontWeight = FontWeight.Bold, fontSize = 100.sp, color = color, letterSpacing = (spacing * 100 / size).sp)
@@ -170,7 +170,7 @@ class CardPainter(
         val fill = hex(colour?.let { sw.colours.getValue(it) } ?: sw.wild)
         val white = Color.White
         cardShape(fill)
-        // The white panel in the middle, with the value in the card's colour (wild cards: the four-colour wheel).
+        // The white panel in the middle, with the value in the card's color (wild cards: the four-colour wheel).
         val p = sw.panel.size
         drawRoundRect(white, Offset((W - p) / 2, (H - p) / 2), Size(p, p), CornerRadius(sw.panel.radius))
         val cx = W / 2; val cy = H / 2
@@ -188,7 +188,7 @@ class CardPainter(
             "swap" -> { wheel(cx, cy, sw.wheel); glyph(sw.glyphs.getValue("swap"), cx, cy, 96f, white) }
             else -> text(value, cx, cy + sw.centreText * 0.36f, sw.centreText, fill)
         }
-        // Corners: the value small, and the colour's symbol under it, both white.
+        // Corners: the value small, and the color's symbol under it, both white.
         val corner = {
             val x = g.index.x + 4
             when (value) {

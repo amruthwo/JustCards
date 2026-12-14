@@ -203,7 +203,7 @@ class RenameTest {
         val s = fresh().ok(Action.Rename("a", "b", "Robert", "🎩", color = 4))
         assertEquals(4, s.players.first { it.id == "b" }.color)
         assertEquals(4, s.ok(Action.Rename("a", "b", "Bob", "🎩")).players.first { it.id == "b" }.color)
-        // The colour is left out of the JSON when unchanged, so older hosts and the pinned protocol shape are unaffected.
+        // The color is left out of the JSON when unchanged, so older hosts and the pinned protocol shape are unaffected.
         assertTrue("color" !in Wire.json.encodeToString(Action.serializer(), Action.Rename("a", "b", "Bob", "🎩")))
     }
 }

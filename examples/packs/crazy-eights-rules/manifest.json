@@ -1,0 +1,30 @@
+{
+ "format": "1.1",
+ "kind": "game",
+ "id": "justcards.crazy-eights-rules",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Crazy Eights (as rules)",
+ "summary": "Crazy Eights written with the shedding template. Copy it in the deck builder to make your own matching game.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "tutorial",
+  "family",
+  "rules"
+ ],
+ "requires": [
+  "rules:shedding@1"
+ ],
+ "players": {
+  "min": 2,
+  "max": 7
+ },
+ "minutes": 15,
+ "thumbnail": "thumb.webp"
+}

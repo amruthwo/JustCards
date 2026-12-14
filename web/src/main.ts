@@ -552,7 +552,7 @@ $("cards").addEventListener("pointermove", (e) => {
   if (next !== passTo) { passTo = next; if (next) tick(); drawLabels(); }
 });
 
-/** The other player whose seat a card from [s] would be given to if dropped with its centre at (cx, cy). */
+/** The other player whose seat a card from [s] would be given to if dropped with its center at (cx, cy). */
 function seatAt(s: Slot, cx: number, cy: number): string | undefined {
   if (!areas || (s.zone !== handId(me) && s.zone !== TABLE)) return undefined;
   const m = areas.cardW * 0.18;
@@ -589,7 +589,7 @@ function near(x: number, y: number, r: Rect, m: number) { return x > r.x - m && 
 function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (!areas) return null;
   if (solitaire()) {
-    // The pile under the card's centre, or failing that the nearest one it overlaps.
+    // The pile under the card's center, or failing that the nearest one it overlaps.
     const m = areas.cardW * 0.3;
     const hits = [...areas.extra].filter(([id, r]) => id !== s.zone && near(cx, cy, r, m));
     if (!hits.length) return null;
@@ -668,7 +668,7 @@ function effects(prev: PlayerView, v: PlayerView) {
 document.addEventListener("pointerdown", unlockAudio, { capture: true });
 
 // ---------------------------------------------------------------- confetti
-/** A burst of confetti in the theme's colours from both bottom corners. Skipped with reduced motion. */
+/** A burst of confetti in the theme's colors from both bottom corners. Skipped with reduced motion. */
 function confetti() {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const c = document.createElement("canvas");
@@ -796,7 +796,7 @@ function openSettings() {
     b.type = "button";
     b.className = "swatch";
     b.style.background = c;
-    b.setAttribute("aria-label", `Colour ${i}`);
+    b.setAttribute("aria-label", `Color ${i}`);
     b.setAttribute("aria-pressed", String(prefs.color === i));
     b.onclick = () => { prefs.color = i; openSettings(); };
     colors.appendChild(b);

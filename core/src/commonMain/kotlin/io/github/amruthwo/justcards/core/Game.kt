@@ -9,7 +9,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * Something a player can do now, offered by the game so that clients (the web page, Android guests) can show game
- * buttons without knowing any rules. [enabled] false means it is shown greyed out with [reason] as the explanation.
+ * buttons without knowing any rules. [enabled] false means it is shown grayed out with [reason] as the explanation.
  * [cards]: shown only while exactly these cards (or a subset, see [Option.matches]) are selected, such as "Play"
  * for a card in your hand or "Ask Bob for 7s" while a 7 is selected. [primary] marks the most likely choice.
  * [selection]: a [Action.Move] the client sends with the selected cards in place of its own (empty) list, such as

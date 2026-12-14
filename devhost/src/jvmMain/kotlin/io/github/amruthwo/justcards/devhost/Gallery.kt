@@ -26,7 +26,7 @@ import java.io.File
  * app checks it; the index and thumbnails are written from the packs, never by hand. The same run is the pull request
  * check: it fails on any refused pack, a file not named <id>-<version>.jcdx, a pack over 10 MB, two files for one
  * version, a game needing a deck the gallery doesn't have, or (with a base index) an update that doesn't raise its
- * version. Licences aren't judged: the report lists each picture's credit for the reviewer.
+ * version. Licenses aren't judged: the report lists each picture's credit for the reviewer.
  */
 object Gallery {
     private const val MAX = 10 * 1024 * 1024
@@ -108,7 +108,7 @@ object Gallery {
         // The reviewer's report.
         for ((f, p, bytes) in latest) {
             val m = p.manifest
-            println("${f.name}: ${m.kind} \"${m.name.get(m.language, m.language)}\" by ${m.author.name}, ${bytes.size / 1024} KB, audience ${m.audience}, licence ${m.license}")
+            println("${f.name}: ${m.kind} \"${m.name.get(m.language, m.language)}\" by ${m.author.name}, ${bytes.size / 1024} KB, audience ${m.audience}, license ${m.license}")
             if (bytes.size > RECOMMENDED) println("  note: over the recommended 5 MB")
             m.basedOn?.let { println("  based on ${it.id} version ${it.version}${it.author?.let { a -> " by $a" } ?: ""}") }
             val pictures = p.files.keys.filter { it.startsWith("img/") }

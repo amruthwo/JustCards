@@ -43,7 +43,7 @@ export const tokens = themesJson as unknown as {
   avatarEmoji: string[];
 };
 
-/** The circle colour for a player's colour index; 0 and unknown values get a stable pick from [fallback]. */
+/** The circle color for a player's color index; 0 and unknown values get a stable pick from [fallback]. */
 export function avatarColor(color: number, fallback = 0): string {
   const n = tokens.avatarColors.length - 1;
   const i = color >= 1 && color <= n ? color : 1 + (((fallback % n) + n) % n);

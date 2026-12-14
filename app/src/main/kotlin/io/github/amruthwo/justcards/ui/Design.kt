@@ -22,7 +22,7 @@ data class CardGeometry(
 ) {
     @Serializable data class IndexSpec(val x: Float, val rankBaseline: Float, val rankSize: Float, val pipTop: Float, val pipSize: Float)
     @Serializable data class PipSpec(val size: Float, val aceSize: Float, val layouts: Map<String, List<List<Float>>>)
-    /** Switcheroo's deck: colours, each colour's symbol, action glyphs, and sizes in card units. */
+    /** Switcheroo's deck: colors, each color's symbol, action glyphs, and sizes in card units. */
     @Serializable data class SwitchSpec(
         val colours: Map<String, String>, val wild: String, val symbols: Map<String, String>, val glyphs: Map<String, String>,
         val panel: Panel, val centreText: Float, val cornerText: Float, val cornerSymbol: Float, val wheel: Float,
@@ -30,7 +30,7 @@ data class CardGeometry(
     @Serializable data class CourtSpec(val insetX: Float, val insetY: Float, val radius: Float, val letterSize: Float, val pipSize: Float)
 }
 
-/** design/themes.json: colours, motion and layout tokens shared with the web client. */
+/** design/themes.json: colors, motion and layout tokens shared with the web client. */
 @Serializable
 data class DesignTokens(
     val themes: List<ThemeSpec>,
@@ -38,11 +38,11 @@ data class DesignTokens(
     val fourColorDark: Map<String, String>,
     val motion: Motion,
     val layout: Layout,
-    /** Profile circle colours; index 0 means "let the host pick". */
+    /** Profile circle colors; index 0 means "let the host pick". */
     val avatarColors: List<String>,
     val avatarEmoji: List<String>,
 ) {
-    /** The circle colour for a player's [color] index (wraps; 0 and unknown get a stable pick from [fallback]). */
+    /** The circle color for a player's [color] index (wraps; 0 and unknown get a stable pick from [fallback]). */
     fun avatar(color: Int, fallback: Int = 0): String {
         val n = avatarColors.size - 1
         val i = if (color in 1..n) color else 1 + Math.floorMod(fallback, n)
@@ -80,7 +80,7 @@ data class ThemeSpec(
     )
 }
 
-/** "#RRGGBB" to a Compose colour. */
+/** "#RRGGBB" to a Compose color. */
 fun hex(s: String): Color = Color(0xFF000000 or s.removePrefix("#").toLong(16))
 
 /** Loaded once from assets; tiny files. */

@@ -1,7 +1,8 @@
-# The `.jcdx` format (draft 1)
+# The `.jcdx` format
 
-Status: **version 1.0, approved 2026-12-12.** Later versions may add to it, but may not change what a 1.0 file means.
-Section 13 (rule templates) is a preview and not part of 1.0.
+Status: **version 1.1, approved 2026-12-13.** Version 1.0 was approved 2026-12-12; 1.1 adds rule templates (section 13,
+starting with `shedding@1`), deal counts by players (section 6), and American spellings for the three words 1.0 spelled
+the British way (section 10). It changes nothing a 1.0 file means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
 pictures, the rule sheet, and the credits. People make them in the deck builder on the website or in the app, share
@@ -16,12 +17,12 @@ Contents
 5. [Card faces](#5-card-faces)
 6. [game.json](#6-gamejson)
 7. [Rule sheets](#7-rule-sheets)
-8. [Credits and licences](#8-credits-and-licences)
+8. [Credits and licenses](#8-credits-and-licences)
 9. [Limits](#9-limits)
 10. [Versioning and features](#10-versioning-and-features)
 11. [How the app uses a pack](#11-how-the-app-uses-a-pack)
 12. [The gallery](#12-the-gallery)
-13. [Rule templates (preview, not in 1.0)](#13-rule-templates-preview-not-in-10)
+13. [Rule templates (1.1)](#13-rule-templates-11)
 14. [Examples](#14-examples)
 15. [Decisions](#15-decisions)
 
@@ -33,7 +34,7 @@ Contents
   refused as a whole, with a reason the person can understand.
 - **Small.** The cheapest card is one the app already has (built-in decks). Next is a card described as shapes and text
   (a few hundred bytes). Pictures come last, and the builder shrinks them.
-- **Credits travel with the art.** Each picture can name its author, source and licence. Editing or re-exporting a pack keeps them.
+- **Credits travel with the art.** Each picture can name its author, source and license. Editing or re-exporting a pack keeps them.
 - **Old apps fail politely.** A file says which features it needs. An app that lacks one says "this needs a newer Just Cards"
   instead of playing the game wrong.
 
@@ -56,7 +57,7 @@ kitchen-rummy.jcdx
 ```
 
 - The first entry is `mimetype`, stored without compression, the same trick EPUB and OpenDocument use. A program can
-  recognise the file from its first bytes without unpacking it.
+  recognize the file from its first bytes without unpacking it.
 - Entries use only **stored** (no compression) or **deflate**. JSON and Markdown should be deflated (they shrink a lot);
   pictures should be stored, because PNG, WebP and JPEG are already compressed and deflating them again saves nothing.
 - Not allowed: encryption, ZIP64, multi-part archives, symbolic links, directories as entries with data, duplicate names,
@@ -108,7 +109,7 @@ kitchen-rummy.jcdx
 | `summary` | no | Text or translations. One or two sentences, at most 200 characters. |
 | `language` | yes | The language used when a translation is missing. A BCP 47 tag such as `en` or `pt-BR`. |
 | `author` | yes | `name`, and optionally `url`. No email addresses: the gallery is public. |
-| `license` | yes | An SPDX licence expression for the pack's own text and data (section 8). Pictures carry their own credits. |
+| `license` | yes | An SPDX license expression for the pack's own text and data (section 8). Pictures carry their own credits. |
 | `players` | game packs | `min` and `max`, 1 to 12. |
 | `audience` | yes | `"kids"`, `"mixed"` or `"adults"`, the same three levels the host chooses from. |
 | `tags` | no | Up to 8 lowercase words, for search. |
@@ -136,8 +137,8 @@ carrying it (section 6).
   "name": "Pantry deck",
   "shape": { "width": 250, "height": 350, "radius": 16 },
   "suits": [
-    { "id": "jam",    "name": "Jam",    "colour": "#B3261E", "symbol": "jam" },
-    { "id": "bread",  "name": "Bread",  "colour": "#8B5A2B", "symbol": "bread" }
+    { "id": "jam",    "name": "Jam",    "color": "#B3261E", "symbol": "jam" },
+    { "id": "bread",  "name": "Bread",  "color": "#8B5A2B", "symbol": "bread" }
   ],
   "ranks": [
     { "id": "1", "name": "One", "label": "1", "value": 1 },
@@ -160,7 +161,7 @@ carrying it (section 6).
 | `id` | Unique within the pack, `a-z 0-9 -`. |
 | `name` | Text or translations. |
 | `shape` | The card's size in design units, and its corner radius. Every position on a card is in these units. Default `250 x 350`, radius 16, the size our own cards are designed at. A tarot-shaped deck might use `250 x 430`. The ratio must be between 1:2 and 2:1. |
-| `suits` | Optional. The deck's own suits. Each has an `id`, a `name`, a `colour` and a `symbol` (a name from `symbols`). The four standard suits are always available as `S`, `H`, `D`, `C` with our own symbols, so a deck that uses them lists nothing. |
+| `suits` | Optional. The deck's own suits. Each has an `id`, a `name`, a `color` and a `symbol` (a name from `symbols`). The four standard suits are always available as `S`, `H`, `D`, `C` with our own symbols, so a deck that uses them lists nothing. |
 | `ranks` | Optional. The deck's own ranks, in order from low to high. `label` is what the corner shows (at most 3 characters). `value` is a whole number that templates and sorting may use. The standard ranks `A 2 … 10 J Q K` and `joker` are always available; a rank the deck lists with the same id (such as `"2"`) replaces the standard one in that deck. |
 | `symbols` | Optional. Named shapes the deck's cards can use, as path data (section 5.4). |
 | `styles` | Optional. Reusable face designs with blanks to fill in (section 5.3). |
@@ -194,7 +195,7 @@ A face is one of three things. They can be mixed in one deck.
 ```
 
 - The picture fills the card and is cropped to its shape (and its rounded corners). It should already be in the deck's
-  aspect ratio; if it isn't, it is scaled to cover the card and centred.
+  aspect ratio; if it isn't, it is scaled to cover the card and centered.
 - **Sheets:** `cell` picks one picture from a grid. The sheet is declared once in the deck:
   `"sheets": { "img/sheet-1.webp": { "columns": 10, "rows": 7 } }`. Cells count from 0, left to right, then top to bottom.
   Print-and-play and tabletop simulator decks are often made this way, so people can bring what they have.
@@ -215,7 +216,7 @@ A face built from elements, drawn by the app at any size. This is how our own ca
   "elements": [
     { "type": "rect",   "x": 20, "y": 20, "w": 210, "h": 310, "radius": 10, "stroke": "#2B2D42", "strokeWidth": 4 },
     { "type": "symbol", "name": "jam", "x": 75, "y": 125, "w": 100, "h": 100, "fill": "#B3261E" },
-    { "type": "text",   "text": "Spread it", "x": 125, "y": 290, "size": 28, "align": "centre", "font": "display" },
+    { "type": "text",   "text": "Spread it", "x": 125, "y": 290, "size": 28, "align": "center", "font": "display" },
     { "type": "path",   "path": "M0 0 L250 0 L250 40 Z", "fill": "#B3261E80" },
     { "type": "image",  "image": "img/jar.webp", "x": 50, "y": 60, "w": 150, "h": 150 }
   ]
@@ -229,12 +230,12 @@ Elements are drawn in order, later ones on top.
 | `rect` | `x y w h`, optional `radius`, `fill`, `stroke`, `strokeWidth`. |
 | `ellipse` | `x y w h` (the box it fills), `fill`, `stroke`, `strokeWidth`. |
 | `path` | `path` (section 5.4), optional `viewBox` `[x, y, w, h]` and box `x y w h` to place it (default: card units, no scaling), `fill`, `stroke`, `strokeWidth`. |
-| `symbol` | `name` from the deck's `symbols` or a suit id (`"S"`, `"jam"`), box `x y w h`, optional `fill` (default the suit's colour), optional `rotate` (0 or 180). |
-| `text` | `text` (text or translations), `x y` (the baseline point), `size`, `align` (`start`, `centre`, `end`), optional `font` (`display` or `body`: the app's own two fonts), `weight` (`normal`, `bold`), `colour`, `maxWidth` (shrinks to fit), `rotate` (0 or 180). At most 200 characters. |
+| `symbol` | `name` from the deck's `symbols` or a suit id (`"S"`, `"jam"`), box `x y w h`, optional `fill` (default the suit's color), optional `rotate` (0 or 180). |
+| `text` | `text` (text or translations), `x y` (the baseline point), `size`, `align` (`start`, `center`, `end`), optional `font` (`display` or `body`: the app's own two fonts), `weight` (`normal`, `bold`), `color`, `maxWidth` (shrinks to fit), `rotate` (0 or 180). At most 200 characters. |
 | `image` | `image` (and `cell` for sheets), box `x y w h`, optional `fit` (`cover` or `contain`). This is how layered cards work: a drawn frame, one picture of art, drawn text. |
 | `pips` | The standard pip layout for the card's rank (as on our playing cards), drawn with the card's suit symbol. Optional `area` `x y w h`. Only for ranks 2 to 10 or their own ranks with a `value` of 1 to 10. |
 
-- Colours are `#RRGGBB` or `#RRGGBBAA`.
+- Colors are `#RRGGBB` or `#RRGGBBAA`.
 - Numbers are in card units and may have decimals.
 - The corner index is added by the app afterwards (unless `corner` is false), so a drawing does not need to include it.
 
@@ -248,14 +249,14 @@ Most decks draw many cards the same way. A deck's `styles` holds named designs; 
     "background": "#FFFFFF",
     "elements": [
       { "type": "pips" },
-      { "type": "text", "text": "{rank.label}", "x": 125, "y": 335, "size": 30, "align": "centre", "colour": "{suit.colour}" }
+      { "type": "text", "text": "{rank.label}", "x": 125, "y": 335, "size": 30, "align": "center", "color": "{suit.color}" }
     ]
   },
   "portrait": {
     "background": "#FFF8E7",
     "elements": [
       { "type": "image", "image": "{art}", "x": 30, "y": 50, "w": 190, "h": 250 },
-      { "type": "text", "text": "{name}", "x": 125, "y": 330, "size": 24, "align": "centre", "font": "display" }
+      { "type": "text", "text": "{name}", "x": 125, "y": 330, "size": 24, "align": "center", "font": "display" }
     ]
   }
 }
@@ -266,7 +267,7 @@ Most decks draw many cards the same way. A deck's `styles` holds named designs; 
 { "id": "jam-q", "suit": "jam", "rank": "Q", "name": "Queen of Jam", "face": { "style": "portrait", "art": "img/queen-of-jam.webp" } }
 ```
 
-- Blanks are `{name}`, `{label}`, `{rank.label}`, `{rank.name}`, `{suit.name}`, `{suit.colour}`, `{suit.symbol}`, and any
+- Blanks are `{name}`, `{label}`, `{rank.label}`, `{rank.name}`, `{suit.name}`, `{suit.color}`, `{suit.symbol}`, and any
   other key given in the card's `face` (such as `art` above). An unknown blank is an error.
 - A style may not use another style.
 - This is the main space saver for picture decks: one frame and twelve pieces of art can stand in for 54 full pictures.
@@ -279,8 +280,9 @@ is at most 8,000 characters, and a deck's paths at most 200 KB in total. Fill ru
 
 ## 6. game.json
 
-Version 1.0 games are **freestyle with helpers**: the app sets up the table and can keep turns and scores, and the players
-enforce the rules, as with a real deck. Rule templates come later (section 13) and use the same file.
+A game is either **freestyle with helpers** (`"mode": "freestyle"`): the app sets up the table and can keep turns and
+scores, and the players enforce the rules, as with a real deck; or, from 1.1, a **rules** game (`"mode": "rules"`) that
+picks a template and the app keeps the rules (section 13). Both use this file.
 
 ```json
 {
@@ -300,20 +302,30 @@ enforce the rules, as with a real deck. Rule templates come later (section 13) a
   "turns": { "show": true, "direction": "clockwise", "first": "left-of-dealer" },
   "score": { "show": true, "start": 0, "goal": 500, "lowWins": false },
   "tokens": [
-    { "id": "chip", "name": "Chip", "colour": "#F2C14E", "each": 10 }
+    { "id": "chip", "name": "Chip", "color": "#F2C14E", "each": 10 }
   ]
 }
 ```
 
 | Field | Meaning |
 |---|---|
-| `mode` | `"freestyle"` in 1.0. `"rules"` is reserved for templates (section 13). |
+| `mode` | `"freestyle"`, or `"rules"` (1.1) for a template game: then `template` and `parts` too, and `turns` and `score` are left out (section 13). |
 | `decks` | What goes into the draw pile. Each item is one of: `builtin:standard` (optional `jokers` 0 to 2, `copies`, `ranks` and `suits` to keep only some, for example a 32-card deck), `builtin:tarot`, `builtin:switcheroo`, a deck in this pack (`"deck": "pantry"`), or a deck in another pack (below). `copies` (default 1) repeats the whole deck. |
 | `zones` | Places on the table besides the draw pile, the discard pile and the hands, which every game has. `kind`: `pile` (a stack) or `row` (cards side by side). `owner`: absent for shared, `"each"` for one per player. `visibility`: `public`, `owner` or `hidden`. `layout`: `stack`, `spread` or `fan`. At most 12 zones. |
-| `deal` | Steps run in order at the start of each hand. `to`: `hands`, `discard`, a zone id, or `table`. `count`: per player for `hands` and `each`-owned zones, otherwise in total. `faceUp`: default false. `count: "all"` deals out the whole deck. |
+| `deal` | Steps run in order at the start of each hand. `to`: `hands`, `discard`, a zone id, or `table`. `count`: per player for `hands` and `each`-owned zones, otherwise in total. `faceUp`: default false. `count: "all"` deals out the whole deck. From 1.1, `count` may also give numbers by how many play (below). |
 | `turns` | Optional helper: the app shows whose turn it is and a "done" button passes it on. `direction`: `clockwise` or `counterclockwise`. `first`: `left-of-dealer`, `dealer` or `random`. |
 | `score` | Optional helper: a score sheet the host keeps. `start`, optional `goal`, and `lowWins` for games where the lowest score wins. |
-| `tokens` | Optional counters and chips: `id`, `name`, `colour` or `image`, and `each` (how many each player starts with) or `shared` (how many sit in the middle). At most 8 kinds. |
+| `tokens` | Optional counters and chips: `id`, `name`, `color` or `image`, and `each` (how many each player starts with) or `shared` (how many sit in the middle). At most 8 kinds. |
+
+**Deal counts by players (1.1)**
+
+```json
+{ "to": "hands", "count": { "2": 7, "3-4": 6, "5+": 5 } }
+```
+
+Keys are a number of players (`"2"`), a range (`"3-4"`) or a number and up (`"5+"`). Every player count the manifest
+allows must be covered. This works in freestyle and rules games alike. A pack that uses it says `"format": "1.1"`;
+an app that only reads 1.0 refuses it (it can't read the count) rather than dealing the wrong number.
 
 **A deck from another pack**
 
@@ -335,7 +347,7 @@ from the phone that shared the game. When a game is shared phone to phone, the d
 - At most 200 KB per language.
 - A game without a rule sheet still loads; the app shows the summary instead.
 
-## 8. Credits and licences
+## 8. Credits and licenses
 
 ```json
 "credits": [
@@ -360,13 +372,13 @@ from the phone that shared the game. When a game is shared phone to phone, the d
 - A picture appears in at most one credit. Pictures without a credit are allowed: people make decks from whatever pictures
   they like for their own use. The app shows "no credit given" for them.
 - `license` is an SPDX expression. Public domain works use `LicenseRef-PD`; CC0 uses `CC0-1.0`; `NOASSERTION` means
-  the licence is not known.
+  the license is not known.
 - The manifest's `license` covers the pack's own data and text, such as the rule sheet and the drawings. It is usually the
   creator's choice. The builder suggests `CC-BY-4.0`.
 - The app shows the credits on the pack's page and on the table's info screen.
 - Editing a pack keeps every credit for pictures that are still in it, and sets `basedOn`. The editor never removes a credit
   for a picture it keeps.
-- The app never refuses a pack because of its licence or missing credits. The gallery owner decides what is merged (section 12).
+- The app never refuses a pack because of its license or missing credits. The gallery owner decides what is merged (section 12).
 
 ## 9. Limits
 
@@ -403,13 +415,19 @@ Other checks:
   with a feature it doesn't know, naming it. Feature names are lowercase with a version, such as `sheets@1`.
 - Exporters write the lowest `format` and the shortest `requires` list that fit the pack.
 
+**Spellings.** From 1.1 the format uses American English: `color` (a suit's, a token's, a text element's),
+`"align": "center"`, and the blank `{suit.color}`. Version 1.0 wrote `colour`, `centre` and `{suit.colour}`; readers
+accept those forever, so every 1.0 pack still opens. A pack that uses the new spellings says `"format": "1.1"` (an app
+that only reads 1.0 would not find its colors). The deck builder writes the new spellings, and changes them when it
+opens an older pack.
+
 Feature names defined so far:
 
 | Feature | Meaning |
 |---|---|
 | (none) | Format 1.0 as written here: pictures, drawings, styles, sheets, freestyle games. Needs no entry. |
-| `rules:<template>@<n>` | Reserved for rule templates (section 13), such as `rules:shedding@1`. |
-| `part:<name>@<n>` | Reserved for template parts, such as `part:effect.skip@1`. |
+| `rules:shedding@1` | 1.1. The shedding template, version 1 (section 13.4). Every rules game lists its template here. |
+| `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
 
@@ -434,7 +452,7 @@ This section describes the implementation; it doesn't change the file format.
   symbols turned into paths and text in one language. It serves the pictures at `/packs/<key>/img/...`, with
   "never changes" caching. Clients draw from those; they never read the pack format themselves.
 - **Card shape:** a deck's cards are drawn at their own shape, as large as fits in the app's standard card space
-  and centred: a tarot-shaped card is as tall as the others and narrower, with the table showing at its sides. Cards
+  and centered: a tarot-shaped card is as tall as the others and narrower, with the table showing at its sides. Cards
   on the table keep one size of space whatever their shape. A deck that uses the theme's back shows that back at the
   standard shape.
 - **Backs:** each face-down pack card names its back in the view (`CardView.back`): `pack/<key>/<deck>` for its
@@ -458,8 +476,8 @@ This section describes the implementation; it doesn't change the file format.
 - Packs live in the repository under `docs/gallery/` and are served by GitHub Pages. New packs and updates arrive as pull
   requests, which the repository owner reviews and merges.
 - An automatic check runs on every pull request: the section 9 limits, the schema, the audience rating, and a unique `id`
-  with a higher `version` for updates. It also lists each picture's credit and licence (or "none given") for the
-  reviewer. Licences are not checked automatically: the repository owner screens each pull request and decides.
+  with a higher `version` for updates. It also lists each picture's credit and license (or "none given") for the
+  reviewer. Licenses are not checked automatically: the repository owner screens each pull request and decides.
 - Packs of every audience rating are accepted. `adults` packs are listed in the index with their rating, and the app and the
   website hide them unless the host's audience setting allows them.
 - `docs/gallery/index.json` lists every pack, so the app and the website can browse without downloading packs:
@@ -495,43 +513,161 @@ This section describes the implementation; it doesn't change the file format.
 - Browsing the gallery is the app's second use of the internet, after update checks. It happens only when the person opens
   the gallery.
 
-## 13. Rule templates (preview, not in 1.0)
+## 13. Rule templates (1.1)
 
-This section shows where the format is going, so that 1.0 leaves room for it. It is not part of 1.0 and will be specified
-and reviewed separately.
+A rules game picks a **template**, a family of games the app knows how to run, and sets it up from **parts**: each part
+is a closed list of choices with a few settings. The app then keeps the rules: it refuses moves that aren't allowed and
+says why, runs the turns, deals the next round, keeps the score, plays computer players, and offers hints, as it does
+for its built-in games.
 
-A game with `"mode": "rules"` picks a **template**, a family of games the app knows how to run, and builds the game from
-**parts**: small, named pieces of rules, each from a fixed list, each with settings.
+There is no scripting: a pack can only choose from what the template offers. That keeps packs safe and small, and means
+a game made today still plays the same in later versions of the app.
+
+### 13.1 In the files
+
+- `manifest.json`: `"format": "1.1"`, and `requires` lists the template, such as `["rules:shedding@1"]`.
+- `game.json`: `"mode": "rules"`, `"template": "shedding@1"`, and `"parts"`. `decks`, `deal`, `zones` and `tokens` work
+  as in freestyle games (zones and tokens are only scenery the template doesn't use). `turns` and `score` are left out:
+  the template's own parts replace them.
+- An app with only 1.0 refuses such a pack with "This pack needs a newer Just Cards" (it checks both `mode` and
+  `requires`).
+- One version per template: new parts or effects make a new version (`shedding@2`), and a pack names the one it needs.
+
+### 13.2 Choosing cards: selectors
+
+Parts often say "these cards". A **selector** picks them by the deck's own ids:
+
+```json
+{ "rank": "8" }                       // every 8
+{ "rank": ["skip", "draw2"] }         // a pack's own ranks
+{ "suit": "hearts", "rank": "Q" }     // the queen of hearts
+{ "card": ["swap"] }                  // particular cards by id (pack decks)
+{ "joker": true }                     // jokers
+```
+
+All the fields given must match. In a pack deck, `suit` and `rank` are the deck's ids; in the built-in decks they are
+the usual ones (`S H D C`, `A 2 … 10 J Q K`).
+
+In the Switcheroo deck (`builtin:switcheroo`) the suits are its colors (`coral gold teal plum`), the ranks are
+`1` to `9`, `skip`, `reverse`, `draw2`, `wild`, `wild4` and `swap`, and card ids are names such as `teal-7` and `wild`.
+Jokers in the standard deck have the rank `joker` and no suit.
+
+### 13.3 Templates
+
+| Template | Status | Games like |
+|---|---|---|
+| `shedding@1` | 1.1 | Crazy Eights, Switcheroo, and other family games where you match the pile and the first out wins. |
+| trick-taking, collecting, rummy | planned | Hearts, Spades and Euchre; Go Fish; Ladder Rummy. Each gets its own review first. |
+
+Games that don't fit a template stay freestyle, with the turn and score helpers.
+
+### 13.4 The shedding template (`shedding@1`)
+
+Games where you play cards from your hand onto a pile by matching it, and the first out wins: Crazy Eights, and our
+Switcheroo, and many family games.
 
 ```json
 {
   "mode": "rules",
   "template": "shedding@1",
-  "decks": [{ "deck": "pantry" }],
-  "deal": [{ "to": "hands", "count": 7 }, { "to": "discard", "count": 1, "faceUp": true }],
+  "decks": [{ "deck": "builtin:standard" }],
+  "deal": [{ "to": "hands", "count": { "2": 7, "3+": 5 } }],
   "parts": {
-    "match": { "any": ["suit", "rank"] },
-    "draw": { "when": "cannot-play", "count": 1, "thenMayPlay": true },
-    "cards": [
-      { "cards": { "rank": "8" }, "wild": true, "then": [{ "effect": "choose-suit" }] },
-      { "cards": { "rank": "2" }, "then": [{ "effect": "draw", "who": "next", "count": 2, "stack": true }] },
-      { "cards": { "label": "S" }, "then": [{ "effect": "skip" }] },
-      { "cards": { "label": "R" }, "then": [{ "effect": "reverse" }] }
+    "start":  { "turnUp": 1, "notWith": [{ "rank": "8" }] },
+    "match":  { "by": ["suit", "rank"] },
+    "draw":   { "count": 1, "thenMayPlay": true, "mayDrawInstead": true },
+    "cards":  [
+      { "cards": { "rank": "8" }, "wild": true, "effects": [{ "effect": "choose-suit" }] }
     ],
-    "end": { "when": "hand-empty" },
-    "score": { "loserPoints": "card-values", "goal": 100, "lowWins": true },
-    "call": { "name": "Last card!", "penalty": 2 }
+    "score":  { "kind": "cards-left" },
+    "announce": { "at": 1, "text": "1 card!" }
   }
 }
 ```
 
-- Planned templates, each built on a family of games we already have: **shedding** (from Crazy Eights and Switcheroo),
-  **trick-taking** (from Hearts, Spades and Euchre), **rummy** (from Ladder Rummy), and **collecting** (from Go Fish).
-- Each part is a closed list of choices. The effect list for shedding would start with skip, reverse, draw N, choose suit or
-  colour, swap hands, play again, and pass a card, and grow from release to release.
-- A file lists the template and every part it uses in `requires`, so an older app can refuse it clearly.
-- The same JSON could describe some of our built-in games, which would then double as gallery examples.
-- Games that don't fit a template stay freestyle, with the turn and score helpers.
+That is all of Crazy Eights. The parts:
+
+| Part | Settings | Default |
+|---|---|---|
+| `start` | `turnUp`: cards turned up to start the pile (0 or 1). `notWith`: selectors of cards that can't start it (they go back in the deck and another is turned). | `turnUp` 1 |
+| `match` | `by`: any of `"suit"`, `"rank"`. A card may be played if it matches the top card in any listed way, or is wild. After a wild, the called suit takes the place of the top card's. | `["suit", "rank"]` |
+| `draw` | `count`: how many to draw when you can't play (a number, or `"until-playable"`). `thenMayPlay`: after drawing you may still play a card that fits (otherwise drawing ends your turn). `mayDrawInstead`: you may draw even when you could play. | 1, true, true |
+| `cards` | Special cards: a list of `{ "cards": selector, "wild": bool, "effects": [...] }`. The first entry that matches a played card applies. | none |
+| `stack` | `{ "effects": ["draw"] }`: a player told to draw may instead play a card with the same effect, passing the total on. | off |
+| `score` | `kind`: `"none"`, `"cards-left"` (each player's cards in hand; lowest wins), or `"points"` (the winner scores the values of everyone's cards left; `values` can map ranks to points, otherwise each rank's `value`). Rounds: `goal` plays rounds until someone reaches it; `rounds` plays that many rounds and then the best total wins (lowest for `"cards-left"`, highest for `"points"`). Give one of them, or neither for a single round. | `"cards-left"`, one round |
+| `announce` | A badge by a player's name when they have `at` cards left, with `text` (at most 20 characters). `at` 0 turns it off. | `at` 1, "1 card!" |
+| `refill` | When the deck runs out, the pile (all but its top card) is shuffled into a new deck. Always on in 1.1. | on |
+
+**Effects** (closed list for `shedding@1`):
+
+| Effect | What it does |
+|---|---|
+| `skip` | The next player misses their turn. |
+| `reverse` | Play goes the other way. With two players it works like `skip` (setting `"twoPlayers": "skip"` or `"none"`). |
+| `draw` | `count`: the next player draws that many and misses their turn (unless `stack` lets them pass it on). |
+| `choose-suit` | The player who played it calls the suit (or color, in a pack deck) to follow. |
+| `swap-hands` | The player who played it trades hands with a player they choose. |
+| `play-again` | The same player takes another turn. |
+| `everyone-draws` | `count`: every other player draws that many. |
+| `pass-hands` | Everyone passes their whole hand to the next player: `"direction"`: `"left"`, `"right"`, or `"play"` (the way play is going, the default). |
+| `discard-matching` | The player who played it also discards every card in their hand of the same suit (or color) as the card just played, onto the pile. After `choose-suit`, the called suit is used. If that empties their hand, they're out as usual. |
+
+Effects run in the order given, so `[{ "effect": "choose-suit" }, { "effect": "draw", "count": 4 }]` is a wild draw
+four.
+
+**What the template gives for free:** turn order with the seating circle and direction; the table layout (deck, pile,
+hands); "why not" messages from the deck's own names ("That doesn't match the Red 7 or the called color, Blue");
+computer players (they play the same way as in Switcheroo: get rid of action cards at the right time, keep wilds
+for later, call the color they hold most of); hints; the turn sound and win/lose cues; rounds and the score sheet.
+
+**Points.** With `"kind": "points"`, a card is worth its entry in `values` (by rank id), else its rank's `value` in a
+pack deck, else: in the standard deck, A 1, 2 to 10 their number, J Q K 10, joker 25; in the Switcheroo deck, numbers
+their number, action cards 20, wild cards 50.
+
+**Rounds.** With `goal` or `rounds`, the scores are running totals; between rounds the table shows the result and
+anyone taps Next round, and the next player along starts the next round.
+
+**More about the effects.** `pass-hands` takes `"direction"`: `"left"` (to the next seat), `"right"`, or `"play"` (the
+way play is going, the default). `discard-matching` puts the other cards under the one just played, so it stays on
+top. A `draw` effect with `stack` on doesn't make the next player miss a turn at once: they either play a card with a
+`draw` effect (it needn't match), passing on the total plus its own, or take the total and miss their turn.
+
+**Not in `shedding@1`.** A real "last card" call, with a Catch! button and a penalty for forgetting, needs a fair way to
+decide who tapped first between phones; it may come in a later version. People at the table can call it out loud.
+
+The app checks a pack's parts when it opens it, and names anything that doesn't fit: an effect it doesn't know, a
+rank no card in the game has, `goal` and `rounds` both given, and so on. The tarot deck can't be used with this
+template.
+
+### 13.5 Our built-in games as examples
+
+Crazy Eights is the example at the start of 13.4. Switcheroo, with `"decks": [{ "deck": "builtin:switcheroo" }]` and seven cards each:
+
+```json
+"parts": {
+  "start":  { "turnUp": 1, "notWith": [{ "rank": ["skip", "reverse", "draw2", "wild", "wild4", "swap"] }] },
+  "match":  { "by": ["suit", "rank"] },
+  "cards":  [
+    { "cards": { "rank": "skip" },    "effects": [{ "effect": "skip" }] },
+    { "cards": { "rank": "reverse" }, "effects": [{ "effect": "reverse", "twoPlayers": "skip" }] },
+    { "cards": { "rank": "draw2" },   "effects": [{ "effect": "draw", "count": 2 }] },
+    { "cards": { "rank": "wild" },  "wild": true, "effects": [{ "effect": "choose-suit" }] },
+    { "cards": { "rank": "wild4" }, "wild": true, "effects": [{ "effect": "choose-suit" }, { "effect": "draw", "count": 4 }] },
+    { "cards": { "rank": "swap" },  "wild": true, "effects": [{ "effect": "choose-suit" }, { "effect": "swap-hands" }] }
+  ],
+  "score": { "kind": "cards-left" }
+}
+```
+
+The template is built so that Crazy Eights and Switcheroo, written this way, play exactly as the built-in games
+do; a test plays both side by side over many shuffles and compares every move. The built-in games stay
+as they are; the two JSON versions are in the gallery as examples to copy from.
+
+### 13.6 In the deck builder
+
+The Game tab gets a choice at the top: **Freestyle** or **Shedding**. Shedding shows the parts as a form: matching
+checkboxes, the draw rule, a list of special cards (pick cards, tick wild, add effects from a menu), stacking, scoring
+and the badge. "Start from Crazy Eights" and "Start from Switcheroo" fill it in.
 
 ## 14. Examples
 
@@ -564,7 +700,7 @@ A game with `"mode": "rules"` picks a **template**, a family of games the app kn
 
 ### A drawn deck (no pictures, about 6 KB)
 
-Sixty number cards, 1 to 15 in four colours, with one style:
+Sixty number cards, 1 to 15 in four colors, with one style:
 
 ```json
 {
@@ -572,10 +708,10 @@ Sixty number cards, 1 to 15 in four colours, with one style:
   "name": "Number cards",
   "shape": { "width": 250, "height": 350, "radius": 20 },
   "suits": [
-    { "id": "red",  "name": "Red",  "colour": "#C62828", "symbol": "dot" },
-    { "id": "blue", "name": "Blue", "colour": "#1565C0", "symbol": "dot" },
-    { "id": "green","name": "Green","colour": "#2E7D32", "symbol": "dot" },
-    { "id": "gold", "name": "Gold", "colour": "#B8860B", "symbol": "dot" }
+    { "id": "red",  "name": "Red",  "color": "#C62828", "symbol": "dot" },
+    { "id": "blue", "name": "Blue", "color": "#1565C0", "symbol": "dot" },
+    { "id": "green","name": "Green","color": "#2E7D32", "symbol": "dot" },
+    { "id": "gold", "name": "Gold", "color": "#B8860B", "symbol": "dot" }
   ],
   "ranks": [
     { "id": "1", "label": "1", "value": 1 }, { "id": "2", "label": "2", "value": 2 },
@@ -584,11 +720,11 @@ Sixty number cards, 1 to 15 in four colours, with one style:
   "symbols": { "dot": { "path": "M50 0 A50 50 0 1 1 49.9 0 Z", "viewBox": [0, 0, 100, 100] } },
   "styles": {
     "big": {
-      "background": "{suit.colour}",
+      "background": "{suit.color}",
       "elements": [
         { "type": "ellipse", "x": 35, "y": 85, "w": 180, "h": 180, "fill": "#FFFFFF" },
-        { "type": "text", "text": "{rank.label}", "x": 125, "y": 205, "size": 100, "align": "centre",
-          "font": "display", "weight": "bold", "colour": "{suit.colour}" }
+        { "type": "text", "text": "{rank.label}", "x": 125, "y": 205, "size": 100, "align": "center",
+          "font": "display", "weight": "bold", "color": "{suit.color}" }
       ]
     }
   },
@@ -614,7 +750,20 @@ Settled at review, 2026-12-12:
 1. Pack ids are `owner.name`, kept unique by the gallery.
 2. The game file is `game.json` (the plan said `setup.json`).
 3. Packs are at most 10 MB, with the other limits of section 9.
-4. Pictures need no particular licence. Credits are recommended, not required. The repository owner screens gallery
+4. Pictures need no particular license. Credits are recommended, not required. The repository owner screens gallery
    pull requests by hand.
 5. Adult-rated packs are allowed in the gallery and hidden by the audience setting.
 6. One extension, `.jcdx`, for games and deck-only packs, told apart by `kind`.
+
+Settled at review of version 1.1, 2026-12-13 (from the rule templates draft):
+
+7. One version per template (`shedding@2` for new effects), rather than listing effects in `requires`.
+8. Deal counts by players work in freestyle games too.
+9. "Last card" is only a badge in `shedding@1`; a real call waits for a later version.
+10. `shedding@1` has two more effects than first drafted: `pass-hands` and `discard-matching`. "The next card must be
+    higher" belongs in another template.
+11. Scoring is cards left or points, for one round, up to a `goal`, or for a fixed number of `rounds`.
+12. Crazy Eights and Switcheroo stay built in; their JSON versions are gallery examples, and a test plays each against
+    the built-in game over many shuffles and checks every move matches.
+13. American English for the format, like the rest of the app (user, 2026-12-13): `color`, `center`, `{suit.color}`.
+    The 1.0 spellings stay readable.

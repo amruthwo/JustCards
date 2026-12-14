@@ -35,7 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.amruthwo.justcards.Settings
 
-/** A player's picture: their emoji on their coloured circle. [fallback] picks a colour when they chose none. */
+/** A player's picture: their emoji on their colored circle. [fallback] picks a color when they chose none. */
 @Composable
 fun Avatar(emoji: String, color: Int, size: Dp, modifier: Modifier = Modifier, fallback: Int = 0) {
     Box(
@@ -44,7 +44,7 @@ fun Avatar(emoji: String, color: Int, size: Dp, modifier: Modifier = Modifier, f
     ) { Text(emoji, fontSize = (size.value * 0.55f).sp) }
 }
 
-/** Name, emoji and colour, remembered on this device and used at every table. */
+/** Name, emoji and color, remembered on this device and used at every table. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ProfileDialog(onDone: () -> Unit) {
@@ -67,7 +67,7 @@ fun ProfileDialog(onDone: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Avatar(pickEmoji, pickColor, 56.dp, Modifier.align(Alignment.CenterHorizontally))
                 OutlinedTextField(nameField, { nameField = it.take(24) }, label = { Text("Your name") }, singleLine = true)
-                Text("Colour", style = MaterialTheme.typography.labelLarge)
+                Text("Color", style = MaterialTheme.typography.labelLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     for (i in 1 until Design.tokens.avatarColors.size) {
                         val c = hex(Design.tokens.avatarColors[i])
@@ -75,7 +75,7 @@ fun ProfileDialog(onDone: () -> Unit) {
                             Modifier.size(32.dp).clip(CircleShape).background(c)
                                 .border(if (i == pickColor) 3.dp else 0.dp, if (i == pickColor) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
                                 .clickable { pickColor = i }
-                                .semantics { contentDescription = "Colour $i"; selected = i == pickColor },
+                                .semantics { contentDescription = "Color $i"; selected = i == pickColor },
                         )
                     }
                 }

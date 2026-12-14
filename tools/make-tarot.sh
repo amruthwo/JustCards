@@ -35,7 +35,7 @@ for i in range(0, len(titles), 40):
         m = ii["extmetadata"]
         lic = re.sub("<[^>]+>", "", m.get("LicenseShortName", {}).get("value", ""))
         if lic != "Public domain":
-            raise SystemExit(f"{p['title']}: licence is {lic!r}, not public domain")
+            raise SystemExit(f"{p['title']}: license is {lic!r}, not public domain")
         meta[p["title"]] = (ii["thumburl"], ii["sha1"], ii["descriptionurl"])
 missing = [t for t in titles if t not in meta]
 if missing:
@@ -68,7 +68,7 @@ def frame(src, iw, ih):
     return right - left + 1, bottom - top + 1, left, top
 
 def recentre(src, dst, aspect=250 / 419, out_w=400):
-    """Cuts the scan around its printed frame (the outermost dark ink) with an even margin of paper, centred."""
+    """Cuts the scan around its printed frame (the outermost dark ink) with an even margin of paper, centered."""
     iw, ih = map(int, info([src, "-format", "%w %h"]).split())
     fw, fh, fx, fy = frame(src, iw, ih)
     # The paper: the median colour of a thin band just outside the frame (a plain cream when the scan cuts the frame).
@@ -110,7 +110,7 @@ with open("assets/cards-tarot/SOURCES.md", "w") as f:
             "Rider-Waite-Smith tarot, drawn by Pamela Colman Smith, from scans of the 1910 'Pamela-A' printing on "
             "Wikimedia Commons, where each file is marked public domain (published 1909-1910; the artist died in 1951). "
             "Downloaded as Commons' 480 px thumbnails, cut around each card's printed frame with an even margin (the "
-            "printing often sits off-centre on the card), resized to 400 x 670 and converted to WebP by tools/make-tarot.sh.\n\n"
+            "printing often sits off-center on the card), resized to 400 x 670 and converted to WebP by tools/make-tarot.sh.\n\n"
             "| Face | Commons file | SHA-1 of the original |\n|---|---|---|\n" + "\n".join(rows) + "\n")
 print(f"{len(rows)} cards")
 PY

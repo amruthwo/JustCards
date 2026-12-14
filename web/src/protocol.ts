@@ -16,7 +16,7 @@ export interface Player { id: string; name: string; emoji: string; color: number
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
 export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean; game?: GameView; waiting?: Player[]; ccw?: boolean }
 
-/** A move the game offers now (core Game.kt Option). Shown greyed with [reason] when not enabled. */
+/** A move the game offers now (core Game.kt Option). Shown grayed with [reason] when not enabled. */
 export interface Option { label: string; action: Action; enabled?: boolean; reason?: string; cards?: number[]; primary?: boolean; selection?: boolean }
 export interface Hint { text: string; cards?: number[] }
 export interface GameView {

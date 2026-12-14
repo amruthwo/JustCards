@@ -1,8 +1,7 @@
 # Rule templates for `.jcdx` packs: draft for review
 
-Status: **reviewed; the six questions are answered (section 8, 2026-12-13).** Waiting for final approval before it
-becomes format 1.1 in [jcdx-format.md](jcdx-format.md), adding to 1.0 without changing any 1.0 pack. Section 13 of
-that file gave the preview; this is the full proposal for the first template, **shedding**.
+Status: **folded into [jcdx-format.md](jcdx-format.md) as version 1.1 (section 13), 2026-12-13.** This draft is kept
+for the review history; the format document is the one to follow.
 
 ## 1. The idea
 
@@ -90,20 +89,20 @@ That is all of Crazy Eights. The parts:
 | `skip` | The next player misses their turn. |
 | `reverse` | Play goes the other way. With two players it works like `skip` (setting `"twoPlayers": "skip"` or `"none"`). |
 | `draw` | `count`: the next player draws that many and misses their turn (unless `stack` lets them pass it on). |
-| `choose-suit` | The player who played it calls the suit (or colour, in a pack deck) to follow. |
+| `choose-suit` | The player who played it calls the suit (or color, in a pack deck) to follow. |
 | `swap-hands` | The player who played it trades hands with a player they choose. |
 | `play-again` | The same player takes another turn. |
 | `everyone-draws` | `count`: every other player draws that many. |
 | `pass-hands` | Everyone passes their whole hand to the next player: `"direction"`: `"left"`, `"right"`, or `"play"` (the way play is going, the default). |
-| `discard-matching` | The player who played it also discards every card in their hand of the same suit (or colour) as the card just played, onto the pile. After `choose-suit`, the called suit is used. If that empties their hand, they're out as usual. |
+| `discard-matching` | The player who played it also discards every card in their hand of the same suit (or color) as the card just played, onto the pile. After `choose-suit`, the called suit is used. If that empties their hand, they're out as usual. |
 
 Effects run in the order given, so `[{ "effect": "choose-suit" }, { "effect": "draw", "count": 4 }]` is a wild draw
 four.
 
 **What the template gives for free:** turn order with the seating circle and direction; the table layout (deck, pile,
-hands); "why not" messages from the deck's own names ("That doesn't match the Red 7 or the called colour, Blue");
+hands); "why not" messages from the deck's own names ("That doesn't match the Red 7 or the called color, Blue");
 computer players (they play the same way as in Switcheroo: get rid of action cards at the right time, keep wilds
-for later, call the colour they hold most of); hints; the turn sound and win/lose cues; rounds and the score sheet.
+for later, call the color they hold most of); hints; the turn sound and win/lose cues; rounds and the score sheet.
 
 ## 5. Our built-in games as examples
 

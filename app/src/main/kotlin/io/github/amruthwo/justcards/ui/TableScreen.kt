@@ -221,7 +221,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val onTableText = ButtonDefaults.textButtonColors(contentColor = hex(theme.ui.onTable))
         // Buttons that change with what is selected. [m] is applied to each (full width in the side rail).
         // In a game: the moves the game offers right now, for what is selected. A move that isn't allowed is still
-        // shown, greyed, and tapping it says why.
+        // shown, grayed, and tapping it says why.
         val gameButtons: @Composable (Modifier, Boolean) -> Unit = { m, compact ->
             val g = game!!
             fun tap(o: Option) {
@@ -580,14 +580,14 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                 Text("Options", style = MaterialTheme.typography.labelLarge)
                 Toggles(listOf(
                     Triple("Sound", sound, Settings::setSound), Triple("Vibration", haptics, Settings::setHaptics), Triple("Shake", shake, Settings::setShake),
-                    Triple("Hints", hints, Settings::setHints), Triple("Four-colour suits", fourColor, Settings::setFourColor),
+                    Triple("Hints", hints, Settings::setHints), Triple("Four-color suits", fourColor, Settings::setFourColor),
                 ))
             }
             Column(Modifier.fillMaxWidth(if (twoCol) 0.47f else 1f).padding(top = if (twoCol) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (twoCol) {
                     ThemePicker(themeId)
                 }
-                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colours: clubs green, diamonds blue.",
+                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colors: clubs green, diamonds blue.",
                     style = MaterialTheme.typography.bodySmall)
                 if (source.isHost) {
                     HorizontalDivider()
@@ -790,7 +790,7 @@ fun SplitToolbar(entries: List<MenuEntry>, modifier: Modifier = Modifier, vertic
     val springy = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
     val toolbar: @Composable (Modifier, @Composable () -> Unit) -> Unit = { m, inside ->
         androidx.compose.material3.Surface(
-            // A pill for one row of moves (36dp corners on a ~68dp toolbar); two rows (Switcheroo's colours, bids) or the
+            // A pill for one row of moves (36dp corners on a ~68dp toolbar); two rows (Switcheroo's colors, bids) or the
             // rail's stack become a rounded rectangle instead of a stretched oval, which fully round corners would make.
             m, shape = if (vertical) MaterialTheme.shapes.extraLarge else RoundedCornerShape(36.dp),
             color = colors.toolbarContainerColor, contentColor = colors.toolbarContentColor, shadowElevation = 6.dp,

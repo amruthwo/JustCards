@@ -22,7 +22,7 @@ object Settings {
     private val _emoji = MutableStateFlow("🙂")
     private val _color = MutableStateFlow(0)
     private val _awayMinutes = MutableStateFlow(10)
-    /** Profile picture: an emoji on a coloured circle (index into design avatarColors, 0 = let the host pick). */
+    /** Profile picture: an emoji on a colored circle (index into design avatarColors, 0 = let the host pick). */
     val emoji: StateFlow<String> = _emoji.asStateFlow()
     val color: StateFlow<Int> = _color.asStateFlow()
     /** How long a disconnected guest keeps their seat before their cards go back (0 = forever). */

@@ -1,0 +1,115 @@
+{
+ "mode": "rules",
+ "template": "shedding@1",
+ "decks": [
+  {
+   "deck": "builtin:switcheroo"
+  }
+ ],
+ "deal": [
+  {
+   "to": "hands",
+   "count": 7
+  }
+ ],
+ "parts": {
+  "start": {
+   "turnUp": 1,
+   "notWith": [
+    {
+     "rank": [
+      "skip",
+      "reverse",
+      "draw2",
+      "wild",
+      "wild4",
+      "swap"
+     ]
+    }
+   ]
+  },
+  "match": {
+   "by": [
+    "suit",
+    "rank"
+   ]
+  },
+  "cards": [
+   {
+    "cards": {
+     "rank": "skip"
+    },
+    "effects": [
+     {
+      "effect": "skip"
+     }
+    ]
+   },
+   {
+    "cards": {
+     "rank": "reverse"
+    },
+    "effects": [
+     {
+      "effect": "reverse",
+      "twoPlayers": "skip"
+     }
+    ]
+   },
+   {
+    "cards": {
+     "rank": "draw2"
+    },
+    "effects": [
+     {
+      "effect": "draw",
+      "count": 2
+     }
+    ]
+   },
+   {
+    "cards": {
+     "rank": "wild"
+    },
+    "wild": true,
+    "effects": [
+     {
+      "effect": "choose-suit"
+     }
+    ]
+   },
+   {
+    "cards": {
+     "rank": "wild4"
+    },
+    "wild": true,
+    "effects": [
+     {
+      "effect": "choose-suit"
+     },
+     {
+      "effect": "draw",
+      "count": 4
+     }
+    ]
+   },
+   {
+    "cards": {
+     "rank": "swap"
+    },
+    "wild": true,
+    "effects": [
+     {
+      "effect": "choose-suit"
+     },
+     {
+      "effect": "swap-hands"
+     }
+    ]
+   }
+  ],
+  "score": {
+   "kind": "cards-left"
+  }
+ }
+}

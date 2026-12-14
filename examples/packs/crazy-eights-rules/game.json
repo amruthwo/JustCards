@@ -1,0 +1,59 @@
+{
+ "mode": "rules",
+ "template": "shedding@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "deal": [
+  {
+   "to": "hands",
+   "count": {
+    "2": 7,
+    "3+": 5
+   }
+  }
+ ],
+ "parts": {
+  "start": {
+   "turnUp": 1,
+   "notWith": [
+    {
+     "rank": "8"
+    }
+   ]
+  },
+  "match": {
+   "by": [
+    "suit",
+    "rank"
+   ]
+  },
+  "draw": {
+   "count": 1,
+   "thenMayPlay": true,
+   "mayDrawInstead": true
+  },
+  "cards": [
+   {
+    "cards": {
+     "rank": "8"
+    },
+    "wild": true,
+    "effects": [
+     {
+      "effect": "choose-suit"
+     }
+    ]
+   }
+  ],
+  "score": {
+   "kind": "cards-left"
+  },
+  "announce": {
+   "at": 1,
+   "text": "1 card!"
+  }
+ }
+}

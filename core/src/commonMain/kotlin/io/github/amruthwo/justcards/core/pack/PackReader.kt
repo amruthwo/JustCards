@@ -36,7 +36,7 @@ object PackReader {
     const val MAX_ZONES = 12
     const val MAX_TOKENS = 8
     /** Features this app knows (section 10). Format 1.0 needs none. */
-    val features: Set<String> = emptySet()
+    val features: Set<String> = setOf(Shedding.FEATURE)
 
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = false }
 
@@ -92,7 +92,7 @@ object PackReader {
         if (m.summary?.all?.any { it.length > 200 } == true) fail("The pack's summary must be at most 200 characters.")
         if (!LANG.matches(m.language)) fail("The pack's language \"${m.language}\" isn't a language tag such as en or pt-BR.")
         if (m.author.name.isBlank() || m.author.name.length > 100) fail("The pack needs an author name of at most 100 characters.")
-        if (m.license.isBlank() || m.license.length > 200) fail("The pack needs a licence.")
+        if (m.license.isBlank() || m.license.length > 200) fail("The pack needs a license.")
         if (m.audience !in Manifest.audiences) fail("The pack's audience must be kids, mixed or adults.")
         if (m.tags.size > 8 || m.tags.any { it.isBlank() || it.length > 30 || it != it.lowercase() }) fail("A pack has at most 8 tags, in lowercase.")
         m.players?.let { if (it.min < 1 || it.max > 12 || it.min > it.max) fail("Players must be from 1 to 12, minimum first.") }
@@ -161,7 +161,7 @@ object PackReader {
         val gBytes = files["game.json"]
         if (m.kind == Manifest.DECK && gBytes != null) fail("A deck pack may not hold game.json.")
         if (m.kind == Manifest.GAME && gBytes == null) fail("A game pack needs game.json.")
-        val game = gBytes?.let { decode<GameDef>(it, "game.json") }?.also { checkGame(it, decks, images) }
+        val game = gBytes?.let { decode<GameDef>(it, "game.json") }?.also { checkGame(it, decks, images, m) }
 
         val key = Sha256.hex(mBytes).take(16)
         return Pack(key, m, game, decks, rules, files + ("manifest.json" to mBytes))
@@ -202,7 +202,7 @@ object PackReader {
             if (!LOCAL_ID.matches(su.id) && su.id !in Faces.STANDARD_SUITS) fail("$w: suit ids use a-z, 0-9 and -.")
             if (su.id in Faces.STANDARD_SUITS) fail("$w: the suit id \"${su.id}\" is a standard suit's.")
             if (!suitIds.add(su.id)) fail("$w has the suit \"${su.id}\" twice.")
-            Faces.colour(kotlinx.serialization.json.JsonPrimitive(su.colour), "$w, suit \"${su.id}\" colour")
+            Faces.colour(kotlinx.serialization.json.JsonPrimitive(su.color), "$w, suit \"${su.id}\" color")
             if (su.symbol !in d.symbols) fail("$w: suit \"${su.id}\" uses the symbol \"${su.symbol}\", which the deck doesn't have.")
         }
         val rankIds = mutableSetOf<String>()
@@ -235,9 +235,33 @@ object PackReader {
         faces.deck()
     }
 
-    private fun checkGame(g: GameDef, decks: Map<String, DeckDef>, images: Map<String, ImageInfo>) {
-        if (g.mode == "rules") fail("This game uses rule templates, which need a newer Just Cards.")
-        if (g.mode != "freestyle") fail("game.json: mode must be \"freestyle\".")
+    private fun checkGame(g: GameDef, decks: Map<String, DeckDef>, images: Map<String, ImageInfo>, m: Manifest) {
+        val minor = m.format.substringAfter(".").toIntOrNull() ?: 0
+        if (g.mode != "freestyle" && g.mode != "rules") fail("game.json: mode must be \"freestyle\" or \"rules\".")
+        if (g.mode == "rules") {
+            if (minor < 1) fail("A game with rules needs \"format\": \"1.1\" in the manifest.")
+            if (g.template != Shedding.TEMPLATE) fail(if (g.template == null) "game.json: a rules game needs a template, such as \"${Shedding.TEMPLATE}\"." else "This game uses the template \"${g.template}\", which needs a newer Just Cards.")
+            if (Shedding.FEATURE !in m.requires) fail("The manifest must list \"${Shedding.FEATURE}\" in requires.")
+            if (g.decks.any { it.deck == "builtin:tarot" }) fail("game.json: ${Shedding.TEMPLATE} plays with standard, Switcheroo or pack decks, not the tarot deck.")
+            val parts = try { Shedding.parts(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
+            // The ids the game's cards use, when every deck is known here.
+            var ranks: MutableSet<String>? = mutableSetOf(); var suits: MutableSet<String>? = mutableSetOf(); var ids: MutableSet<String>? = mutableSetOf()
+            for (u in g.decks) when {
+                u.deck == "builtin:standard" -> {
+                    ranks?.addAll((u.ranks ?: Faces.STANDARD_RANKS.filter { it != "joker" }) + if (u.jokers > 0) listOf("joker") else emptyList())
+                    suits?.addAll(u.suits ?: Faces.STANDARD_SUITS.toList()); ids = null
+                }
+                u.deck == "builtin:switcheroo" -> {
+                    ranks?.addAll((1..9).map { "$it" } + io.github.amruthwo.justcards.core.SwitchDeck.actions + listOf("wild", "wild4", "swap"))
+                    suits?.addAll(io.github.amruthwo.justcards.core.SwitchDeck.colours)
+                    ids?.addAll(io.github.amruthwo.justcards.core.SwitchDeck.cards().map { it.face!!.removePrefix("switch/") })
+                }
+                u.deck.startsWith("pack:") -> { ranks = null; suits = null; ids = null }
+                else -> decks[u.deck]?.let { d -> ranks?.addAll(d.cards.mapNotNull { it.rank }); suits?.addAll(d.cards.mapNotNull { it.suit }); ids?.addAll(d.cards.map { it.id }) }
+            }
+            Shedding.problems(parts, ranks, suits, ids).firstOrNull()?.let { fail("game.json: $it") }
+        } else if (g.template != null || g.parts != null) fail("game.json: template and parts are only for a rules game.")
+        if (minor < 1 && g.deal.any { it.count.varies }) fail("Deal counts by players need \"format\": \"1.1\" in the manifest.")
         if (g.decks.isEmpty()) fail("game.json: the game needs at least one deck.")
         var cards = 0
         for (u in g.decks) {
@@ -277,7 +301,8 @@ object PackReader {
         }
         for (d in g.deal) {
             if (d.to !in listOf("hands", "discard", "table") && d.to !in zoneIds) fail("game.json deals to \"${d.to}\", which isn't a zone.")
-            if ((d.count.n ?: 0) !in 0..MAX_GAME_CARDS) fail("game.json: a deal count must be 0 or more.")
+            if ((d.count.n ?: 0) !in 0..MAX_GAME_CARDS || d.count.byPlayers.values.any { it !in 0..MAX_GAME_CARDS }) fail("game.json: a deal count must be 0 or more.")
+            m.players?.let { r -> if (d.count.varies) for (n in r.min..r.max) if (d.count.byPlayers.keys.none { n in DealCount.range(it)!! }) fail("game.json: a deal count doesn't say how many for $n players.") }
         }
         if (g.deal.size > 20) fail("game.json: at most 20 deal steps.")
         if (g.turns.direction !in listOf("clockwise", "counterclockwise")) fail("game.json: turns direction must be clockwise or counterclockwise.")
@@ -287,8 +312,8 @@ object PackReader {
         for (t in g.tokens) {
             if (!LOCAL_ID.matches(t.id) || !tokenIds.add(t.id)) fail("game.json: token ids must be unique and use a-z, 0-9 and -.")
             if (t.each !in 0..50 || t.shared !in 0..200) fail("game.json: token \"${t.id}\": each is 0 to 50, shared 0 to 200.")
-            if (t.colour == null && t.image == null) fail("game.json: token \"${t.id}\" needs a colour or a picture.")
-            t.colour?.let { Faces.colour(kotlinx.serialization.json.JsonPrimitive(it), "game.json: token \"${t.id}\" colour") }
+            if (t.color == null && t.image == null) fail("game.json: token \"${t.id}\" needs a color or a picture.")
+            t.color?.let { Faces.colour(kotlinx.serialization.json.JsonPrimitive(it), "game.json: token \"${t.id}\" color") }
             t.image?.let { if (it !in images) fail("game.json: token \"${t.id}\" uses \"$it\", which isn't a picture in the pack.") }
             t.name.all.forEach { if (it.isBlank() || it.length > 30) fail("game.json: token names are 1 to 30 characters.") }
         }

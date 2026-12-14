@@ -279,7 +279,7 @@ object HostTable {
     fun seat(id: String, name: String, emoji: String, color: Int): String {
         val s = _table.value.state
         val existing = s.players.firstOrNull { it.id == id }
-        // A guest who didn't pick a colour gets the next one round the table; one who picks a new one gets it.
+        // A guest who didn't pick a color gets the next one round the table; one who picks a new one gets it.
         val c = if (color > 0) color else roster[id]?.color ?: existing?.color ?: ((roster.size % 9) + 1)
         val known = roster[id]
         val seatedNow = s.players.count { it.id != HOST } + if (s.players.any { it.id == HOST }) 1 else 0

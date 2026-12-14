@@ -150,7 +150,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
 
     /**
      * A pack's own zones (and tokens). Shared ones lie in a strip along the top of the table area, yours in a strip
-     * along its bottom, just above your hand; each pile or row gets a labelled place there ([extra] records it).
+     * along its bottom, just above your hand; each pile or row gets a labeled place there ([extra] records it).
      * Other players' zones sit small under their hand at their seat. Returns what is left of the table area.
      * Mirrors extras() in web/src/table.ts.
      */
@@ -268,7 +268,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     private val OFF = Rect(-100_000f, -100_000f, -99_000f, -99_000f)
 
     /**
-     * The trick in the middle: each card lies toward the player who played it (yours below the centre, the
+     * The trick in the middle: each card lies toward the player who played it (yours below the center, the
      * others' toward their seats along the top), so you can see who played what. "trick" in the game's vars lists
      * the players in the order of the cards; a card beyond that list is yours, being played right now.
      */
@@ -346,7 +346,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     }
 
     /**
-     * Where [held] would go in [me]'s hand if dropped with its centre at [x]: a fractional position 0..n, where n is
+     * Where [held] would go in [me]'s hand if dropped with its center at [x]: a fractional position 0..n, where n is
      * the number of other cards in the hand. Rounded, it is the index to insert at.
      */
     fun gapAt(state: GameState, held: Int, x: Float): Float {
@@ -387,7 +387,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
     }
 
-    /** The table: rows of overlapping cards, centred. */
+    /** The table: rows of overlapping cards, centered. */
     private fun spread(zone: String, ids: List<Int>, r: Rect, selected: Set<Int>, out: MutableMap<Int, Slot>, most: Float = cardW) {
         val n = ids.size
         if (n == 0) return
@@ -455,7 +455,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         fun isExtra(z: io.github.amruthwo.justcards.core.Zone) =
             z.id != GameState.DECK && z.id != GameState.DISCARD && z.id != GameState.TABLE && z.kind != ZoneKind.HAND
 
-        /** Index a card dropped with its centre at [x] would take among [others] (slots of the target zone, without it). */
+        /** Index a card dropped with its center at [x] would take among [others] (slots of the target zone, without it). */
         fun indexAt(x: Float, others: List<Slot>): Int = others.count { it.x + it.width / 2 < x }
 
         fun near(a: Offset, r: Rect, margin: Float) = a.x in (r.left - margin)..(r.right + margin) && a.y in (r.top - margin)..(r.bottom + margin)

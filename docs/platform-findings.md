@@ -71,7 +71,7 @@ Last updated: 2026-12-11, after two rounds of device tests.
 - **Rule for the protocol:** a seat belongs to one connection. Taking it over is explicit, and the loser doesn't retry.
 
 ### Home screen
-- **iPhone:** the icon opens standalone (no browser bars). The icon, name and theme colour come from the served `apple-touch-icon` and meta tags.
+- **iPhone:** the icon opens standalone (no browser bars). The icon, name and theme color come from the served `apple-touch-icon` and meta tags.
 - **Storage:** each home-screen icon has **its own storage**. The Safari page, the first icon and a re-added icon all got different browser IDs. A profile (name, emoji) made in Safari won't be there in the icon.
   - Fix for the real client: put the profile in the link the icon is saved from, or ask once on first launch.
 - **Address changes:** the saved address is fixed. Whether an icon still works after the host's address changes wasn't recorded (H3). The `justcards.local` name works on iPhone, so an icon saved from `http://justcards.local:8080/` should keep working on any network where the host runs. Round 2 confirms this.

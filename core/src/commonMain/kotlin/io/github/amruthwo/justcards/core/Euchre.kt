@@ -11,7 +11,7 @@ import io.github.amruthwo.justcards.core.GameRules.suitSymbol
  * up. Going round from the dealer's left, each player may order it up (its suit becomes trump and the dealer takes
  * it, burying a card) or pass. If all pass, it is turned down and each may name another suit or pass; the dealer
  * must name one if it comes back to them ("stick the dealer"). The jack of trump is the highest card (right bower),
- * then the other jack of the same colour (left bower), which counts as a trump. The side that chose trump scores 1
+ * then the other jack of the same color (left bower), which counts as a trump. The side that chose trump scores 1
  * for 3 or 4 tricks and 2 for all 5; if it takes fewer than 3 it is euchred and the others score 2. First to 10.
  * Whoever chooses trump may go alone: their partner's cards go face down on the discard pile and the partner sits
  * the hand out (if that's the dealer, the turned card isn't picked up). All five tricks alone score 4.
@@ -30,7 +30,7 @@ object Euchre : TrickGame() {
         GuideSection("Goal", "Play with the partner sitting across from you. The side that chooses trump must take at least 3 of the 5 tricks. First partnership to 10 points wins."),
         GuideSection("The cards", "Only the 9s, 10s, jacks, queens, kings and aces are used. Everyone gets five cards, and the next card is turned up in the middle."),
         GuideSection("Choosing trump", "Starting left of the dealer, each player either orders up the turned card, which makes its suit trump (the dealer picks it up and buries another card), or passes. If everyone passes, the card is turned down, and each player may name a different suit as trump or pass. If it comes back to the dealer, the dealer has to name one."),
-        GuideSection("The bowers", "The jack of the trump suit is the highest card in the game. The other jack of the same colour is second highest and counts as a trump, not as its own suit. Then come the ace, king, queen, 10 and 9 of trump."),
+        GuideSection("The bowers", "The jack of the trump suit is the highest card in the game. The other jack of the same color is second highest and counts as a trump, not as its own suit. Then come the ace, king, queen, 10 and 9 of trump."),
         GuideSection("Tricks", "The player left of the dealer leads. Follow the suit led if you can; otherwise play anything, including a trump. The highest trump wins, or else the highest card of the suit led."),
         GuideSection("Going alone", "With a very strong hand, whoever chooses trump can go alone: their partner sits the hand out and plays no cards. Taking all five tricks alone scores 4 points instead of 2."),
         GuideSection("Scoring", "If the side that chose trump takes 3 or 4 tricks it scores 1 point, and 2 for all five (4 if going alone). If it takes fewer than 3 it is euchred, and the other side scores 2."),

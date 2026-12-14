@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 
 /**
- * Material 3 Expressive, coloured by one of the shared themes (design/themes.json): every colour role,
+ * Material 3 Expressive, colored by one of the shared themes (design/themes.json): every color role,
  * springy expressive motion, JC Flex type and extra-round shapes.
  */
 @Composable

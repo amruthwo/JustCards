@@ -33,7 +33,7 @@ import io.github.amruthwo.justcards.core.shuffledWith
  * A deck pack plays as free play with its decks.
  */
 class CustomGame(val pack: Pack) : Game {
-    private val def: GameDef = pack.game ?: GameDef("freestyle", pack.decks.keys.map { DeckUse(it) })
+    private val def: GameDef = pack.game ?: GameDef("freestyle", decks = pack.decks.keys.map { DeckUse(it) })
     override val id = pack.gameId
     override val name = pack.name()
     override val players = pack.manifest.players?.let { it.min..it.max } ?: 1..12
@@ -151,7 +151,7 @@ class CustomGame(val pack: Pack) : Game {
     }
 
     /** Runs one deal step: cards go from the top of the deck, one at a time round the players for per-player places. */
-    private fun deal(s0: GameState, step: DealStep): GameState {
+    internal fun deal(s0: GameState, step: DealStep): GameState {
         var s = s0
         val targets: List<String> = when {
             step.to == "hands" -> s.players.map { GameState.handId(it.id) }
@@ -162,7 +162,7 @@ class CustomGame(val pack: Pack) : Game {
         }
         if (targets.isEmpty()) return s
         val perPlayer = targets.size > 1 || step.to == "hands"
-        val rounds = step.count.n ?: Int.MAX_VALUE
+        val rounds = step.count.forPlayers(s.players.size) ?: Int.MAX_VALUE
         var dealt = 0
         loop@ while (true) {
             for (t in targets) {

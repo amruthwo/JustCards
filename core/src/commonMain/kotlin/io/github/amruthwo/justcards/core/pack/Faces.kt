@@ -32,7 +32,7 @@ data class DrawCard(
 
 /**
  * The corner index the app adds: [label] (a rank's label or the card's own), and a suit symbol: [suit] for one of
- * the four standard suits (drawn with the app's own symbol and colours), or [path] in [viewBox] coloured [colour].
+ * the four standard suits (drawn with the app's own symbol and colors), or [path] in [viewBox] colored [colour].
  */
 @Serializable
 data class DrawCorner(
@@ -110,7 +110,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
             when {
                 s == null -> DrawCorner(label)
                 s in STANDARD_SUITS -> DrawCorner(label, suit = s)
-                else -> suits.getValue(s).let { sd -> deck.symbols.getValue(sd.symbol).let { DrawCorner(label, path = it.path, viewBox = it.viewBox, colour = sd.colour) } }
+                else -> suits.getValue(s).let { sd -> deck.symbols.getValue(sd.symbol).let { DrawCorner(label, path = it.path, viewBox = it.viewBox, colour = sd.color) } }
             }
         }
         return DrawCard(c.id, cardName(c), corner, face(c.face, c, where), c.back?.let { b -> builtinOr(b, "$where back") { face(it, c, "$where back") } })
@@ -162,7 +162,9 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
             c.suit?.let { s ->
                 val sd = suits[s]
                 m["suit.name"] = sd?.name?.get(lang, fallback) ?: STANDARD_SUIT_NAMES[s] ?: s
-                m["suit.colour"] = sd?.colour ?: STANDARD_SUIT_COLOURS.getValue(s)
+                // "suit.colour" is the 1.0 spelling, still filled in for older packs.
+                m["suit.color"] = sd?.color ?: STANDARD_SUIT_COLOURS.getValue(s)
+                m["suit.colour"] = m.getValue("suit.color")
                 m["suit.symbol"] = s
             }
         }
@@ -217,7 +219,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
                     name in STANDARD_SUITS -> DrawElement("path", x, y, w, h, fill = explicit, suit = name, rotate = rotate())
                     suits[name] != null -> suits.getValue(name).let { sd ->
                         val sym = deck.symbols.getValue(sd.symbol)
-                        DrawElement("path", x, y, w, h, fill = explicit ?: sd.colour, path = sym.path, viewBox = sym.viewBox, rotate = rotate())
+                        DrawElement("path", x, y, w, h, fill = explicit ?: sd.color, path = sym.path, viewBox = sym.viewBox, rotate = rotate())
                     }
                     deck.symbols[name] != null -> deck.symbols.getValue(name).let { DrawElement("path", x, y, w, h, fill = explicit ?: "#000000", path = it.path, viewBox = it.viewBox, rotate = rotate()) }
                     else -> throw PackError("$where uses the symbol \"$name\", which the deck doesn't have")
@@ -226,12 +228,13 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
             "text" -> {
                 val t = o["text"]?.let { e -> textOf(e, "$where text") } ?: throw PackError("$where has no text")
                 if (t.length > MAX_TEXT) throw PackError("$where: text longer than $MAX_TEXT characters")
-                val align = str("align") ?: "start"
-                if (align !in listOf("start", "centre", "end")) throw PackError("$where: align must be start, centre or end")
+                // "centre" is the 1.0 spelling. Drawn decks keep "centre" on the wire, which every client knows.
+                val align = (str("align") ?: "start").let { if (it == "center") "centre" else it }
+                if (align !in listOf("start", "centre", "end")) throw PackError("$where: align must be start, center or end")
                 val font = str("font")?.also { if (it !in listOf("display", "body")) throw PackError("$where: font must be display or body") }
                 val weight = str("weight")?.also { if (it !in listOf("normal", "bold")) throw PackError("$where: weight must be normal or bold") }
                 val size = num("size", 24.0).also { if (it <= 0) throw PackError("$where: size must be above 0") }
-                DrawElement(type, num("x"), num("y"), text = t, size = size, align = align, font = font, weight = weight, fill = col("colour"), maxWidth = num("maxWidth"), rotate = rotate())
+                DrawElement(type, num("x"), num("y"), text = t, size = size, align = align, font = font, weight = weight, fill = col("color") ?: col("colour"), maxWidth = num("maxWidth"), rotate = rotate())
             }
             "image" -> {
                 val fit = str("fit") ?: "cover"
@@ -247,7 +250,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
                     listOf("x", "y", "w", "h").map { k -> (a[k] as? JsonPrimitive)?.content?.toDoubleOrNull() ?: throw PackError("$where: area needs x, y, w and h") }
                 } ?: throw PackError("$where: area needs x, y, w and h")
                 if (s in STANDARD_SUITS) DrawElement(type, area[0], area[1], area[2], area[3], value = v, suit = s)
-                else suits.getValue(s).let { sd -> deck.symbols.getValue(sd.symbol).let { DrawElement(type, area[0], area[1], area[2], area[3], value = v, path = it.path, viewBox = it.viewBox, fill = sd.colour) } }
+                else suits.getValue(s).let { sd -> deck.symbols.getValue(sd.symbol).let { DrawElement(type, area[0], area[1], area[2], area[3], value = v, path = it.path, viewBox = it.viewBox, fill = sd.color) } }
             }
             else -> throw PackError("$where: unknown element type \"$type\"")
         }
@@ -286,7 +289,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
 
         fun colour(e: JsonElement, where: String): String {
             val s = (e as? JsonPrimitive)?.takeIf { it.isString }?.content
-            if (s == null || !COLOUR.matches(s)) throw PackError("$where must be a colour like #1A2B3C")
+            if (s == null || !COLOUR.matches(s)) throw PackError("$where must be a color like #1A2B3C")
             return s
         }
 

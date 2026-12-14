@@ -76,7 +76,7 @@ object Decks {
         return cards
     }
 
-    /** Where a special card goes when a hand is sorted: Switcheroo by colour then value, tarot trumps by number. */
+    /** Where a special card goes when a hand is sorted: Switcheroo by color then value, tarot trumps by number. */
     fun order(c: Card): Int {
         val f = c.face ?: return c.id
         if (f.startsWith("switch/")) {
@@ -140,9 +140,9 @@ object TarotDeck {
 }
 
 /**
- * Switcheroo's own deck, 104 cards: four colours (coral sun, gold star, teal wave, plum moon), each with two of
+ * Switcheroo's own deck, 104 cards: four colors (coral sun, gold star, teal wave, plum moon), each with two of
  * every number from 1 to 9 and two each of Skip, Reverse and Draw 2; plus four Wilds, two Wild Draw 4 and two Swaps.
- * Faces: "switch/<colour>-<n|skip|reverse|draw2>", "switch/wild", "switch/wild4", "switch/swap".
+ * Faces: "switch/<color>-<n|skip|reverse|draw2>", "switch/wild", "switch/wild4", "switch/swap".
  */
 object SwitchDeck {
     val colours = listOf("coral", "gold", "teal", "plum")
@@ -161,7 +161,7 @@ object SwitchDeck {
         return out
     }
 
-    /** The card's colour, or null for a wild card. */
+    /** The card's color, or null for a wild card. */
     fun colour(face: String?): String? = face?.removePrefix("switch/")?.substringBefore("-", "")?.takeIf { it in colours }
     /** "7", "skip", "reverse", "draw2", "wild", "wild4" or "swap". */
     fun value(face: String?): String = face?.removePrefix("switch/")?.let { if ("-" in it) it.substringAfter("-") else it }.orEmpty()

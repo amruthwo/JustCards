@@ -145,7 +145,7 @@ function corner(c: DrawCorner, t: CardTheme): string {
   return s;
 }
 
-/** Where a deck of [shape] sits in a standard card: as large as fits, centred (a tarot shape: full height, narrower). */
+/** Where a deck of [shape] sits in a standard card: as large as fits, centered (a tarot shape: full height, narrower). */
 function fitted(shape: Shape) {
   const W = G.width, H = G.height, b = G.border;
   const s = Math.min((W - b) / shape.width, (H - b) / shape.height);
@@ -154,7 +154,7 @@ function fitted(shape: Shape) {
 }
 
 /**
- * Draws a face in [shape] units at its own shape inside a standard card's space, fitted and centred: the card is as
+ * Draws a face in [shape] units at its own shape inside a standard card's space, fitted and centered: the card is as
  * tall as ours and narrower (or the other way round), and the table shows around it, not a border. A nested svg
  * clips it to the shape (no clipPath ids: the same back is shown many times, and repeated ids break clipping).
  */

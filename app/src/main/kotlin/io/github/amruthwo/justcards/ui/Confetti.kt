@@ -27,7 +27,7 @@ private class Bit(
 )
 
 /**
- * A burst of confetti in the theme's colours, fired from both bottom corners, each time [shot] goes up.
+ * A burst of confetti in the theme's colors, fired from both bottom corners, each time [shot] goes up.
  * Draws nothing between bursts and never takes touches.
  */
 @Composable

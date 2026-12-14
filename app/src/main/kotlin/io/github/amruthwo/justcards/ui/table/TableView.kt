@@ -122,7 +122,7 @@ fun TableView(
         // Where cards are now, and (while a card is dragged) where they would be if it were dropped here: the
         // other cards make room as you drag, and the drop then matches what you already see.
         var preview by remember { mutableStateOf<Action?>(null) }
-        // What a drop right now would do, and the held card with the finger's position (card centre).
+        // What a drop right now would do, and the held card with the finger's position (card center).
         var pending by remember { mutableStateOf<Action?>(null) }
         var held by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
         // Solitaire: the cards riding on top of the held one, and how far they have been dragged.
@@ -446,10 +446,10 @@ fun TableView(
     }
 }
 
-/** Whether a held card's centre is over the hand. */
+/** Whether a held card's center is over the hand. */
 private fun inHandArea(centre: Offset, a: TableAreas) = centre.y > a.hand.top + a.handWidth * 0.25f
 
-/** Turns a drag that ended with the card's centre at [centre] into an action, or null if nothing should happen. */
+/** Turns a drag that ended with the card's center at [centre] into an action, or null if nothing should happen. */
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
     val hand = GameState.handId(me)
     val margin = a.cardWidth * 0.35f

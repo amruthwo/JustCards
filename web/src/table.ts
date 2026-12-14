@@ -129,7 +129,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   if (tz && tz.cards.length && groups) {
     grouped(tz, groups, table, cardW, slots);
   } else if (tz && tz.cards.length) {
-    // Free play and the other games: rows of overlapping cards, centred.
+    // Free play and the other games: rows of overlapping cards, centered.
     const n = tz.cards.length;
     // A tarot reading shows its few cards large, side by side.
     const most = v.game?.vars.layout === "reading" ? Math.min(table.w / (n * 1.12), 220) : cardW;
@@ -250,7 +250,7 @@ function solitaire(v: PlayerView, w: number, h: number): { slots: Slot[]; areas:
 
 /**
  * A pack's own zones (and tokens). Shared ones lie in a strip along the top of the table area, yours in a strip along
- * its bottom, just above your hand; each pile or row gets a labelled place there ([extra] records it for dropping).
+ * its bottom, just above your hand; each pile or row gets a labeled place there ([extra] records it for dropping).
  * Other players' zones sit small under their hand at their seat. Returns what is left of the table area.
  * A port of TableLayout.extras.
  */
@@ -357,7 +357,7 @@ function grouped(tz: ZoneView, sizes: number[], r: Rect, cardW: number, slots: S
 const OFF: Rect = { x: -100000, y: -100000, w: 0, h: 0 };
 
 /**
- * The trick in the middle: each card lies toward the player who played it (yours below the centre, the others'
+ * The trick in the middle: each card lies toward the player who played it (yours below the center, the others'
  * toward their seats along the top). vars.trick lists the players in the order of the cards; a card beyond that list
  * is yours, being played right now. A port of TableLayout.trick.
  */

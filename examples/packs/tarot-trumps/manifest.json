@@ -2,8 +2,8 @@
  "format": "1.0",
  "kind": "deck",
  "id": "justcards.tarot-trumps",
- "version": 3,
- "versionName": "3.0",
+ "version": 4,
+ "versionName": "4.0",
  "name": "Tarot trumps",
  "summary": "The 22 trumps of the 1909 Rider-Waite-Smith tarot. An example of a picture deck with credits.",
  "language": "en",
@@ -48,7 +48,7 @@
    "author": "Pamela Colman Smith",
    "source": "https://commons.wikimedia.org/wiki/Category:Rider-Waite_tarot_deck",
    "license": "LicenseRef-PD",
-   "changes": "Cut around each card's printed frame with an even margin (the printing often sits off-centre on the card), resized to 400 x 670 and converted to WebP"
+   "changes": "Cut around each card's printed frame with an even margin (the printing often sits off-center on the card), resized to 400 x 670 and converted to WebP"
   }
  ],
  "thumbnail": "thumb.webp"

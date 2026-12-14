@@ -103,7 +103,7 @@ class PackPainter(private val theme: ThemeSpec, private val measurer: TextMeasur
     /** The corner radius of a pack card's edge, in card units. */
     fun radius(it: String): Float = deckOf(it)?.let { d -> min(d.shape.radius.toFloat() * fitted(d.shape).first, g.radius) } ?: g.radius
 
-    /** Where a deck of [shape] sits in a standard card: its scale and top-left corner (as large as fits, centred). */
+    /** Where a deck of [shape] sits in a standard card: its scale and top-left corner (as large as fits, centered). */
     private fun fitted(shape: Shape): Pair<Float, Offset> {
         val b = g.border
         val sw = shape.width.toFloat(); val sh = shape.height.toFloat()
@@ -112,7 +112,7 @@ class PackPainter(private val theme: ThemeSpec, private val measurer: TextMeasur
     }
 
     /**
-     * The face at its own shape inside a standard card's space, fitted and centred: as tall as our cards and narrower
+     * The face at its own shape inside a standard card's space, fitted and centered: as tall as our cards and narrower
      * (or the other way round), with the table showing around it, not a border. Same as web/src/packs.ts inCard.
      */
     private fun DrawScope.inCard(f: DrawFace, shape: Shape, key: String) {
@@ -216,7 +216,7 @@ class PackPainter(private val theme: ThemeSpec, private val measurer: TextMeasur
             drawImage(bmp, IntOffset(sx.roundToInt(), sy.roundToInt()), IntSize(sw.roundToInt(), sh.roundToInt()),
                 IntOffset((x + (w - dw) / 2).roundToInt(), (y + (h - dh) / 2).roundToInt()), IntSize(dw.roundToInt(), dh.roundToInt()), filterQuality = FilterQuality.High)
         } else {
-            // Cover: crop the source to the box's shape, centred.
+            // Cover: crop the source to the box's shape, centered.
             val k = max(w / sw, h / sh)
             val cw = w / k; val ch = h / k
             val cx = sx + (sw - cw) / 2; val cy = sy + (sh - ch) / 2

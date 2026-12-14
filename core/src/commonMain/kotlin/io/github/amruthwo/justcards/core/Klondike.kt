@@ -17,7 +17,7 @@ object Klondike : Solitaire {
     override val scoreLabel = "home"
     override val guide = listOf(
         GuideSection("Goal", "Move all 52 cards onto the four foundations at the top right, one per suit, in order from ace to king."),
-        GuideSection("The columns", "Seven columns are dealt with only the top card face up. Build them down in alternating colours: a red 6 goes on a black 7."),
+        GuideSection("The columns", "Seven columns are dealt with only the top card face up. Build them down in alternating colors: a red 6 goes on a black 7."),
         GuideSection("Moving runs", "You can move a face-up card together with everything on top of it. When a face-down card is uncovered, it turns over."),
         GuideSection("Empty columns", "Only a king, or a run starting with a king, can go into an empty column."),
         GuideSection("The stock", "Tap the stock at the top left to turn up one card. When it runs out, tap again to turn the waste back over. There is no limit."),
@@ -91,7 +91,7 @@ object Klondike : Solitaire {
                     fits(state, cards, action.to) -> null
                     action.to in foundations -> Reason("home", if (state.zone(action.to)!!.cards.isEmpty()) "A foundation starts with an ace." else "Foundations build up by suit: the next card of the same suit.")
                     state.zone(action.to)!!.cards.isEmpty() -> Reason("king", "Only a king can go into an empty column.")
-                    else -> Reason("column", "Columns build down in alternating colours: a ${cardName(cards.first())} needs a ${if (red(cards.first())) "black" else "red"} ${Rank.standard.firstOrNull { it.value == cards.first().rank.value + 1 }?.label ?: "card"}.")
+                    else -> Reason("column", "Columns build down in alternating colors: a ${cardName(cards.first())} needs a ${if (red(cards.first())) "black" else "red"} ${Rank.standard.firstOrNull { it.value == cards.first().rank.value + 1 }?.label ?: "card"}.")
                 }
             }
             is Action.Draw, is Action.Flip -> Reason("stock", "Tap the stock to turn a card over.")

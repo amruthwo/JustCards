@@ -8,7 +8,7 @@ import io.github.amruthwo.justcards.core.Solitaire.Companion.red
 /**
  * FreeCell, one player. Every card is dealt face up into eight columns. Four free cells ("c0".."c3") each hold any
  * one card; foundations "f0".."f3" build up by suit from the ace; columns "t0".."t7" build down in alternating
- * colours. A run can move between columns if there is room to do it one card at a time through the free cells and
+ * colors. A run can move between columns if there is room to do it one card at a time through the free cells and
  * empty columns: (free cells + 1) times 2 for each empty column not being moved onto.
  */
 object FreeCell : Solitaire {
@@ -20,7 +20,7 @@ object FreeCell : Solitaire {
     override val guide = listOf(
         GuideSection("Goal", "Move all 52 cards onto the four foundations at the top right, one per suit, from ace to king."),
         GuideSection("Everything shows", "All the cards are dealt face up into eight columns, so almost every deal can be solved with some planning."),
-        GuideSection("The columns", "Build columns down in alternating colours: a red 6 goes on a black 7. Any card can go into an empty column."),
+        GuideSection("The columns", "Build columns down in alternating colors: a red 6 goes on a black 7. Any card can go into an empty column."),
         GuideSection("Free cells", "The four cells at the top left each hold one card while you dig for another. They fill up fast, so use them sparingly."),
         GuideSection("Moving runs", "You can move a run of cards in order, as long as you could have moved it one card at a time through the empty cells and columns. More free space means longer runs."),
         GuideSection("Shortcuts", "Tap a card to send it home, onto a column, or into a free cell. When the rest can go home by itself, Finish does it for you."),
@@ -50,7 +50,7 @@ object FreeCell : Solitaire {
     private fun empty(s: GameState, zone: String) = s.zone(zone)?.cards?.isEmpty() == true
     private fun home(s: GameState) = foundations.sumOf { s.zone(it)!!.cards.size }
 
-    /** Whether [cards] (bottom first) are in order: each one lower than the last and the other colour. */
+    /** Whether [cards] (bottom first) are in order: each one lower than the last and the other color. */
     fun inOrder(cards: List<Card>) = cards.zipWithNext().all { (a, b) -> b.rank.value == a.rank.value - 1 && red(a) != red(b) }
 
     /** The longest run that can move onto [to]. */
@@ -90,14 +90,14 @@ object FreeCell : Solitaire {
                 when {
                     z.id in foundations -> Reason("home", "Cards on a foundation stay there.")
                     z.cards.drop(i).map { it.id } != action.cards -> Reason("run", "Move the card together with everything on top of it.")
-                    !inOrder(cards) -> Reason("order", "Only a run in order (down, alternating colours) moves together.")
+                    !inOrder(cards) -> Reason("order", "Only a run in order (down, alternating colors) moves together.")
                     action.to !in columns && action.to !in foundations && action.to !in cells -> Reason("where", "Cards go onto a column, a free cell or a foundation.")
                     fits(state, cards, action.to) -> null
                     action.to in cells -> Reason("cell", if (cards.size > 1) "A free cell holds one card." else "That cell is taken.")
                     action.to in foundations -> Reason("home", if (cards.size > 1) "Foundations take one card at a time."
                         else if (empty(state, action.to)) "A foundation starts with an ace." else "Foundations build up by suit: the next card of the same suit.")
                     cards.size > capacity(state, action.to) -> Reason("room", "Not enough free space to move ${cards.size} cards: there's room for ${capacity(state, action.to)}. Empty a cell or a column first.")
-                    else -> Reason("column", "Columns build down in alternating colours: ${cardName(cards.first())} needs a ${if (red(cards.first())) "black" else "red"} ${above(cards.first().rank)?.label ?: "card"}.")
+                    else -> Reason("column", "Columns build down in alternating colors: ${cardName(cards.first())} needs a ${if (red(cards.first())) "black" else "red"} ${above(cards.first().rank)?.label ?: "card"}.")
                 }
             }
             is Action.Choose -> if (action.choice != "finish") GameRules.notInThisGame else if (finished(state) == null) Reason("not_yet", "Not every card can go home by itself yet.") else null
