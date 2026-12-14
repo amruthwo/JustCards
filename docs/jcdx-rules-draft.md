@@ -1,8 +1,8 @@
 # Rule templates for `.jcdx` packs: draft for review
 
-Status: **draft, not approved.** It would become format 1.1, adding to [jcdx-format.md](jcdx-format.md) 1.0 without
-changing any 1.0 pack. Section 13 of that file gave the preview; this is the full proposal for the first template,
-**shedding**. Questions for review are at the end.
+Status: **reviewed; the six questions are answered (section 8, 2026-12-13).** Waiting for final approval before it
+becomes format 1.1 in [jcdx-format.md](jcdx-format.md), adding to 1.0 without changing any 1.0 pack. Section 13 of
+that file gave the preview; this is the full proposal for the first template, **shedding**.
 
 ## 1. The idea
 
@@ -28,7 +28,8 @@ One small addition to 1.0's `deal`, useful for freestyle games too:
 { "to": "hands", "count": { "2": 7, "3-4": 6, "5+": 5 } }
 ```
 
-`count` may give different numbers by how many players there are.
+`count` may give different numbers by how many players there are. It works in freestyle games as well as rules games
+(decision 2). A pack that uses it says `"format": "1.1"`, so an app with only 1.0 refuses it instead of misreading it.
 
 ## 3. Choosing cards: selectors
 
@@ -78,7 +79,7 @@ That is all of Crazy Eights. The parts:
 | `draw` | `count`: how many to draw when you can't play (a number, or `"until-playable"`). `thenMayPlay`: you may play the drawn card if it fits. `mayDrawInstead`: you may draw even when you could play. | 1, true, true |
 | `cards` | Special cards: a list of `{ "cards": selector, "wild": bool, "effects": [...] }`. The first entry that matches a played card applies. | none |
 | `stack` | `{ "effects": ["draw"] }`: a player told to draw may instead play a card with the same effect, passing the total on. | off |
-| `score` | `kind`: `"none"`, `"cards-left"` (each player's cards in hand; lowest wins), or `"points"` (the winner scores the values of everyone's cards left; `values` can map ranks to points, otherwise each rank's `value`). `goal`: play rounds until someone reaches it. | `"cards-left"`, one round |
+| `score` | `kind`: `"none"`, `"cards-left"` (each player's cards in hand; lowest wins), or `"points"` (the winner scores the values of everyone's cards left; `values` can map ranks to points, otherwise each rank's `value`). Rounds: `goal` plays rounds until someone reaches it; `rounds` plays that many rounds and then the best total wins (lowest for `"cards-left"`, highest for `"points"`). Give one of them, or neither for a single round. | `"cards-left"`, one round |
 | `announce` | A badge by a player's name when they have `at` cards left, with `text`. | `at` 1, "1 card!" |
 | `refill` | When the deck runs out, the pile (all but its top card) is shuffled into a new deck. Always on in 1.1. | on |
 
@@ -93,6 +94,8 @@ That is all of Crazy Eights. The parts:
 | `swap-hands` | The player who played it trades hands with a player they choose. |
 | `play-again` | The same player takes another turn. |
 | `everyone-draws` | `count`: every other player draws that many. |
+| `pass-hands` | Everyone passes their whole hand to the next player: `"direction"`: `"left"`, `"right"`, or `"play"` (the way play is going, the default). |
+| `discard-matching` | The player who played it also discards every card in their hand of the same suit (or colour) as the card just played, onto the pile. After `choose-suit`, the called suit is used. If that empties their hand, they're out as usual. |
 
 Effects run in the order given, so `[{ "effect": "choose-suit" }, { "effect": "draw", "count": 4 }]` is a wild draw
 four.
@@ -138,7 +141,23 @@ In order, each from games we already have: **trick-taking** (Hearts, Spades, Euc
 kinds, points per card), **collecting** (Go Fish: asking, books), **rummy** (Ladder Rummy: sets, runs, goals). Each gets
 its own draft like this one.
 
-## 8. Questions for review
+## 8. Questions for review, and the decisions
+
+Decided 2026-12-13 (the recommendation for each was accepted):
+
+1. **One version per template.** New effects or parts make `shedding@2`; packs don't list effects one by one.
+   Simpler for authors and the builder, and 1.0 already refuses unknown requirements cleanly.
+2. **Deal counts by players in freestyle games too**, as part of 1.1 (section 2).
+3. **"Last card" is only the badge in `shedding@1`.** A call with a "Catch!" button, a time limit and a fair first-tap
+   between phones waits for a later version; people at the table can call it out loud.
+4. **Two effects added:** `pass-hands` and `discard-matching` (section 4). "Next card must be higher" belongs in a
+   different template. More effects wait for `shedding@2`, when people ask for them.
+5. **Scoring is enough, plus a fixed number of rounds** (`rounds`, section 4), for "play five rounds, best total wins".
+6. **Crazy Eights and Switcheroo stay built in.** Their JSON versions go in the gallery as examples, with a test that
+   plays each against the built-in game over many shuffles and checks every move matches (section 5).
+
+The questions as asked:
+
 
 1. **Format 1.1 and `shedding@1`.** New effects later would make `shedding@2` (an older app refuses packs that use it),
    rather than listing each effect in `requires`. Simpler for authors, a little coarser. OK?
