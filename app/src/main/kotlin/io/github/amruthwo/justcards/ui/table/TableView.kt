@@ -68,6 +68,10 @@ import io.github.amruthwo.justcards.core.GameView
 import io.github.amruthwo.justcards.core.Solitaire
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import io.github.amruthwo.justcards.core.Outcome
 import io.github.amruthwo.justcards.core.Summary
@@ -90,6 +94,8 @@ interface TableActions {
     fun toggle(id: Int)
     /** Open the players panel (tapping a seat). */
     fun players() {}
+    /** The deck was held down for five seconds: offer to make this device the table (or take a seat again). */
+    fun holdDeck() {}
 }
 
 /**
@@ -118,7 +124,25 @@ fun TableView(
     val density = LocalDensity.current
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
-    BoxWithConstraints(modifier) {
+    // Holding the deck for five seconds offers to make this device the table. Watched on the way down (the
+    // Initial pass) without taking the touch, so tapping and dragging the deck work as before.
+    val deckBox = remember { arrayOf(Rect.Zero) }
+    val holdActions by rememberUpdatedState(actions)
+    BoxWithConstraints(modifier.pointerInput(Unit) {
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            if (deckBox[0].contains(down.position)) {
+                var held = true
+                withTimeoutOrNull(5000L) { // the pointer scope's own timeout
+                    while (true) {
+                        val c = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id }
+                        if (c == null || !c.pressed || (c.position - down.position).getDistance() > viewConfiguration.touchSlop * 2) { held = false; break }
+                    }
+                }
+                if (held) holdActions.holdDeck()
+            }
+        }
+    }) {
         val w = constraints.maxWidth.toFloat()
         val h = constraints.maxHeight.toFloat()
         val layout = remember(w, h, density.density, me) { TableLayout(w, h, density.density, me) }
@@ -130,9 +154,16 @@ fun TableView(
         var held by remember { mutableStateOf<Pair<Int, Offset>?>(null) }
         // Solitaire: the cards riding on top of the held one, and how far they have been dragged.
         var group by remember { mutableStateOf<Pair<Set<Int>, Offset>?>(null) }
-        val (baseSlots, areas) = remember(state, selected, layout, game, ccw) { layout.layout(state, selected, game, ccw) }
+        // Round a table screen: where people moved seats to match where they sit (kept on this device).
+        val places by io.github.amruthwo.justcards.Settings.seatPlaces.collectAsState()
+        val (baseSlots, areas) = remember(state, selected, layout, game, ccw, places) { layout.layout(state, selected, game, ccw, places) }
+        deckBox[0] = areas.deck
         val shown = remember(state, preview) { preview?.let { (Engine.apply(state, it) as? Outcome.Applied)?.state } ?: state }
-        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected, game, ccw).first }
+        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected, game, ccw, places).first }
+        // A seat name being dragged to another seat (table screen only): whose, and how far.
+        var seatDrag by remember { mutableStateOf<Pair<String, Offset>?>(null) }
+        val turnOrder = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
+            .map { it.id }.let { if (ccw) it.reversed() else it }
         // Over the hand, the hand opens a gap that follows the finger; elsewhere the preview shows where the card goes.
         val handGap = held?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
         val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
@@ -205,9 +236,30 @@ fun TableView(
             val badge = game?.badges?.get(pid)
             val text = "${if (turn) "▶ " else ""}${p.name} · ${badge ?: n}$score${if (!online) " · away" else ""}"
             val target = passTarget == pid || turn
+            val ring = areas.ringText > 0f
+            val dragged = seatDrag?.takeIf { it.first == pid }?.second ?: Offset.Zero
             Row(
                 Modifier
-                    .offset { IntOffset((r.left + 6.dp.toPx()).roundToInt(), (r.top + 2.dp.toPx()).roundToInt()) }
+                    .offset { IntOffset((r.left + 6.dp.toPx() + dragged.x).roundToInt(), (r.top + 2.dp.toPx() + dragged.y).roundToInt()) }
+                    .zIndex(if (dragged != Offset.Zero) 2000f else 0f)
+                    // Round a table screen: drag a name onto another seat to change the two round, so the names
+                    // match where people really sit.
+                    .then(if (!ring) Modifier else Modifier.pointerInput(pid, turnOrder, places, areas) {
+                        var start = Offset.Zero
+                        detectDragGestures(
+                            onDragStart = { start = it; seatDrag = pid to Offset.Zero },
+                            onDragCancel = { seatDrag = null },
+                            onDragEnd = {
+                                val moved = seatDrag?.second ?: Offset.Zero
+                                val at = Offset(r.left + 6.dp.toPx() + start.x + moved.x, r.top + 2.dp.toPx() + start.y + moved.y)
+                                seatDrag = null
+                                areas.seats.entries.firstOrNull { (other, sr) -> other != pid && sr.contains(at) }?.let { (other, _) ->
+                                    io.github.amruthwo.justcards.Settings.setSeatPlaces(Seats.swap(turnOrder, places, pid, other))
+                                    haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                }
+                            },
+                        ) { change, amount -> change.consume(); seatDrag = pid to ((seatDrag?.second ?: Offset.Zero) + amount) }
+                    })
                     .width(with(density) { r.width.toDp() } - 12.dp)
                     .background(if (target) onTable.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(50))
                     // Tapping a seat opens the players panel (scores, bids, Nudge).
@@ -216,10 +268,11 @@ fun TableView(
                     .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Avatar(p.emoji, p.color, 20.dp, Modifier.graphicsLayer { alpha = if (online) 1f else 0.6f }, fallback = state.players.indexOf(p))
+                Avatar(p.emoji, p.color, if (ring) with(density) { (areas.ringText * 1.4f).toDp() } else 20.dp, Modifier.graphicsLayer { alpha = if (online) 1f else 0.6f }, fallback = state.players.indexOf(p))
                 Spacer(Modifier.width(5.dp))
                 Text(
-                    if (passTarget == pid) "Give to ${p.name}" else text, color = onTable.copy(alpha = if (online) 1f else 0.6f), fontSize = 13.sp,
+                    if (passTarget == pid) "Give to ${p.name}" else text, color = onTable.copy(alpha = if (online) 1f else 0.6f),
+                    fontSize = if (ring) with(density) { areas.ringText.toSp() } else 13.sp,
                     fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

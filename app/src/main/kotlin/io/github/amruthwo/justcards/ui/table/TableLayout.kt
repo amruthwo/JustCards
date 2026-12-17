@@ -8,7 +8,10 @@ import io.github.amruthwo.justcards.core.GameView
 import io.github.amruthwo.justcards.core.Solitaire
 import io.github.amruthwo.justcards.core.ZoneKind
 import io.github.amruthwo.justcards.ui.Design
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.exp
+import kotlin.math.sin
 import kotlin.math.max
 import kotlin.math.min
 
@@ -28,6 +31,8 @@ data class TableAreas(
     val piles: Map<String, Rect> = emptyMap(),
     /** A pack's own zones and tokens ([TableLayout.isExtra]): where each lies, for labels and dropping. */
     val extra: Map<String, Rect> = emptyMap(),
+    /** Seats round the edge of a table screen ([TableLayout] "ring"): the seat names' text size in px, else 0. */
+    val ringText: Float = 0f,
 )
 
 /**
@@ -53,11 +58,20 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     // Watching (no seat): no hand, so the table gets the whole height. Set per layout().
     private var handTop = seatedTop
 
-    fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false): Pair<Map<Int, Slot>, TableAreas> {
+    /**
+     * [places]: on a table screen, where people moved seats to match where they really sit (player id to place
+     * round the edge, [Seats.arrange]); empty keeps turn order.
+     */
+    fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false, places: Map<String, Int> = emptyMap()): Pair<Map<Int, Slot>, TableAreas> {
         Solitaire.of(state.game)?.let { return solitaire(state, it) }
         val seated = state.handOf(me) != null
         handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
-        cardW = min(handW * 0.82f, dp(if (seated) 104f else 208f))
+        // Round the table: nobody's hand at the bottom (a table screen, or watching) on a screen big enough, so the
+        // seats go round the edge in turn order, like people round a real table, and the cards play in the middle.
+        // Not on a phone on its side: the middle gets too small. Mirrors table.ts.
+        val ring = !seated && w >= dp(600f) && h >= dp(440f) && state.players.isNotEmpty()
+        // Room for a seat above and below the middle and a card in it.
+        cardW = minOf(handW * 0.82f, dp(if (seated) 104f else 208f), if (ring) (h - dp(80f)) / 2.5f / aspect else Float.MAX_VALUE)
         handTop = if (seated) seatedTop else h + handH * 0.2f
         val slots = HashMap<Int, Slot>(state.cards.size * 2)
         // The others in turn order, starting with whoever plays after you: left to right across the top, or right
@@ -74,13 +88,25 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val plain = game?.vars?.get("layout") != "tricks" && game?.vars?.get("layout") != "reading"
         val ownedSmall = min(cardW * 0.42f, dp(44f))
         val hasOwned = plain && state.zones.any { isExtra(it) && it.owner != null && it.owner != me }
-        val seatH = if (others.isEmpty()) 0f else cardH * 0.62f + dp(28f) + if (hasOwned) ownedSmall * aspect + dp(6f) else 0f
+        // The seat's name line: 24dp, or round the table as tall as its larger text (TableView uses ringText).
+        val ringText = if (ring) (2.2f * min(w, h) / 100f).coerceIn(dp(15f), dp(32f)) else 0f
+        val labelH = if (ring) ringText * 1.6f + dp(4f) else dp(24f)
+        val rowH = if (others.isEmpty()) 0f else cardH * 0.62f + labelH + dp(4f) + if (hasOwned) ownedSmall * aspect + dp(6f) else 0f
+        // A crowded table (seats narrower than 100dp, so five or more others on a phone held upright): two rows of
+        // seats, the first half of the turn order above, the rest below and centered. Mirrors table.ts (SEAT_MIN).
+        val rows = if (others.size > 1 && w / others.size < dp(100f)) 2 else 1
+        val perRow = (others.size + rows - 1) / rows
+        val seatH = if (ring) 0f else rowH * rows
         val seats = HashMap<String, Rect>()
+        val seatW = if (ring) max(dp(150f), min(w * (if (others.size <= 4) 0.22f else 0.17f), dp(340f))) else w / max(1, perRow)
+        val placed = if (ring) Seats.arrange(others.map { it.id }, places) else emptyList()
         if (others.isNotEmpty()) {
-            val seatW = w / others.size
             val ow = min(cardW * 0.5f, seatW * 0.5f)
             others.forEachIndexed { i, p ->
-                val r = Rect(i * seatW, 0f, (i + 1) * seatW, seatH)
+                val row = i / perRow; val col = i % perRow
+                val inRow = if (row == rows - 1) others.size - row * perRow else perRow
+                val left = (w - inRow * seatW) / 2 + col * seatW
+                val r = if (ring) ringSeat(placed.indexOf(p.id), others.size, seatW, rowH) else Rect(left, row * rowH, left + seatW, row * rowH + rowH)
                 seats[p.id] = r
                 val z = state.handOf(p.id) ?: return@forEachIndexed
                 val n = z.cards.size
@@ -88,7 +114,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
                 val step = if (n <= 1) 0f else min(ow * 0.32f, room / (n - 1))
                 val total = step * (n - 1) + ow
                 z.cards.forEachIndexed { k, c ->
-                    slots[c.id] = Slot(r.center.x - total / 2 + k * step, r.top + dp(24f), ow, 0f, 10f + k, z.id, k)
+                    slots[c.id] = Slot(r.center.x - total / 2 + k * step, r.top + labelH, ow, 0f, 10f + k, z.id, k)
                 }
             }
         }
@@ -96,6 +122,8 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         // Middle: piles and table.
         val midTop = seatH + pad
         val midBottom = handRect.top - pad
+        // The middle of the table: inside the ring of seats, or between the seats along the top and your hand.
+        val inner = if (ring) Rect(seatW + pad * 2, rowH + pad * 2, w - seatW - pad * 2, h - rowH - pad * 2) else Rect(pad, midTop, w - pad, midBottom)
         val deckRect: Rect
         val discardRect: Rect
         var tableRect: Rect
@@ -103,25 +131,39 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val gap = max(pad * 1.5f, dp(84f) - cardW)
         if (game?.vars?.get("layout") == "tricks") {
             // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
-            val t = Rect(pad, midTop, w - pad, midBottom)
+            val t = inner
             val kitty = state.zone(GameState.DECK)?.takeIf { it.cards.isNotEmpty() }
             val deck = if (kitty != null) Rect(t.center.x - cardW / 2, t.center.y - cardH / 2, t.center.x + cardW / 2, t.center.y + cardH / 2) else OFF
             kitty?.let { stack(it.id, it.cards.map { c -> c.id }, deck, false, slots) }
-            trick(state, game, t, seats, slots)
+            trick(state, game, t, seats, slots, ring)
             owned(state, t, seats, selected, slots)
-            return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW)
+            return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW, ringText = ringText)
         }
         if (game?.vars?.get("layout") == "corners") {
             // Kings in the Corner: the deck in the middle of a 3 x 3 grid, a pile on each side of it, kings in the corners.
-            val t = Rect(pad, midTop, w - pad, midBottom)
+            val t = inner
             val extra = HashMap<String, Rect>()
             val deck = corners(state, t, extra, slots)
-            return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW, extra = extra)
+            return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
         }
         if (game?.vars?.get("layout") == "reading") {
             // A tarot reading: no piles to play with, so the spread gets the whole middle.
             deckRect = OFF; discardRect = OFF
-            tableRect = Rect(pad, midTop, w - pad, midBottom)
+            tableRect = inner
+        } else if (ring) {
+            // Piles in the middle; with cards on the table, the piles above them, or beside them on a short screen.
+            val pilesW = cardW * 2 + gap
+            val busy = state.zone(GameState.TABLE)?.cards?.isNotEmpty() == true
+            val side = busy && inner.height < cardH * 1.8f + pad * 3
+            val y = if (busy && !side) inner.top else inner.top + (inner.height - cardH) / 2 - dp(10f)
+            val x = if (side) inner.left else inner.left + (inner.width - pilesW) / 2
+            deckRect = Rect(x, y, x + cardW, y + cardH)
+            discardRect = Rect(x + cardW + gap, y, x + pilesW, y + cardH)
+            tableRect = when {
+                side -> Rect(x + pilesW + pad * 2, inner.top, inner.right, inner.bottom)
+                busy -> Rect(inner.left, y + cardH + pad * 3, inner.right, inner.bottom)
+                else -> inner
+            }
         } else if (landscape) {
             val y = midTop + (midBottom - midTop - cardH) / 2
             deckRect = Rect(pad * 2, y, pad * 2 + cardW, y + cardH)
@@ -143,7 +185,9 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             if (z.id == GameState.TABLE && groups != null) grouped(z.id, z.cards.map { it.id }, groups, tableRect, slots)
             else spread(z.id, z.cards.map { it.id }, tableRect, selected, slots,
                 // A tarot reading shows its few cards large, side by side.
-                if (game?.vars?.get("layout") == "reading") min(tableRect.width / (z.cards.size * 1.12f), dp(220f)) else cardW)
+                if (game?.vars?.get("layout") == "reading") min(tableRect.width / (z.cards.size * 1.12f), dp(220f))
+                // Round the table, cards shrink (to 60%) rather than overlap, so each can be read from afar.
+                else if (ring) max(cardW * 0.6f, min(cardW, tableRect.width / (z.cards.size * 1.06f))) else cardW)
         }
         // A tarot reading: cards dealt upside down lie that way.
         state.zone(GameState.TABLE)?.let { z ->
@@ -152,7 +196,19 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             }
         }
 
-        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra)
+        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
+    }
+
+    /**
+     * Place [i] of [n] round the edge of a table screen, clockwise from the bottom middle: on a rectangle rather
+     * than an ellipse, so the diagonal seats go into the corners, clear of the middle. Mirrors ringSeat in table.ts.
+     */
+    private fun ringSeat(i: Int, n: Int, sw: Float, sh: Float): Rect {
+        val a = PI / 2 + i * 2 * PI / n
+        val c = cos(a).toFloat(); val s = sin(a).toFloat(); val k = max(kotlin.math.abs(c), kotlin.math.abs(s))
+        val rx = w / 2 - sw / 2 - pad; val ry = h / 2 - sh / 2 - pad
+        val x = w / 2 + rx * c / k; val y = h / 2 + ry * s / k
+        return Rect(x - sw / 2, y - sh / 2, x + sw / 2, y + sh / 2)
     }
 
     /**
@@ -326,7 +382,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
      * others' toward their seats along the top), so you can see who played what. "trick" in the game's vars lists
      * the players in the order of the cards; a card beyond that list is yours, being played right now.
      */
-    private fun trick(state: GameState, game: GameView, r: Rect, seats: Map<String, Rect>, out: MutableMap<Int, Slot>) {
+    private fun trick(state: GameState, game: GameView, r: Rect, seats: Map<String, Rect>, out: MutableMap<Int, Slot>, ring: Boolean = false) {
         val z = state.zone(GameState.TABLE) ?: return
         val order = game.vars["trick"]?.split(",")?.filter { it.isNotEmpty() }.orEmpty()
         val tw = min(cardW, r.height / aspect / 2.0f)
@@ -336,7 +392,12 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         z.cards.forEachIndexed { i, p ->
             val who = order.getOrNull(i) ?: me
             val seat = seats[who]
-            val (x, y, rot) = if (who == me || seat == null) Triple(r.center.x, r.center.y + sy, 0f) else {
+            val (x, y, rot) = if (ring && seat != null) {
+                // Toward the seat, wherever it is round the table.
+                val dx = seat.center.x - r.center.x; val dy = seat.center.y - r.center.y
+                val len = kotlin.math.hypot(dx / sx, dy / sy).takeIf { it > 0f } ?: 1f
+                Triple(r.center.x + dx / len, r.center.y + dy / len, dx / (kotlin.math.abs(dx) + kotlin.math.abs(dy) + 1f) * 8f)
+            } else if (who == me || seat == null) Triple(r.center.x, r.center.y + sy, 0f) else {
                 val t = ((seat.center.x - w / 2) / (w / 2)).coerceIn(-1f, 1f)
                 Triple(r.center.x + t * sx, r.center.y - sy * (1 - kotlin.math.abs(t)), t * 8f)
             }
@@ -525,5 +586,30 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         fun indexAt(x: Float, others: List<Slot>): Int = others.count { it.x + it.width / 2 < x }
 
         fun near(a: Offset, r: Rect, margin: Float) = a.x in (r.left - margin)..(r.right + margin) && a.y in (r.top - margin)..(r.bottom + margin)
+    }
+}
+
+/**
+ * Where everyone sits round a table screen. People can move seats on the screen to match where they really sit:
+ * a place (0 at the bottom middle, then clockwise) per player id, kept on that device. Mirrors arrange/swapPlaces
+ * in web/src/table.ts.
+ */
+object Seats {
+    /**
+     * The player ids in [turnOrder] by place round the table: those with a saved place in that order (so when
+     * someone leaves, the rest keep their order round the table), then newcomers in turn order.
+     */
+    fun arrange(turnOrder: List<String>, places: Map<String, Int>): List<String> {
+        val (placed, fresh) = turnOrder.partition { it in places }
+        return placed.sortedBy { places.getValue(it) } + fresh
+    }
+
+    /** [places] with [a] and [b] changed round (every seated player's place saved, so the others stay put). */
+    fun swap(turnOrder: List<String>, places: Map<String, Int>, a: String, b: String): Map<String, Int> {
+        val now = arrange(turnOrder, places).withIndex().associate { (i, id) -> id to i }.toMutableMap()
+        val pa = now[a] ?: return places
+        val pb = now[b] ?: return places
+        now[a] = pb; now[b] = pa
+        return places + now
     }
 }

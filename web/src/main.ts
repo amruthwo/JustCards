@@ -4,7 +4,7 @@ import { Connection, ConnState, randomId } from "./connection";
 import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
-import { Areas, layout, Rect, Renderer, Slot } from "./table";
+import { Areas, layout, othersOf, Rect, Renderer, Slot, swapPlaces } from "./table";
 import { faceName } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
@@ -16,10 +16,13 @@ const SOLITAIRE = ["klondike", "freecell", "spider"];
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
 // ---------------------------------------------------------------- preferences (per browser / home-screen app)
-/** A shared table screen (?screen): watches the public table and never takes a seat. */
-const screenMode = new URLSearchParams(location.search).has("screen");
-if (screenMode) document.body.classList.add("screen");
 const store: Record<string, string> = (() => { try { localStorage.setItem("jc", "1"); return localStorage as unknown as Record<string, string>; } catch { return {}; } })();
+/**
+ * A shared table screen: watches the public table and never takes a seat. Set in Settings ("Use this device as the
+ * table", kept in this browser), by holding the deck for five seconds, or with ?screen in the address. Not in Play solo.
+ */
+const screenMode = !(globalThis as { jcLocal?: unknown }).jcLocal && (new URLSearchParams(location.search).has("screen") || store.jcTable === "1");
+if (screenMode) document.body.classList.add("screen");
 const prefs = {
   get client() { return store.jcClient || (store.jcClient = randomId()); },
   get name() { return store.jcName || ""; },
@@ -33,6 +36,12 @@ const prefs = {
   set color(v: number) { store.jcColor = String(v); },
   get fourColor() { return store.jcFour === "1"; },
   set fourColor(v: boolean) { store.jcFour = v ? "1" : "0"; },
+  /** Big screens: the players panel stays open beside the table (default on). */
+  get side() { return store.jcSide !== "0"; },
+  set side(v: boolean) { store.jcSide = v ? "1" : "0"; },
+  /** On a table screen: where people moved seats round the edge (player id to place; table.ts arrange). */
+  get places(): Record<string, number> { try { return JSON.parse(store.jcPlaces || "{}"); } catch { return {}; } },
+  set places(v: Record<string, number>) { store.jcPlaces = JSON.stringify(v); },
   /** Large-print cards: big corner index, one big rank and suit in the middle. */
   get large() { return store.jcLarge === "1"; },
   set large(v: boolean) { store.jcLarge = v ? "1" : "0"; },
@@ -176,7 +185,7 @@ function draw(last: PlayerView["last"] | null = null) {
   if (!view) return;
   const box = $("table");
   const w = box.clientWidth, h = box.clientHeight;
-  const out = layout(view, me, w, h, selected);
+  const out = layout(view, me, w, h, selected, prefs.places);
   slots = out.slots; areas = out.areas;
   renderer.maxW = areas.handW;
   const from = last ? zoneRect(last.from) : null;
@@ -190,6 +199,7 @@ function draw(last: PlayerView["last"] | null = null) {
 
 /** The game's status line, hint and rules button; hidden at a free-play table. */
 function drawGame() {
+  renderSide(); // the side panel follows every change (it redraws the table only when it opens or closes)
   const g = view?.game;
   const box = $("game");
   box.hidden = !g;
@@ -313,8 +323,11 @@ function drawLabels() {
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
     // Tapping a seat opens the players panel (scores, bids, Nudge).
-    el.onclick = () => { tick(); openPlayers(); };
+    el.onclick = () => { if (Date.now() - seatDragEnded < 400) return; tick(); openPlayers(); };
     el.setAttribute("role", "button");
+    // Round a table screen: drag a name onto another seat to change the two round, so the names match where
+    // people really sit (kept in this browser). Mirrors TableView.kt.
+    if (areas!.ring) seatDrag(el, p.id, r.x + 6, r.y + 2);
     seats.appendChild(el);
   });
   const mine = view.players.find((p) => p.id === me);
@@ -338,6 +351,41 @@ function drawLabels() {
   wl.textContent = [watching, w.length ? `Waiting: ${w.map((p) => p.name).join(", ")}` : ""].filter((x) => x).join("  ·  ");
   wl.hidden = !wl.textContent;
 }
+
+/**
+ * A seat name being dragged on a table screen. Kept here, not on the element: the computers keep playing, and every
+ * move redraws the seat names.
+ */
+let seatDragging: { pid: string; sx: number; sy: number; dx: number; dy: number; moved: boolean } | null = null;
+let seatDragEnded = 0;
+
+/** Lets a seat name on a table screen be dragged onto another seat, which changes the two round. */
+function seatDrag(el: HTMLElement, pid: string, x0: number, y0: number) {
+  el.style.touchAction = "none";
+  const d = seatDragging;
+  if (d && d.pid === pid && d.moved) { el.style.transform = `translate(${x0 + d.dx}px, ${y0 + d.dy}px)`; el.style.zIndex = "3000"; }
+  el.onpointerdown = (e) => { seatDragging = { pid, sx: e.clientX, sy: e.clientY, dx: 0, dy: 0, moved: false }; };
+}
+addEventListener("pointermove", (m) => {
+  const d = seatDragging;
+  if (!d) return;
+  d.dx = m.clientX - d.sx; d.dy = m.clientY - d.sy;
+  if (!d.moved && Math.hypot(d.dx, d.dy) < 8) return;
+  d.moved = true;
+  draw();
+});
+addEventListener("pointerup", (u) => {
+  const d = seatDragging;
+  seatDragging = null;
+  if (!d || !d.moved) return;
+  seatDragEnded = Date.now(); // the click that follows isn't a tap
+  const box = $("seats").getBoundingClientRect();
+  const px = u.clientX - box.left, py = u.clientY - box.top;
+  const target = [...(areas?.seats ?? [])].find(([id, r]) => id !== d.pid && px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h)?.[0];
+  if (target && view) { prefs.places = swapPlaces(othersOf(view, me), prefs.places, d.pid, target); tick(); }
+  draw();
+});
+addEventListener("pointercancel", () => { if (seatDragging) { seatDragging = null; draw(); } });
 
 function avatar(emoji: string, color: number, fallback: number): HTMLElement {
   const a = document.createElement("span");
@@ -552,10 +600,21 @@ function draggable(s: Slot) {
 }
 const SIDES = ["north", "east", "south", "west"];
 
+/** A five-second hold on the deck (not in Play solo): see askTable. */
+let deckHold = 0;
+const stopDeckHold = () => { clearTimeout(deckHold); deckHold = 0; };
 $("cards").addEventListener("pointerdown", (e) => {
   const el = (e.target as HTMLElement).closest(".card") as HTMLElement | null;
   if (!el) return;
   const s = slots.find((x) => x.key === el.dataset.key);
+  if (s?.zone === DECK && !solo) {
+    const x0 = e.clientX, y0 = e.clientY;
+    stopDeckHold();
+    deckHold = window.setTimeout(() => { deckHold = 0; tick(); askTable(); }, 5000);
+    const moved = (m: PointerEvent) => { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 16) { stopDeckHold(); removeEventListener("pointermove", moved); } };
+    addEventListener("pointermove", moved);
+    addEventListener("pointerup", () => { stopDeckHold(); removeEventListener("pointermove", moved); }, { once: true });
+  }
   if (s && solitaire() && !draggable(s)) { if (s.zone === DECK) stockTap(); return; }
   if (!s || !draggable(s)) return;
   const box = $("table").getBoundingClientRect();
@@ -843,6 +902,8 @@ function openSettings() {
   }
   $<HTMLInputElement>("fourColor").checked = prefs.fourColor;
   $<HTMLInputElement>("largeBox").checked = prefs.large;
+  $<HTMLInputElement>("tableBox").checked = screenMode;
+  $("tableLabel").hidden = !!solo;
   $<HTMLInputElement>("hintsBox").checked = prefs.hints;
   $<HTMLInputElement>("soundBox").checked = prefs.sound;
   const alerts = $("turnAlert");
@@ -908,8 +969,6 @@ function openPlayers() {
 function renderPlayers() {
   const d = document.getElementById("playersDialog") as HTMLDialogElement | null;
   if (!d || !view) return;
-  const g = view.game;
-  const online = view.online ? new Set(view.online) : null;
   d.innerHTML = "";
   const head = document.createElement("div"); head.className = "row";
   const h = document.createElement("h2"); h.textContent = "Players";
@@ -917,7 +976,18 @@ function renderPlayers() {
   close.onclick = () => d.close();
   head.append(h, close);
   d.append(head);
-  if (g) { const p = document.createElement("p"); p.className = "small game"; p.textContent = g.name; d.append(p); }
+  if (view.game) { const p = document.createElement("p"); p.className = "small game"; p.textContent = view.game.name; d.append(p); }
+  fillPlayers(d);
+}
+
+/**
+ * Everyone at the table, one row each (turn, score, bid or other word, cards held, connected), with Nudge for
+ * whoever's turn it is: in the drawer and in the side panel that stays open on big screens. Mirrors PlayersList.
+ */
+function fillPlayers(box: HTMLElement) {
+  if (!view) return;
+  const g = view.game;
+  const online = view.online ? new Set(view.online) : null;
   view.players.forEach((p, i) => {
     const bot = p.id.startsWith("cpu-");
     const here = bot || p.id === me || online === null || online.has(p.id);
@@ -938,14 +1008,37 @@ function renderPlayers() {
       const wait = Math.ceil((NUDGE_GAP - (Date.now() - (nudgedAt.get(p.id) ?? 0))) / 1000);
       const b = document.createElement("button"); b.type = "button"; b.className = "tonal";
       b.textContent = wait > 0 ? `${wait}s` : "Nudge"; b.disabled = wait > 0;
-      b.onclick = () => { tick(); nudgedAt.set(p.id, Date.now()); conn.nudge!(p.id); toast(`Nudged ${p.name}`); renderPlayers(); };
+      b.onclick = () => { tick(); nudgedAt.set(p.id, Date.now()); conn.nudge!(p.id); toast(`Nudged ${p.name}`); renderPlayers(); renderSide(); };
       row.append(b);
     }
-    d!.append(row);
+    box.append(row);
   });
   const note = document.createElement("p"); note.className = "small"; note.textContent = "Nudge rings whoever's turn it is, to remind them.";
-  if (conn.nudge) d.append(note);
+  if (conn.nudge && view.players.some((x) => x.id === me)) box.append(note);
 }
+
+/** A big screen: the players panel stays open beside the table (the people button hides it). */
+const wideScreen = () => innerWidth >= 900 && innerHeight >= 500 && (view?.players.length ?? 0) > 1;
+let sideTimer = 0;
+function renderSide() {
+  const on = wideScreen() && prefs.side;
+  const aside = $("sidePlayers");
+  const was = document.body.classList.contains("withSide");
+  document.body.classList.toggle("withSide", on);
+  aside.hidden = !on;
+  $("playersBtn").hidden = (view?.players.length ?? 0) < 2;
+  $("playersBtn").setAttribute("aria-label", wideScreen() && prefs.side ? "Hide players" : "Players");
+  if (!on) { clearInterval(sideTimer); sideTimer = 0; return; }
+  aside.innerHTML = "";
+  const h = document.createElement("h2"); h.textContent = "Players";
+  aside.append(h);
+  fillPlayers(aside);
+  // Keep a Nudge countdown ticking.
+  if (!sideTimer && nudgedAt.size) sideTimer = window.setInterval(() => { if ([...nudgedAt.values()].every((t) => Date.now() - t > NUDGE_GAP)) { clearInterval(sideTimer); sideTimer = 0; } renderSide(); }, 1000);
+  if (was !== on) draw();
+}
+$("playersBtn").append(icon("group"));
+$("playersBtn").onclick = () => { tick(); if (wideScreen()) { prefs.side = !prefs.side; renderSide(); draw(); } else openPlayers(); };
 
 // ---------------------------------------------------------------- the table menu, at the end of the toolbar
 /** What the menu holds right now: [label, icon, action], with null between groups. */
@@ -996,6 +1089,36 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
+$("tableBox").onchange = () => setTable($<HTMLInputElement>("tableBox").checked);
+
+/** Makes this browser the table, or gives it a seat again: a fresh page, which says hello the new way. */
+function setTable(on: boolean) {
+  if (on) store.jcTable = "1"; else delete store.jcTable;
+  // Turning it off also drops ?screen from the address, or the page would still be the table.
+  const u = new URL(location.href);
+  u.searchParams.delete("screen");
+  location.replace(u.toString());
+}
+
+/** Holding the deck for five seconds: offer to make this device the table, or to take a seat again. */
+function askTable() {
+  let d = document.getElementById("tableDialog") as HTMLDialogElement | null;
+  if (!d) { d = document.createElement("dialog"); d.id = "tableDialog"; document.body.append(d); }
+  d.innerHTML = "";
+  const h = document.createElement("h2");
+  h.textContent = screenMode ? "Take a seat again?" : "Use this device as the table?";
+  const p = document.createElement("p");
+  p.textContent = screenMode ? "This device shows your hand again and plays."
+    : "It gives up its seat and shows everyone round the edge, with the cards in play in the middle. You can change this in Settings.";
+  const row = document.createElement("div"); row.className = "row end";
+  const no = button("Cancel", () => d!.close());
+  const yes = button(screenMode ? "Take a seat" : "Use as the table", () => { d!.close(); setTable(!screenMode); });
+  yes.className = "primary";
+  row.append(no, yes);
+  d.append(h, p, row);
+  d.showModal();
+}
+
 $("largeBox").onchange = () => { prefs.large = $<HTMLInputElement>("largeBox").checked; renderer.clear(); draw(); };
 $("soundBox").onchange = () => { prefs.sound = $<HTMLInputElement>("soundBox").checked; };
 $("hintsBox").onchange = () => { prefs.hints = $<HTMLInputElement>("hintsBox").checked; draw(); };

@@ -73,14 +73,14 @@ object Host {
 
     /** Starts [g] seating players by the shared rules (keep seats). */
     @Synchronized
-    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long) {
+    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long, size: Int = g.fillTo) {
         val host = state.players.firstOrNull { it.id == HOST } ?: Player(HOST, "Desk", "🖥️", 6)
         // The desk never moves on its own, so it stays out of games with computer players (they fill the seats).
         val seated = (if (g.computers) emptyList() else listOf(host)) + state.players.filter { it.id != HOST && it.id in roster }
         val queue = (roster.keys.filter { id -> seated.none { it.id == id } && id !in waiting } + waiting).mapNotNull { roster[it] }
         val (players, rest) = io.github.amruthwo.justcards.core.Seating.next(seated, queue, g.players.last, io.github.amruthwo.justcards.core.Rotation.STAY, pinned = setOf(HOST))
         waiting = rest.map { it.id }
-        val seats = io.github.amruthwo.justcards.core.Bots.fill(g, players)
+        val seats = io.github.amruthwo.justcards.core.Bots.fill(g, players, size)
         state = if (g === Freestyle) GameState.freestyle(seed, seats) else g.setup(seed, seats)
         last = null
     }
@@ -138,6 +138,12 @@ object Host {
                             ws.close(); return
                         }
                         if (m.screen) {
+                            // A guest who turned this device into the table: their seat is free now.
+                            val was = "w" + m.client.filter { it.isLetterOrDigit() }.take(10)
+                            if (state.players.any { it.id == was } || roster.containsKey(was)) {
+                                synchronized(this) { roster.remove(was); waiting = waiting - was }
+                                act(Action.Leave(HOST, was))
+                            }
                             val s = Session(m.client, "screen:" + m.client, ws, screen = true)
                             me = s
                             sessions[m.client] = s
@@ -227,7 +233,8 @@ private fun Application.module(webRoot: File) {
             val parts = call.receiveText().trim().split(" ")
             val g = Games.byId(parts[0])
             val seed = parts.getOrNull(1)?.toLongOrNull() ?: System.nanoTime()
-            Host.startGame(g, seed)
+            // "<game> <seed> <seats>": computer players fill the table to that many seats.
+            Host.startGame(g, seed, parts.getOrNull(2)?.toIntOrNull() ?: g.fillTo)
             Host.broadcast(); call.respondText("ok")
         }
         // Replaces the table's state with the posted GameState JSON (as /dev/state gives it), game kept.

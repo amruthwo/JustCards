@@ -7,7 +7,10 @@ import { CardView, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./
 
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Slot { key: string; x: number; y: number; w: number; rot: number; z: number; zone: string; index: number; card: CardView; shown: boolean }
-export interface Areas { deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect> }
+/** Narrowest seat (CSS px) before the others' seats wrap onto a second row. The same in TableLayout.kt (dp). */
+const SEAT_MIN = 100;
+
+export interface Areas { deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect>; ring?: boolean }
 
 /** Zones other than the deck, the discard pile, the table and hands: a pack's own piles and rows, and tokens. */
 export function isExtra(z: ZoneView): boolean { return z.id !== DECK && z.id !== DISCARD && z.id !== TABLE && z.kind !== "hand"; }
@@ -20,13 +23,45 @@ export function keyOf(zone: ZoneView, i: number): string {
   return c.id !== undefined ? `c${c.id}` : `${zone.id}#${i}`;
 }
 
-export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>): { slots: Slot[]; areas: Areas } {
+/**
+ * Where everyone sits round a table screen. People can move seats on the screen to match where they really sit:
+ * a place (0 at the bottom middle, then clockwise) per player id, kept in this browser. Mirrors Seats in
+ * TableLayout.kt. Answers the ids of [turnOrder] by place: those with a saved place in that order (so when someone
+ * leaves, the rest keep their order round the table), then newcomers in turn order.
+ */
+export function arrange(turnOrder: string[], places: Record<string, number>): string[] {
+  const placed = turnOrder.filter((id) => places[id] !== undefined).sort((a, b) => places[a] - places[b]);
+  return [...placed, ...turnOrder.filter((id) => places[id] === undefined)];
+}
+
+/** [places] with [a] and [b] changed round (every seated player's place saved, so the others stay put). */
+export function swapPlaces(turnOrder: string[], places: Record<string, number>, a: string, b: string): Record<string, number> {
+  const now: Record<string, number> = {};
+  arrange(turnOrder, places).forEach((id, i) => { now[id] = i; });
+  if (now[a] === undefined || now[b] === undefined) return places;
+  [now[a], now[b]] = [now[b], now[a]];
+  return { ...places, ...now };
+}
+
+/** The others in turn order, starting with whoever plays after [me]; reversed when play goes counter-clockwise. */
+export function othersOf(v: PlayerView, me: string): string[] {
+  const i = v.players.findIndex((p) => p.id === me);
+  const order = (i < 0 ? v.players : [...v.players.slice(i + 1), ...v.players.slice(0, i)]).map((p) => p.id);
+  return v.ccw ? order.reverse() : order;
+}
+
+export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number> = {}): { slots: Slot[]; areas: Areas } {
   if (v.game?.vars.layout === "solitaire") return solitaire(v, w, h);
   const landscape = w > h * 1.15;
   // Without a hand of your own (watching, or a shared table screen) the cards may grow much larger on big screens.
   const big = !v.zones.some((z) => z.id === handId(me)) ? 2 : 1;
   const handW = Math.min(w / 4.4, h / (big > 1 ? 2.4 : landscape ? 3.7 : 4.2) / ASPECT, 132 * big);
-  const cardW = Math.min(handW * 0.82, 104 * big);
+  // Around the table: nobody's hand at the bottom (a shared table screen, or watching) on a screen big enough, so
+  // the seats go round the edge in turn order, like people round a real table, and the cards play in the middle.
+  // (Not on a phone on its side: with the status rail the middle gets too small.)
+  const ring = big > 1 && w >= 600 && h >= 440 && v.players.length > 0;
+  // Room for a seat above and below the middle and a card in it: rows of 0.62 card + labels, twice, plus a card.
+  const cardW = Math.min(handW * 0.82, 104 * big, ring ? (h - 80) / 2.5 / ASPECT : Infinity);
   const handH = handW * ASPECT, cardH = cardW * ASPECT, pad = 12;
   const slots: Slot[] = [];
   const zone = (id: string) => v.zones.find((z) => z.id === id);
@@ -63,11 +98,21 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   const plain = v.game?.vars.layout !== "tricks" && v.game?.vars.layout !== "reading";
   const ownedSmall = Math.min(cardW * 0.42, 44);
   const hasOwned = plain && v.zones.some((z) => isExtra(z) && z.owner && z.owner !== me);
-  const seatH = others.length ? cardH * 0.62 + 28 + (hasOwned ? ownedSmall * ASPECT + 6 : 0) : 0;
+  // The seat's name line: 24px, or on a table screen as tall as its larger text (style.css body.screen .seat).
+  const labelH = ring ? Math.max(15, Math.min(2.2 * Math.min(w, h) / 100, 32)) * 1.6 + 4 : 24;
+  const rowH = others.length ? cardH * 0.62 + labelH + 4 + (hasOwned ? ownedSmall * ASPECT + 6 : 0) : 0;
+  // A crowded table (seats narrower than SEAT_MIN, so five or more others on a phone held upright): two rows of
+  // seats, the first half of the turn order above, the rest below and centered. Mirrors TableLayout.kt.
+  const rows = others.length > 1 && w / others.length < SEAT_MIN ? 2 : 1;
+  const perRow = Math.ceil(others.length / rows);
+  const seatW = ring ? Math.max(150, Math.min(w * (others.length <= 4 ? 0.22 : 0.17), 340)) : w / perRow;
+  const seatH = ring ? 0 : rowH * rows;
   const seats = new Map<string, Rect>();
+  const placed = ring ? arrange(others.map((p) => p.id), places) : [];
   others.forEach((p, i) => {
-    const seatW = w / others.length;
-    const r = { x: i * seatW, y: 0, w: seatW, h: seatH };
+    const row = Math.floor(i / perRow), col = i % perRow;
+    const inRow = row === rows - 1 ? others.length - row * perRow : perRow;
+    const r = ring ? ringSeat(placed.indexOf(p.id), others.length, w, h, seatW, rowH, pad) : { x: (w - inRow * seatW) / 2 + col * seatW, y: row * rowH, w: seatW, h: rowH };
     seats.set(p.id, r);
     const z = zone(handId(p.id));
     if (!z) return;
@@ -77,37 +122,53 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     const total = step * (n - 1) + ow;
     z.cards.forEach((c, k) => slots.push({
       key: keyOf(z, k), card: c, zone: z.id, index: k, w: ow, shown: true,
-      x: r.x + r.w / 2 - total / 2 + k * step, y: r.y + 24, rot: 0, z: 10 + k,
+      x: r.x + r.w / 2 - total / 2 + k * step, y: r.y + labelH, rot: 0, z: 10 + k,
     }));
   });
 
   // Piles and the table.
   const midTop = seatH + pad, midBottom = handRect.y - pad;
+  // The middle of the table: inside the ring of seats, or between the seats along the top and your hand.
+  const inner: Rect = ring
+    ? { x: seatW + pad * 2, y: rowH + pad * 2, w: w - 2 * (seatW + pad * 2), h: h - 2 * (rowH + pad * 2) }
+    : { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
   let deck: Rect, discard: Rect, table: Rect;
   const gap = Math.max(pad * 1.5, 84 - cardW); // room for the pile labels
   if (v.game?.vars.layout === "tricks") {
     // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
-    table = { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
+    table = inner;
     const kitty = zone(DECK);
     const cx = table.x + table.w / 2, cy = table.y + table.h / 2;
     deck = kitty && kitty.cards.length ? { x: cx - cardW / 2, y: cy - cardH / 2, w: cardW, h: cardH } : OFF;
     discard = OFF;
     if (kitty && kitty.cards.length) kitty.cards.forEach((c, i) => slots.push({ key: keyOf(kitty, i), card: c, zone: DECK, index: i, w: cardW, x: deck.x - Math.min(i, 3) * 0.8, y: deck.y - Math.min(i, 3) * 0.8, rot: 0, z: 100 + i, shown: kitty.cards.length - 1 - i < 2 }));
-    trick(v, me, w, table, cardW, seats, slots);
+    trick(v, me, w, table, cardW, seats, slots, ring);
     owned(v, me, table, cardW, seats, selected, slots);
-    return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra: new Map() } };
+    return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra: new Map(), ring } };
   }
   if (v.game?.vars.layout === "corners") {
     // Kings in the Corner: the deck in the middle of a 3 x 3 grid, a pile on each side of it, kings in the corners.
-    table = { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
+    table = inner;
     const extra = new Map<string, Rect>();
     deck = corners(v, table, cardW, extra, slots);
-    return { slots, areas: { deck, discard: OFF, table, hand: handRect, seats, handW, cardW, extra } };
+    return { slots, areas: { deck, discard: OFF, table, hand: handRect, seats, handW, cardW, extra, ring } };
   }
   if (v.game?.vars.layout === "reading") {
     // A tarot reading: no piles to play with, so the spread gets the whole middle.
     deck = OFF; discard = OFF;
-    table = { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
+    table = inner;
+  } else if (ring) {
+    // Piles in the middle; with cards on the table, the piles above them.
+    const pilesW = cardW * 2 + gap, x = inner.x + (inner.w - pilesW) / 2;
+    const busy = (zone(TABLE)?.cards.length ?? 0) > 0;
+    // No room for table cards under the piles (a phone on its side): the piles at the left, the cards beside them.
+    const side = busy && inner.h < cardH * 1.8 + pad * 3;
+    const y = side ? inner.y + (inner.h - cardH) / 2 - 10 : busy ? inner.y : inner.y + (inner.h - cardH) / 2 - 10;
+    const px = side ? inner.x : x;
+    deck = { x: px, y, w: cardW, h: cardH };
+    discard = { x: px + cardW + gap, y, w: cardW, h: cardH };
+    table = side ? { x: px + pilesW + pad * 2, y: inner.y, w: inner.x + inner.w - (px + pilesW + pad * 2), h: inner.h }
+      : busy ? { x: inner.x, y: y + cardH + pad * 3, w: inner.w, h: inner.y + inner.h - (y + cardH + pad * 3) } : inner;
   } else if (landscape) {
     const y = midTop + (midBottom - midTop - cardH) / 2;
     deck = { x: pad * 2, y, w: cardW, h: cardH };
@@ -139,7 +200,8 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     // Free play and the other games: rows of overlapping cards, centered.
     const n = tz.cards.length;
     // A tarot reading shows its few cards large, side by side.
-    const most = v.game?.vars.layout === "reading" ? Math.min(table.w / (n * 1.12), 220) : cardW;
+    // On a table screen, table cards shrink (to 60%) rather than overlap, so every one can be read from afar.
+    const most = v.game?.vars.layout === "reading" ? Math.min(table.w / (n * 1.12), 220) : ring ? Math.max(cardW * 0.6, Math.min(cardW, table.w / (n * 1.06))) : cardW;
     const tw = Math.min(most, table.h / ASPECT), th = tw * ASPECT;
     const perRow = Math.max(1, Math.floor((table.w - tw) / (tw * 0.34)) + 1);
     const rows = Math.ceil(n / perRow);
@@ -163,7 +225,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     // Cards turn about their top-left corner (style.css), so move the corner to keep the card in its place.
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
-  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra } };
+  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring } };
 }
 
 /**
@@ -420,7 +482,19 @@ function corners(v: PlayerView, r: Rect, cardW: number, extra: Map<string, Rect>
   return deck;
 }
 
-function trick(v: PlayerView, me: string, w: number, r: Rect, cardW: number, seats: Map<string, Rect>, slots: Slot[]) {
+/**
+ * Seat [i] of [n] round the edge of a w x h table screen, in turn order clockwise from the bottom middle: on a
+ * rectangle rather than an ellipse, so the diagonal seats go into the corners, clear of the middle.
+ */
+function ringSeat(i: number, n: number, w: number, h: number, sw: number, sh: number, pad: number): Rect {
+  const a = Math.PI / 2 + (i * 2 * Math.PI) / n;
+  const c = Math.cos(a), s = Math.sin(a), k = Math.max(Math.abs(c), Math.abs(s));
+  const rx = w / 2 - sw / 2 - pad, ry = h / 2 - sh / 2 - pad;
+  const x = w / 2 + (rx * c) / k, y = h / 2 + (ry * s) / k;
+  return { x: x - sw / 2, y: y - sh / 2, w: sw, h: sh };
+}
+
+function trick(v: PlayerView, me: string, w: number, r: Rect, cardW: number, seats: Map<string, Rect>, slots: Slot[], ring = false) {
   const z = v.zones.find((x) => x.id === TABLE);
   if (!z) return;
   const order = (v.game?.vars.trick ?? "").split(",").filter(Boolean);
@@ -431,7 +505,11 @@ function trick(v: PlayerView, me: string, w: number, r: Rect, cardW: number, sea
     const who = order[i] ?? me;
     const seat = seats.get(who);
     let x = cx, y = cy + sy, rot = 0;
-    if (who !== me && seat) {
+    if (ring && seat) {
+      // Toward the seat, wherever it is round the table.
+      const dx = seat.x + seat.w / 2 - cx, dy = seat.y + seat.h / 2 - cy, len = Math.hypot(dx / sx, dy / sy) || 1;
+      x = cx + dx / len; y = cy + dy / len; rot = (dx / (Math.abs(dx) + Math.abs(dy) + 1)) * 8;
+    } else if (who !== me && seat) {
       const t = Math.max(-1, Math.min(1, (seat.x + seat.w / 2 - w / 2) / (w / 2)));
       x = cx + t * sx; y = cy - sy * (1 - Math.abs(t)); rot = t * 8;
     }

@@ -111,6 +111,13 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
         job = scope.launch { run() }
     }
 
+    /** Connects again, saying hello afresh: after this device became the table, or stopped being it. */
+    fun reconnect() {
+        _link.value = Link.Connecting(SystemClock.elapsedRealtime())
+        job?.cancel()
+        job = scope.launch { run() }
+    }
+
     fun leave() {
         io.github.amruthwo.justcards.ui.cards.PackArt.forgetRemote()
         _link.value = Link.Closed("left", "You left the table.")
@@ -134,7 +141,8 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
             var movedNow = false
             try {
                 client.webSocket(host = host, port = port, path = "/ws") {
-                    send(Frame.Text(Wire.encode(current().let { me -> ClientMessage.Hello(PROTOCOL_VERSION, me.client, me.name, me.emoji, rejoinNext, me.color, app = "android") })))
+                    send(Frame.Text(Wire.encode(current().let { me -> ClientMessage.Hello(PROTOCOL_VERSION, me.client, me.name, me.emoji, rejoinNext, me.color,
+                        screen = io.github.amruthwo.justcards.Settings.tableMode.value, app = "android") })))
                     rejoinNext = false
                     val sender = launch { for (m in outbox) send(Frame.Text(Wire.encode(m))) }
                     try {

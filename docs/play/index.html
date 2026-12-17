@@ -20,7 +20,9 @@
   <span id="youLabel" class="you"></span>
   <button id="status" class="pill connecting" type="button">Connecting…</button>
   <button id="settingsBtn" type="button">Settings</button>
+  <button id="playersBtn" class="iconBtn" type="button" aria-label="Players" hidden></button>
 </header>
+<aside id="sidePlayers" aria-label="Players" hidden></aside>
 <div id="game" hidden>
   <div class="gameRow"><span id="gameStatus"></span><button id="guideBtn" type="button">How to play</button></div>
   <div id="hint" hidden></div>
@@ -64,6 +66,7 @@
   <div id="themes" class="row"></div>
   <label class="check"><input id="fourColor" type="checkbox"> Four-color suits (clubs green, diamonds blue)</label>
   <label class="check"><input id="largeBox" type="checkbox"> Large-print cards (big numbers, no pictures)</label>
+  <label class="check" id="tableLabel"><input id="tableBox" type="checkbox"> Use this device as the table (no seat: everyone round the edge, cards in play in the middle)</label>
   <label class="check"><input id="hintsBox" type="checkbox"> Beginner hints in games</label>
   <label class="check"><input id="soundBox" type="checkbox"> Sound</label>
   <p class="small">When it's your turn</p>

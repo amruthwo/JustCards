@@ -122,6 +122,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     var showSettings by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
+    // Holding the deck for five seconds: make this device the table, or take a seat again.
+    var askTable by remember { mutableStateOf(false) }
     var showGames by remember { mutableStateOf(false) }
     var showPlayers by remember { mutableStateOf(false) }
     // "restart" or "end" while the host is confirming one.
@@ -225,6 +227,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val actions = object : TableActions {
         override fun act(a: Action) = act(a)
         override fun players() { showPlayers = true }
+        override fun holdDeck() { Feel.buzz(Feel.Buzz.TURN); askTable = true }
         override fun toggle(id: Int) {
             val zone = state.zoneOf(id)?.id
             // Selection stays within one zone: picking a table card clears hand picks and the other way round.
@@ -366,6 +369,15 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             // A phone on its side: every bar moves into a column on the right, so the cards get the full height.
             val compact = maxWidth > maxHeight && maxHeight < 480.dp
             val roomy = maxWidth >= 600.dp
+            // A big screen keeps the players panel open beside the table; the people button hides or shows it.
+            // Smaller screens open it as a drawer from the same button (or by tapping a seat).
+            val wide = !compact && maxWidth >= 900.dp && state.players.size > 1
+            val side by Settings.playersSide.collectAsState()
+            val playersButton: @Composable (Color) -> Unit = { tint ->
+                androidx.compose.material3.IconButton(onClick = { if (wide) Settings.setPlayersSide(!side) else showPlayers = true }) {
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_sym_group), contentDescription = if (wide && side) "Hide players" else "Players", tint = tint)
+                }
+            }
             if (compact) {
                 Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     tableView(Modifier.weight(1f).fillMaxHeight())
@@ -378,6 +390,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             RoundButton("‹", "Home", onFelt, onBack)
                             HostPill(hostLabel, onFelt, Modifier.weight(1f), onHostButton)
+                            if (state.players.size > 1) playersButton(onFelt)
                         }
                         Text(gameName, style = MaterialTheme.typography.titleMedium, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         railStatus()
@@ -399,11 +412,27 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         modifier = Modifier.weight(1f))
                     if (roomy && source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
                     if (roomy && source.isHost) TextButton(onClick = { confirmEnd = if (game != null) "end" else "restart" }, colors = onTableText) { Text(if (game != null) "End game" else restartWord) }
+                    if (state.players.size > 1) playersButton(onFelt)
                     Spacer(Modifier.width(6.dp))
                     HostPill(hostLabel, onFelt, onClick = onHostButton)
                 }
                 statusLine(Modifier.fillMaxWidth())
-                tableView(Modifier.weight(1f).fillMaxWidth())
+                if (wide && side) Row(Modifier.weight(1f).fillMaxWidth()) {
+                    tableView(Modifier.weight(1f).fillMaxHeight())
+                    Surface(
+                        Modifier.width(300.dp).fillMaxHeight().padding(end = 12.dp, bottom = 12.dp),
+                        shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.94f),
+                    ) {
+                        Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                            Text("Players", style = MaterialTheme.typography.titleLarge)
+                            Spacer(Modifier.height(10.dp))
+                            PlayersList(state, game, me, online, onNudge = { to ->
+                                source.nudge(to)
+                                pops.show("Nudged ${state.players.firstOrNull { it.id == to }?.name ?: "them"}", PopKind.INFO)
+                            })
+                        }
+                    }
+                } else tableView(Modifier.weight(1f).fillMaxWidth())
                 // The moves float in a rounded tray over the bottom of the felt (a crowded row wraps, never scrolls), split
                 // like a split button: the game's moves, then an arrow that opens the table menu.
                 SplitToolbar(menuEntries, Modifier.align(Alignment.CenterHorizontally).padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
@@ -517,6 +546,20 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Keep hosting") } },
         )
+        if (askTable) {
+            val now = isTable(source)
+            AlertDialog(
+                onDismissRequest = { askTable = false },
+                title = { Text(if (now) "Take a seat again?" else "Use this device as the table?") },
+                text = {
+                    Text(if (now) "This device shows your hand again and plays." + (if (source.isHost) " Takes effect at the next game." else "")
+                        else "It gives up its seat and shows everyone round the edge, with the cards in play in the middle. " +
+                            "You can change this in Settings." + (if (source.isHost) " Takes effect at the next game." else ""))
+                },
+                confirmButton = { Button(onClick = { askTable = false; setTable(source, !now) }) { Text(if (now) "Take a seat" else "Use as the table") } },
+                dismissButton = { TextButton(onClick = { askTable = false }) { Text("Cancel") } },
+            )
+        }
         if (confirmLeave) AlertDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text("Leave the table?") },
@@ -561,6 +604,15 @@ private fun DealDialog(state: GameState, onDismiss: () -> Unit, deal: (Int) -> U
         confirmButton = { Button(onClick = { deal(n) }, enabled = n * players <= deck) { Text("Deal $n each") } },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
     )
+}
+
+/** Whether this device is the shared table: the host not playing, or a guest that joined as the table. */
+private fun isTable(source: TableSource) = if (source.isHost) !Settings.hostPlays.value else Settings.tableMode.value
+
+/** Makes this device the table, or gives it a seat again. A guest connects again with the new hello. */
+private fun setTable(source: TableSource, on: Boolean) {
+    if (source.isHost) Settings.setHostPlays(!on)
+    else { Settings.setTableMode(on); (source as? GuestTable)?.reconnect() }
 }
 
 @Composable
@@ -609,6 +661,8 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     Triple("Sound", sound, Settings::setSound), Triple("Vibration", haptics, Settings::setHaptics), Triple("Shake", shake, Settings::setShake),
                     Triple("Hints", hints, Settings::setHints), Triple("Four-color suits", fourColor, Settings::setFourColor),
                     Triple("Large print", Settings.largePrint.collectAsState().value, Settings::setLargePrint),
+                    // This device as the table: no seat, everyone round the edge (also: hold the deck 5 seconds).
+                    Triple("Use as the table", (if (source.isHost) !Settings.hostPlays.collectAsState().value else Settings.tableMode.collectAsState().value)) { on: Boolean -> setTable(source, on) },
                 ))
                 val alert by Settings.turnAlert.collectAsState()
                 Text("When it's your turn", style = MaterialTheme.typography.labelLarge)

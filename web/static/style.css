@@ -35,6 +35,10 @@ header button { background: transparent; color: var(--on-table); padding: 6px 10
 .pill.offline, .pill.replaced, .pill.removed, .pill.outdated { background: #8E1F1A; color: #fff; border-color: transparent; }
 #table { position: relative; overflow: hidden; touch-action: none; }
 #cards, #seats { position: absolute; inset: 0; }
+/* The card layer lets taps through where there is no card, so seat names under it (players panel, moving seats on
+   a table screen) can be tapped. Card presses still bubble up to #cards. */
+#cards { pointer-events: none; }
+#cards .card { pointer-events: auto; }
 .outline { position: absolute; left: 0; top: 0; border: 1.5px solid var(--line); border-radius: 6.4%/4.6%; }
 .label { position: absolute; top: calc(100% + 6px); left: 0; font-size: 13px; opacity: .85; white-space: nowrap; }
 .seat { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -99,12 +103,16 @@ dialog .check { display: flex; gap: 10px; align-items: center; }
 
 /* Queue and table screen */
 .waitingLine { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 13px; opacity: .8; pointer-events: none; }
-body.screen #bar, body.screen #settingsBtn, body.screen #youLabel { display: none; }
+body.screen #bar, body.screen #youLabel { display: none; }
 body.screen #game { font-size: 20px; text-align: center; }
 body.screen #game .gameRow { justify-content: center; }
 body.screen #guideBtn { display: none; }
 body.screen #hint { display: none; }
-body.screen .seat { font-size: 16px; }
+/* A table screen is read from across the table: text grows with the screen (a TV gets about 24px). */
+body.screen .seat { font-size: clamp(15px, 2.2vmin, 32px); }
+body.screen .seat .avatar { width: 1.5em; height: 1.5em; font-size: .9em; }
+body.screen #gameStatus { font-size: clamp(18px, 3vmin, 40px); }
+body.screen .label { font-size: clamp(13px, 1.7vmin, 24px); }
 
 /* ---------------------------------------------------------------- Material 3 Expressive
    JC Flex (Google Sans Flex, cut down by tools/make-font.py) with its axes in use: round, wide, heavy headings and
@@ -127,6 +135,9 @@ button:active { border-radius: 14px; transform: scale(.96); transition-duration:
 #menuFab[aria-expanded="true"] .icon { transform: none; }
 /* The menu takes over Settings and How to play from the top of the screen. */
 #settingsBtn, #guideBtn { display: none; }
+/* A table screen has no toolbar (and so no menu): Settings sits in the header, the way back to a seat. */
+body.screen #settingsBtn { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 14px; border-radius: 999px; font-size: 14px;
+  background: rgba(255,255,255,.12); color: var(--on-table); border: 0; }
 /* Solo play: Games is in the menu too, so the header keeps its room for your name. */
 html.solo #status { display: none; }
 body.screen #dock { display: none; }
@@ -341,7 +352,7 @@ dialog.side .player { display: flex; align-items: center; gap: 12px; padding: 10
   background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
 dialog.side .player.turn { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
 dialog.side .who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-dialog.side .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.side .who strong { overflow-wrap: anywhere; }
 dialog.side button.tonal { background: color-mix(in srgb, var(--primary) 22%, var(--surface)); }
 .avatar.big { width: 36px; height: 36px; font-size: 20px; }
 .avatar.away { opacity: .55; }
@@ -350,3 +361,27 @@ dialog.side button.tonal { background: color-mix(in srgb, var(--primary) 22%, va
 #turnAlert button.choice { min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 14px; }
 #turnAlert button.choice[aria-pressed="true"] { outline: 0; background: var(--primary); color: var(--on-primary); }
 @media (prefers-reduced-motion: reduce) { dialog.side[open] { animation: none; } }
+
+/* Players: the people button in the header, and on big screens a panel that stays open beside the table. */
+header .iconBtn { width: 40px; height: 40px; padding: 8px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; }
+header .iconBtn[hidden] { display: none; }
+header .iconBtn .icon { width: 24px; height: 24px; }
+body.withSide { grid-template-columns: minmax(0, 1fr) 300px; }
+body.withSide > header, body.withSide > #game, body.withSide > #table, body.withSide > #dock { grid-column: 1; }
+#sidePlayers { grid-column: 2; grid-row: 1 / -1; margin: 12px 12px 12px 0; padding: 16px; border-radius: 28px; overflow-y: auto;
+  background: color-mix(in srgb, var(--surface) 94%, transparent); color: var(--on-surface); }
+#sidePlayers[hidden] { display: none; }
+#sidePlayers h2 { margin: 0 0 10px; font-size: 22px; }
+#sidePlayers .player { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 8px 0; border-radius: 20px;
+  background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
+#sidePlayers .player.turn { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
+#sidePlayers .who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+#sidePlayers .who strong { overflow-wrap: anywhere; }
+#sidePlayers button.tonal { background: color-mix(in srgb, var(--primary) 22%, var(--surface)); }
+#sidePlayers .small { font-size: 13px; opacity: .8; }
+body.screen.withSide { grid-template-columns: minmax(0, 1fr) clamp(300px, 22vw, 420px); }
+body.screen #sidePlayers { font-size: clamp(16px, 2vmin, 26px); }
+body.screen #sidePlayers h2 { font-size: 1.4em; }
+body.screen #sidePlayers .who strong { font-size: 1.1em; }
+body.screen #sidePlayers .small { font-size: .85em; }
+body.screen #sidePlayers .avatar.big { width: 2.2em; height: 2.2em; font-size: 1.2em; }

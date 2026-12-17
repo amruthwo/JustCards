@@ -76,50 +76,62 @@ fun PlayersPanel(open: Boolean, state: GameState, game: GameView?, me: String, o
                         TextButton(onClick = onDismiss) { Text("Close") }
                     }
                     game?.let { Text(it.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
-                    // Ten seconds between nudges from here, the same as the host allows.
-                    val sent = remember { mutableStateMapOf<String, Long>() }
-                    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-                    LaunchedEffect(open, sent.size) { while (open && sent.isNotEmpty()) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
-                    for ((i, p) in state.players.withIndex()) {
-                        val turn = game?.turn == p.id && game.over != true
-                        val bot = Bots.isBot(p.id)
-                        val here = bot || p.id in online || p.id == me
-                        val cards = state.handOf(p.id)?.cards?.size ?: 0
-                        val badge = game?.badges?.get(p.id)
-                        val score = game?.takeIf { it.scoreLabel != "cards" }?.scores?.get(p.id)?.let { s -> if (game.scoreLabel.isNotEmpty()) "$s ${game.scoreLabel}" else "$s" }
-                        val details = listOfNotNull(
-                            if (turn) "their turn".takeIf { p.id != me } ?: "your turn" else null,
-                            badge, score, "$cards ${if (cards == 1) "card" else "cards"}",
-                            if (bot) "computer" else if (!here) "away" else null,
-                        ).joinToString(" · ")
-                        Surface(
-                            shape = MaterialTheme.shapes.large,
-                            color = if (turn) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                        ) {
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Box {
-                                    Avatar(p.emoji, p.color, 36.dp, fallback = i)
-                                    // Connected: a small dot on the avatar.
-                                    Box(Modifier.align(Alignment.BottomEnd).size(10.dp).background(if (here) Color(0xFF3DBA5A) else MaterialTheme.colorScheme.outline, CircleShape)
-                                        .semantics { contentDescription = if (here) "connected" else "away" })
-                                }
-                                Spacer(Modifier.width(12.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(p.name + if (p.id == me) " (you)" else "", style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
-                                }
-                                if (p.id != me && Nudges.check(state, me, p.id) == null) {
-                                    val wait = ((Nudges.GAP_MS - (now - (sent[p.id] ?: 0L))) / 1000).coerceAtLeast(0)
-                                    FilledTonalButton(onClick = { sent[p.id] = System.currentTimeMillis(); now = sent[p.id]!!; onNudge(p.id) }, enabled = wait == 0L) {
-                                        Text(if (wait == 0L) "Nudge" else "${wait}s")
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    Text("Nudge rings whoever's turn it is, to remind them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    PlayersList(state, game, me, online, onNudge, open)
                 }
             }
         }
+    }
+}
+
+/**
+ * Everyone at the table, one row each (turn, score, bid or other word, cards held, connected), with a Nudge button
+ * for whoever's turn it is: in the drawer ([PlayersPanel]) and in the side panel that stays open on big screens.
+ * [live] keeps the Nudge countdown ticking.
+ */
+@Composable
+fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<String>, onNudge: (String) -> Unit, live: Boolean = true, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Ten seconds between nudges from here, the same as the host allows.
+        val sent = remember { mutableStateMapOf<String, Long>() }
+        var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+        LaunchedEffect(live, sent.size) { while (live && sent.isNotEmpty()) { kotlinx.coroutines.delay(1000); now = System.currentTimeMillis() } }
+        for ((i, p) in state.players.withIndex()) {
+            val turn = game?.turn == p.id && game.over != true
+            val bot = Bots.isBot(p.id)
+            val here = bot || p.id in online || p.id == me
+            val cards = state.handOf(p.id)?.cards?.size ?: 0
+            val badge = game?.badges?.get(p.id)
+            val score = game?.takeIf { it.scoreLabel != "cards" }?.scores?.get(p.id)?.let { s -> if (game.scoreLabel.isNotEmpty()) "$s ${game.scoreLabel}" else "$s" }
+            val details = listOfNotNull(
+                if (turn) "their turn".takeIf { p.id != me } ?: "your turn" else null,
+                badge, score, "$cards ${if (cards == 1) "card" else "cards"}",
+                if (bot) "computer" else if (!here) "away" else null,
+            ).joinToString(" · ")
+            Surface(
+                shape = MaterialTheme.shapes.large,
+                color = if (turn) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box {
+                        Avatar(p.emoji, p.color, 36.dp, fallback = i)
+                        // Connected: a small dot on the avatar.
+                        Box(Modifier.align(Alignment.BottomEnd).size(10.dp).background(if (here) Color(0xFF3DBA5A) else MaterialTheme.colorScheme.outline, CircleShape)
+                            .semantics { contentDescription = if (here) "connected" else "away" })
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(p.name + if (p.id == me) " (you)" else "", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
+                    }
+                    if (p.id != me && Nudges.check(state, me, p.id) == null) {
+                        val wait = ((Nudges.GAP_MS - (now - (sent[p.id] ?: 0L))) / 1000).coerceAtLeast(0)
+                        FilledTonalButton(onClick = { sent[p.id] = System.currentTimeMillis(); now = sent[p.id]!!; onNudge(p.id) }, enabled = wait == 0L) {
+                            Text(if (wait == 0L) "Nudge" else "${wait}s")
+                        }
+                    }
+                }
+            }
+        }
+        if (state.players.any { it.id != me && !Bots.isBot(it.id) }) Text("Nudge rings whoever's turn it is, to remind them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

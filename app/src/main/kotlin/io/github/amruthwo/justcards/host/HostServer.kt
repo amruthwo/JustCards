@@ -267,7 +267,11 @@ class HostServer(private val context: Context) {
                         }
                         val name = msg.name.trim().take(24).ifBlank { "Guest" }
                         if (msg.screen) {
-                            // A shared table screen: it watches and never takes a seat.
+                            // A shared table screen: it watches and never takes a seat. A guest who turned their
+                            // device into the table gives up their seat.
+                            playerFor(msg.client).let { was ->
+                                if (HostTable.player(was) != null) { HostTable.act(Action.Leave(HostTable.HOST, was)); _guests.update { it - was } }
+                            }
                             val s = Session(msg.client, "screen:" + playerFor(msg.client), ws, screen = true)
                             me = s
                             sessions.put(msg.client, s)?.let { old -> if (old.ws !== ws) runCatching { old.ws.close(CloseReason(CLOSE_REPLACED, "replaced")) } }

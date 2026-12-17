@@ -53,6 +53,15 @@ object Settings {
     private val _seatLimit = MutableStateFlow(0)
     /** Most players seated in a game (0 = as many as the game allows). */
     val seatLimit: StateFlow<Int> = _seatLimit.asStateFlow()
+    private val _playersSide = MutableStateFlow(true)
+    /** On a big screen, the players panel stays open beside the table (the people button hides it). */
+    val playersSide: StateFlow<Boolean> = _playersSide.asStateFlow()
+    private val _tableMode = MutableStateFlow(false)
+    /** Joining someone's table as the shared table screen (no seat, no hand). The host's own is [hostPlays] off. */
+    val tableMode: StateFlow<Boolean> = _tableMode.asStateFlow()
+    private val _seatPlaces = MutableStateFlow<Map<String, Int>>(emptyMap())
+    /** On this device as a table screen: where people moved seats round the edge (player id to place, Seats). */
+    val seatPlaces: StateFlow<Map<String, Int>> = _seatPlaces.asStateFlow()
     private val _largePrint = MutableStateFlow(false)
     /** Large-print cards: big corner index, one big rank and suit in the middle (CardPainter LARGE). */
     val largePrint: StateFlow<Boolean> = _largePrint.asStateFlow()
@@ -87,6 +96,11 @@ object Settings {
         _rememberPlayers.value = prefs.getBoolean("rememberPlayers", false)
         _turnAlert.value = prefs.getString("turnAlert", "click") ?: "click"
         _largePrint.value = prefs.getBoolean("largePrint", false)
+        _tableMode.value = prefs.getBoolean("tableMode", false)
+        _playersSide.value = prefs.getBoolean("playersSide", true)
+        _seatPlaces.value = prefs.getString("seatPlaces", "").orEmpty().split(",").mapNotNull { kv ->
+            kv.substringAfterLast("=", "").toIntOrNull()?.let { kv.substringBeforeLast("=") to it }
+        }.toMap()
         clientId = prefs.getString("clientId", null) ?: java.util.UUID.randomUUID().toString().replace("-", "").take(16)
             .also { prefs.edit().putString("clientId", it).apply() }
     }
@@ -114,6 +128,12 @@ object Settings {
     /** How many seats the host chose for [game] with computer players (0 = the game's usual number). */
     fun tableSize(game: io.github.amruthwo.justcards.core.Game): Int = prefs.getInt("seats:${game.id}", 0).takeIf { it > 0 } ?: game.fillTo
     fun setTableSize(game: io.github.amruthwo.justcards.core.Game, n: Int) { prefs.edit().putInt("seats:${game.id}", n).apply() }
+    fun setPlayersSide(v: Boolean) { _playersSide.value = v; prefs.edit().putBoolean("playersSide", v).apply() }
+    fun setTableMode(v: Boolean) { _tableMode.value = v; prefs.edit().putBoolean("tableMode", v).apply() }
+    fun setSeatPlaces(v: Map<String, Int>) {
+        _seatPlaces.value = v
+        prefs.edit().putString("seatPlaces", v.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
+    }
     fun setLargePrint(v: Boolean) { _largePrint.value = v; prefs.edit().putBoolean("largePrint", v).apply() }
     fun setTurnAlert(v: String) { _turnAlert.value = v; prefs.edit().putString("turnAlert", v).apply() }
     fun setRememberPlayers(v: Boolean) { _rememberPlayers.value = v; prefs.edit().putBoolean("rememberPlayers", v).apply() }

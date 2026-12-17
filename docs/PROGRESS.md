@@ -843,3 +843,35 @@ Checklist:
 - [ ] Turn alert choices, including Doorbell, on both.
 - [ ] Players panel: opens from a seat and from the menu; looks right in landscape and on the tablet.
 - [ ] Large print on the S24 and the iPhone: easy to read in a fanned hand?
+
+## Friends' feedback, part 2 (crowded tables, the table screen), started 2026-12-17, not committed
+
+- Crowded tables: rendered every game with more than 4 seats at phone, phone-landscape and tablet sizes (Play solo,
+  headless). On an upright phone, 5 or more others squeezed names to one letter. Now seats narrower than 100 (px or
+  dp) wrap to two rows, the second centered (`SEAT_MIN` in table.ts, the same in TableLayout.kt). 4 or fewer unchanged.
+- Table screen (web `?screen` only so far): seats round the edge in turn order (`ringSeat`, on a rectangle so the
+  diagonal seats sit in corners), tricks played toward each seat, piles in the middle (shared cards under them, or
+  beside them on a short screen, shrinking rather than overlapping), text that grows with the screen. Used when
+  there is no hand of your own and the table is at least 600 x 440; phones keep the old layout.
+  Mockups (before and after, 7 sizes, 5 games) on a private page; the user approved the design 2026-12-17.
+- devhost: `/dev/game "<id> <seed> <seats>"` fills to that many computers.
+- After approval: the round-the-table layout on Android too (TableLayout `ring`, TableAreas.ringText for name size).
+  Move seats on a table screen: drag a name onto another seat to swap them (Seats.arrange/swap, table.ts
+  arrange/swapPlaces; kept per device: Settings.seatPlaces, localStorage jcPlaces; saved places keep their order
+  when someone leaves, newcomers go last).
+- "Use this device as the table": a setting on both (Android guest Settings.tableMode, the host's is "I'm playing
+  too" off; web localStorage jcTable or ?screen), and holding the deck for 5 seconds asks to switch either way. A
+  guest that becomes the table gives up its seat (host and devhost). Web table screens show Settings in the header.
+- Players: a people button in the top bar opens the players drawer on phones; on screens 900 wide or more the
+  players panel stays open beside the table (the button hides it; Settings.playersSide, jcSide). Full names wrap.
+- Fixed (web, shipped in 0.4.1): the card layer covered the seat names, so tapping a seat never opened the players
+  panel. The card layer now lets taps through where there is no card.
+- Tests: SeatsTest (app). 345 pass. Checked headless: seat swap during play, real tap on a seat, card drag still
+  plays, switching a guest to the table and back through Settings and the deck hold, side panel and phone drawer.
+
+Checklist (part 2):
+- [ ] Crowded table on the S24 upright with 5+ others (Android two-row seats).
+- [ ] Tablet as the table (Android guest with "Use as the table", or host with "I'm playing too" off): seats round
+      the edge, names readable, tricks toward seats; drag names to match where people sit.
+- [ ] Hold the deck 5 seconds on both: the dialog, then back again.
+- [ ] Players button: drawer on the phone, side panel on the tablet; long names wrap.
