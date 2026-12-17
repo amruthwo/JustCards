@@ -875,3 +875,30 @@ Checklist (part 2):
       the edge, names readable, tricks toward seats; drag names to match where people sit.
 - [ ] Hold the deck 5 seconds on both: the dialog, then back again.
 - [ ] Players button: drawer on the phone, side panel on the tablet; long names wrap.
+
+## Friends' feedback, part 3 (new games): plan, decided 2026-12-17, not started
+
+Released so far: 0.4.1 (part 1), 0.4.2 (part 2). The user's answers: "As long as it's fun."
+
+1. **Golf** (6-card, the common version; the friend's own variant is unknown). 2 to 6 players, computers fill.
+   Each player has a 2 x 3 grid face down and turns two over. Turn: draw from the deck or take the top discard,
+   then swap it for any grid card (that card goes to the discard face up) or, if drawn from the deck, discard it and
+   turn one face-down card over. When a player's six are all face up, everyone else has one more turn; then all
+   cards turn up and the hole is scored: A 1, 2 to 10 face value except 2 = -2, J and Q 10, K 0, a matching pair in
+   a column scores 0. Nine holes, lowest total wins. Scoresheet: a table of holes x players (game vars, shown by
+   both clients from "How the game stands" or the players panel).
+   Engine idea: one owned zone per player, "grid:<pid>", six places, `up` per card; Move/Flip by position. Needs a
+   "grid" layout in both clients: your own grid large at the bottom in place of the hand fan, other grids small at
+   their seats (and full size round the edge on a table screen). Bots: keep low cards, pair columns, take a
+   discard that lowers the score, end the hole when ahead.
+2. **Tee Time**: our own golf-style game on a new number deck (own art, no lookalike of Play Nine). Proposal to
+   confirm while building: values -5 to 12 (counts to be balanced by simulation), 2 x 4 grid, column pairs cancel,
+   nine holes. Deck art in design/cards.json like Switcheroo's (`tee`), drawn by cards.ts and CardPainter.kt.
+   Reuses Golf's engine and layout with a different deck and scoring.
+3. **Bridge** with Chicago scoring (four deals, vulnerability by deal), on core/Tricks.kt. Bidding as Choose
+   chips (level + strain, Pass, Double, Redouble); declarer plays dummy, which lies face up at its seat. Computer
+   bidding: simple rule-based (high-card points, 5-card majors, raise with support, no conventions beyond that).
+   The user has never played Bridge: the guide must teach it from scratch, and hints should explain bids.
+
+Start a fresh session for this (the long context of the last one made each step expensive). Order: Golf, Tee Time,
+Bridge, each with tests, headless checks at phone/tablet/table-screen sizes, then a release.
