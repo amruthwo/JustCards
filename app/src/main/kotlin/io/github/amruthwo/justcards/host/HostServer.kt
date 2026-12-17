@@ -5,6 +5,7 @@ import android.content.Context
 import android.os.SystemClock
 import android.util.Log
 import io.github.amruthwo.justcards.core.Action
+import io.github.amruthwo.justcards.core.CLOSE_CLOSED
 import io.github.amruthwo.justcards.core.CLOSE_REMOVED
 import io.github.amruthwo.justcards.core.CLOSE_REPLACED
 import io.github.amruthwo.justcards.core.ClientMessage
@@ -96,6 +97,7 @@ class HostServer(private val context: Context) {
         val s = embeddedServer(CIO, port = HOST_PORT, host = "0.0.0.0") { module() }
         s.start(wait = false)
         server = s
+        HostTable.deliverNudge = ::deliverNudge
         watcher = scope.launch {
             combine(HostTable.table, _guests, HostTable.paused, HostTable.waiting) { t, _, _, _ -> t }.collect { broadcast(it) }
         }
@@ -115,7 +117,28 @@ class HostServer(private val context: Context) {
         }
     }
 
+    /**
+     * Stopping on purpose, without remembering players: tells every guest the table is closed ([CLOSE_CLOSED]), so
+     * their pages stop retrying instead of sitting down again at the next table. Waits briefly for the frames to go.
+     */
+    fun closeTable() {
+        val all = sessions.values.toList()
+        sessions.clear()
+        kotlinx.coroutines.runBlocking {
+            kotlinx.coroutines.withTimeoutOrNull(600) {
+                all.map { s -> scope.launch { runCatching { s.ws.close(CloseReason(CLOSE_CLOSED, "closed")) } } }.forEach { it.join() }
+            }
+        }
+        _guests.value = emptyMap()
+    }
+
+    /** Rings [to]'s phone or browser for [from] (HostTable has checked it's allowed). */
+    fun deliverNudge(from: String, to: String) {
+        for (s in sessions.values) if (s.player == to && !s.screen) scope.launch { runCatching { s.send(ServerMessage.Nudge(from)) } }
+    }
+
     fun stop() {
+        HostTable.deliverNudge = null
         watcher?.cancel()
         reaper?.cancel()
         sessions.clear()
@@ -283,6 +306,7 @@ class HostServer(private val context: Context) {
                         val o = HostTable.act(msg.action)
                         if (o is Outcome.Rejected) s.send(ServerMessage.Rejected(msg.id, o.reason))
                     }
+                    is ClientMessage.Nudge -> me?.takeIf { !it.screen }?.let { HostTable.nudge(it.player, msg.to) }
                     is ClientMessage.Ping -> {
                         val pong = ServerMessage.Pong(msg.ts)
                         me?.send(pong) ?: ws.send(Frame.Text(Wire.encode(pong)))

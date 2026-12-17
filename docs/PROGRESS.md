@@ -808,3 +808,38 @@ Checklist:
 - [ ] President: card swap at the start of round 2 (President chooses two to give back).
 - [ ] Old Maid: number chips, hiding the queen by dragging within your hand.
 - [ ] Kings in the Corner on the S24 in both orientations: drag a pile by its bottom card, kings into corners.
+
+## After 0.4.0: friends' feedback, part 1 (at the table), built 2026-12-17, not device tested
+
+From a few days of play with friends and coworkers. The user chose the order: at the table first, then crowded
+tables and table-screen mockups, then Golf, our own golf-style number-deck game and Bridge, then a Freestyle redesign
+(to discuss first). King stays as is until more games are played. These ride in the next release.
+
+- Fixed: Ladder Rummy didn't offer 3 sets of 3 from four kings, two jokers and three sixes (the hint and Lay down
+  always used all four kings in one set). Sets now try fewer real cards so the rest can make another set.
+- Fixed: an Android guest's new name could revert a few hands later: on a reconnect its hello still sent the name it
+  joined with. It now sends the current one.
+- Stopping hosting clears the players (they're told "The host closed the table", close code 4002, and can join
+  again); a new setting on the host page, Remember players, keeps them as before.
+- How many players: games with computer players can seat more of them (Android: tap "… computer players ▾" in the
+  game list; Play solo: a "How many players?" step, remembered per game).
+- Turn alert: a setting for what happens on your turn: Click (as before), Doorbell (a new, friendly ding-dong made
+  by `tools/make-doorbell.py`), Buzz only, or Nothing.
+- Nudge: tap a seat (or Players in the menu) for a players panel: everyone's turn, score, bid or other word, cards
+  held, connected or away. Nudge rings whoever's turn it is (doorbell, buzz and "Ann says it's your turn"); once
+  every 10 seconds, only people, only in a game. Protocol: optional `nudge` messages both ways, no version bump.
+- Large-print cards (setting): a corner index 1.7 times bigger, and one big rank and suit in the middle in place
+  of pips and court pictures. Standard cards only; tarot, Switcheroo and pack cards are unchanged.
+- Tests: `NudgesTest` (who can be nudged, the 10-second gap, table sizes); 342 tests pass. Checked in headless
+  Chromium: a nudge between two guests through devhost, the players panel, large print, the solo player count.
+
+Checklist:
+- [ ] Ladder Rummy: KKKK + two jokers + 666 offers three sets in the hint and Lay down.
+- [ ] Rename on an Android guest, then turn Wi-Fi off and on: the new name stays.
+- [ ] Stop hosting, start again: nobody is seated. With Remember players on: everyone comes back.
+- [ ] A guest's page after Stop hosting says the table was closed; tapping it joins again once you host again.
+- [ ] More computer players: Hearts can't change (4 seats); Crazy Eights with 5 or more on the phone.
+- [ ] Nudge from the S24 to the iPhone and back: sound (iPhone: only if the page has played sound before), toast.
+- [ ] Turn alert choices, including Doorbell, on both.
+- [ ] Players panel: opens from a seat and from the menu; looks right in landscape and on the tablet.
+- [ ] Large print on the S24 and the iPhone: easy to read in a fanned hand?

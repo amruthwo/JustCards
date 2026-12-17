@@ -40,6 +40,16 @@ class LadderRummyTest {
         assertEquals("a set of 3 and a run of 4", LadderRummy.goalText(2))
     }
 
+    @Test fun fourOfARankAndTwoJokersMakeTwoSets() {
+        // Reported: four kings, two jokers and three 6s weren't seen as three sets of three (the hint looked for
+        // three kings first, leaving a king with two jokers).
+        val d = LadderRummy.deck()
+        val cards = d.filter { it.rank == Rank.KING }.take(4) + d.filter { it.rank == Rank.JOKER }.take(2) + d.filter { it.rank == Rank.SIX }.take(3)
+        val parts = LadderRummy.ladder[4]
+        assertNotNull(LadderRummy.find(cards, parts), "the hint finds the goal")
+        assertNotNull(LadderRummy.split(cards, parts), "laying all nine is allowed")
+    }
+
     @Test fun deckHas108() {
         val d = LadderRummy.deck()
         assertEquals(108, d.size); assertEquals(108, d.map { it.id }.toSet().size)

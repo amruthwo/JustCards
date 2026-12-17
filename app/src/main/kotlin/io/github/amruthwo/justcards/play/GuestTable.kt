@@ -6,6 +6,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import io.github.amruthwo.justcards.core.Action
+import io.github.amruthwo.justcards.core.CLOSE_CLOSED
 import io.github.amruthwo.justcards.core.CLOSE_REMOVED
 import io.github.amruthwo.justcards.core.CLOSE_REPLACED
 import io.github.amruthwo.justcards.core.ClientMessage
@@ -59,6 +60,19 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
         install(HttpTimeout) { connectTimeoutMillis = 3_000 }
     }
     private val masker = Masker()
+    private val _nudges = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+    override val nudges: kotlinx.coroutines.flow.Flow<String> = _nudges
+    override fun nudge(to: String) { outbox.trySend(ClientMessage.Nudge(to)) }
+
+    /**
+     * Who we are now: the profile as it stands in settings, so a name changed since joining isn't undone. Each hello
+     * on reconnecting used to carry the name from when we joined, and the host took that as a rename back.
+     */
+    private fun current() = profile.copy(
+        name = io.github.amruthwo.justcards.Settings.name.value.ifBlank { profile.name },
+        emoji = io.github.amruthwo.justcards.Settings.emoji.value,
+        color = io.github.amruthwo.justcards.Settings.color.value,
+    )
     private val outbox = Channel<ClientMessage>(Channel.UNLIMITED)
     private val pending = ConcurrentHashMap<Int, (Reason) -> Unit>()
     private val nextId = AtomicInteger(1)
@@ -120,7 +134,7 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
             var movedNow = false
             try {
                 client.webSocket(host = host, port = port, path = "/ws") {
-                    send(Frame.Text(Wire.encode(ClientMessage.Hello(PROTOCOL_VERSION, profile.client, profile.name, profile.emoji, rejoinNext, profile.color, app = "android"))))
+                    send(Frame.Text(Wire.encode(current().let { me -> ClientMessage.Hello(PROTOCOL_VERSION, me.client, me.name, me.emoji, rejoinNext, me.color, app = "android") })))
                     rejoinNext = false
                     val sender = launch { for (m in outbox) send(Frame.Text(Wire.encode(m))) }
                     try {
@@ -132,6 +146,7 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
                                 is ServerMessage.View -> show(m.view)
                                 is ServerMessage.Rejected -> pending.remove(m.id)?.let { cb -> main.post { cb(m.reason) } }
                                 is ServerMessage.Pong -> {}
+                                is ServerMessage.Nudge -> _nudges.tryEmit(m.from)
                                 is ServerMessage.Error -> closed = Link.Closed(m.code, m.message)
                                 is ServerMessage.Moved -> {
                                     // Hosting moved: reconnect to the new host straight away, same seat.
@@ -149,6 +164,7 @@ class GuestTable(host: String, port: Int, private val profile: Profile) : TableS
                     when (reason?.code) {
                         CLOSE_REMOVED -> closed = Link.Closed("removed", "The host removed you from the table.")
                         CLOSE_REPLACED -> closed = Link.Closed("replaced", "This seat is open somewhere else.")
+                        CLOSE_CLOSED -> closed = Link.Closed("closed", "The host stopped hosting and closed the table.")
                     }
                     runCatching { close(CloseReason(CloseReason.Codes.NORMAL, "")) }
                 }

@@ -23,15 +23,18 @@ class LocalTable(meJson: String) {
         buildJsonObject {
             put("id", g.id); put("name", g.name); put("blurb", g.blurb); put("group", g.group)
             put("others", Bots.needed(g, 1))
+            // The table sizes one person can choose with computer players: "first..last", or absent if fixed.
+            Bots.sizes(g, 1).takeIf { it.count() > 1 }?.let { put("sizes", "${it.first}..${it.last}") }
         }
     })
 
     /** How to play every game (as the host's GET /games). */
     fun guides(): String = Games.guidesJson()
 
-    fun start(gameId: String, seed: Double) {
+    /** Starts [gameId]; [seats] is how many play in all, with computer players (0 = the game's usual number). */
+    fun start(gameId: String, seed: Double, seats: Int = 0) {
         val g = solo().firstOrNull { it.id == gameId } ?: return
-        state = g.setup(seed.toLong(), Bots.fill(g, listOf(me)))
+        state = g.setup(seed.toLong(), if (seats > 0) Bots.fill(g, listOf(me), seats) else Bots.fill(g, listOf(me)))
         last = null
     }
 

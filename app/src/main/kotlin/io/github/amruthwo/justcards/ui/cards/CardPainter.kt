@@ -48,6 +48,8 @@ class CardPainter(
     private val measurer: TextMeasurer,
     /** A pack deck whose back face-down cards show ("pack/<key>/<deck>", the game's vars.back), or null for the theme's. */
     private val backRef: String? = null,
+    /** Large print: a big corner index and one big rank and suit in the middle, for small screens and tired eyes. */
+    private val large: Boolean = false,
 ) {
     private val pack by lazy { PackPainter(theme, measurer) }
     private val g: CardGeometry = Design.cards
@@ -118,6 +120,12 @@ class CardPainter(
         val ix = g.index
         if (f.rank == Rank.JOKER) {
             "JOKER".forEachIndexed { i, ch -> text(ch.toString(), ix.x, 40f + i * 30f, 30f, color) }
+            return
+        }
+        if (large) {
+            val lp = LARGE
+            text(f.rank!!.label, lp.x, lp.rankBaseline, lp.rankSize, color, maxWidth = lp.rankWidth)
+            f.suit?.let { pip(it, lp.x, lp.pipTop + lp.pipSize / 2, lp.pipSize, false, color) }
             return
         }
         text(f.rank!!.label, ix.x, ix.rankBaseline, ix.rankSize, color, maxWidth = ix.rankSize * 0.82f)
@@ -211,6 +219,13 @@ class CardPainter(
         corner(f, color)
         rotate(180f, Offset(W / 2, H / 2)) { corner(f, color) }
         val cs = g.court
+        if (large && f.rank != Rank.JOKER && f.suit != null) {
+            // One big rank and suit in the middle, in place of the pips and the court picture.
+            val lp = LARGE
+            text(f.rank!!.label, W / 2, lp.centreBaseline, lp.centreRank, color, maxWidth = lp.centreWidth)
+            pip(f.suit, W / 2, lp.centrePipY, lp.centrePip, false, color)
+            return
+        }
         when (f.rank) {
             Rank.JOKER -> {
                 courtPanel()
@@ -285,4 +300,15 @@ class CardPainter(
         private val switchPaths = java.util.concurrent.ConcurrentHashMap<String, androidx.compose.ui.graphics.Path>()
         private fun switchPath(d: String) = switchPaths.getOrPut(d) { parse(d) }
     }
+}
+
+/**
+ * Large-print card sizes, in card units (250 x 350). The same numbers are in web/src/cards.ts (LARGE): change both.
+ * The corner is 1.7 times the usual index; the middle holds one rank and suit as big as fits between the corners.
+ */
+private object LARGE {
+    const val x = 36f; const val rankBaseline = 70f; const val rankSize = 66f; const val rankWidth = 58f
+    const val pipTop = 80f; const val pipSize = 40f
+    const val centreBaseline = 200f; const val centreRank = 118f; const val centreWidth = 112f
+    const val centrePipY = 250f; const val centrePip = 76f
 }

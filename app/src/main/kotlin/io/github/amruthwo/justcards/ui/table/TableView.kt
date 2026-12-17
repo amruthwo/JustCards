@@ -67,6 +67,7 @@ import io.github.amruthwo.justcards.core.GameState
 import io.github.amruthwo.justcards.core.GameView
 import io.github.amruthwo.justcards.core.Solitaire
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import io.github.amruthwo.justcards.core.Outcome
 import io.github.amruthwo.justcards.core.Summary
@@ -87,6 +88,8 @@ import kotlin.math.roundToInt
 interface TableActions {
     fun act(a: Action)
     fun toggle(id: Int)
+    /** Open the players panel (tapping a seat). */
+    fun players() {}
 }
 
 /**
@@ -207,6 +210,9 @@ fun TableView(
                     .offset { IntOffset((r.left + 6.dp.toPx()).roundToInt(), (r.top + 2.dp.toPx()).roundToInt()) }
                     .width(with(density) { r.width.toDp() } - 12.dp)
                     .background(if (target) onTable.copy(alpha = 0.22f) else androidx.compose.ui.graphics.Color.Transparent, RoundedCornerShape(50))
+                    // Tapping a seat opens the players panel (scores, bids, Nudge).
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClickLabel = "Show players") { latestActions.players() }
                     .padding(horizontal = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

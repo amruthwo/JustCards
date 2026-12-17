@@ -307,6 +307,16 @@ private fun Players(guests: Map<String, io.github.amruthwo.justcards.host.Guest>
         }
         Switch(hostPlays, { Settings.setHostPlays(it) })
     }
+    val remember by Settings.rememberPlayers.collectAsState()
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text("Remember players")
+            Text(if (remember) "When you stop hosting, everyone stays on the list and sits down again at your next table."
+                else "Off: stopping hosting closes the table for everyone, and the next table starts empty.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        Switch(remember, { Settings.setRememberPlayers(it) })
+    }
     Text("Seats", style = MaterialTheme.typography.labelLarge)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         for ((n, label) in listOf(0 to "As the game allows", 2 to "2", 3 to "3", 4 to "4", 5 to "5", 6 to "6")) {

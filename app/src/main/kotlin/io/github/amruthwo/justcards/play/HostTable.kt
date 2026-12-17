@@ -6,6 +6,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.github.amruthwo.justcards.Settings
+import io.github.amruthwo.justcards.core.Nudges
 import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.Bots
 import io.github.amruthwo.justcards.core.Engine
@@ -108,7 +109,7 @@ object HostTable {
         _waiting.value = queue.map { it.id } + sitOut.filter { it in roster && it !in queue.map { q -> q.id } }
         sitOut.clear()
         // Empty seats in games that need them all go to computer players.
-        val seats = Bots.fill(game, ordered)
+        val seats = Bots.fill(game, ordered, Settings.tableSize(game))
         start = if (game === Freestyle) GameState.freestyle(seed, seats) else game.setup(seed, seats)
         actions.clear()
         _table.value = Table(start)
@@ -302,6 +303,33 @@ object HostTable {
         return id
     }
 
+    /**
+     * Forgets every guest (stopping hosting without "Remember players"): the next table starts with the host alone,
+     * and nobody sits down until they join again.
+     */
+    @Synchronized
+    fun forgetPlayers() {
+        roster.clear(); since.clear(); sitOut.clear()
+        _waiting.value = emptyList()
+        seatOrder = emptyList()
+        newTable(Freestyle)
+    }
+
+    private val nudgeLimit = Nudges.Limiter()
+    private val _nudges = kotlinx.coroutines.flow.MutableSharedFlow<String>(extraBufferCapacity = 4)
+    /** Nudges for the host's own seat: who is reminding the host it's their turn. */
+    val nudges: kotlinx.coroutines.flow.SharedFlow<String> = _nudges
+    /** Sends a nudge on to a guest; set by the running HostServer. */
+    @Volatile var deliverNudge: ((from: String, to: String) -> Unit)? = null
+
+    /** [from] reminds [to] that it's their turn, if [Nudges.check] allows it now. */
+    fun nudge(from: String, to: String): Boolean {
+        if (Nudges.check(_table.value.state, from, to) != null) return false
+        if (!synchronized(nudgeLimit) { nudgeLimit.take(from, to, System.currentTimeMillis()) }) return false
+        if (to == HOST) _nudges.tryEmit(from) else deliverNudge?.invoke(from, to)
+        return true
+    }
+
     /** Brings the host's own seat in line with the profile after a change in settings. */
     fun updateHost() {
         val me = hostPlayer()
@@ -337,4 +365,6 @@ class LocalTable(override val online: StateFlow<Set<String>>) : TableSource {
         val o = HostTable.act(action)
         if (o is Outcome.Rejected) main.post { rejected(o.reason) }
     }
+    override val nudges = HostTable.nudges
+    override fun nudge(to: String) { HostTable.nudge(HostTable.HOST, to) }
 }

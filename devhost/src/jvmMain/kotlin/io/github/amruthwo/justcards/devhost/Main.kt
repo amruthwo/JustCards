@@ -16,6 +16,7 @@ import io.github.amruthwo.justcards.core.Reason
 import io.github.amruthwo.justcards.core.ServerMessage
 import io.github.amruthwo.justcards.core.Summary
 import io.github.amruthwo.justcards.core.Views
+import io.github.amruthwo.justcards.core.Nudges
 import io.github.amruthwo.justcards.core.Wire
 import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
@@ -108,6 +109,8 @@ object Host {
         return o
     }
 
+    private val limiter = Nudges.Limiter()
+
     suspend fun broadcast() {
         val s = state; val l = last
         for (x in sessions.values) runCatching { x.send(ServerMessage.View(viewFor(x, s, l))) }
@@ -175,6 +178,11 @@ object Host {
                         }
                     }
                     is ClientMessage.Ping -> (me?.send(ServerMessage.Pong(m.ts)) ?: ws.send(Frame.Text(Wire.encode(ServerMessage.Pong(m.ts)))))
+                    is ClientMessage.Nudge -> {
+                        val from = me?.takeIf { !it.screen }?.player ?: continue
+                        if (Nudges.check(state, from, m.to) == null && limiter.take(from, m.to, System.currentTimeMillis()))
+                            for (x in sessions.values) if (x.player == m.to && !x.screen) runCatching { x.send(ServerMessage.Nudge(from)) }
+                    }
                 }
             }
         } finally {

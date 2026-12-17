@@ -6,11 +6,12 @@ let ctx: AudioContext | null = null;
 const buffers = new Map<string, AudioBuffer>();
 let lastCard = 0;
 
-export type SoundName = "card" | "draw" | "riffle" | "shuffle" | "turn" | "win" | "chips" | "bet" | "nope" | "jingle" | "womp";
+export type SoundName = "card" | "draw" | "riffle" | "shuffle" | "turn" | "doorbell" | "win" | "chips" | "bet" | "nope" | "jingle" | "womp";
 const files: Record<SoundName, string[]> = {
   card: ["card-place-1", "card-place-2", "card-place-4"],
   draw: ["card-slide-1", "card-slide-2", "card-slide-3", "card-slide-4"],
   riffle: ["card-riffle"], shuffle: ["card-shuffle"], turn: ["turn-click"], win: ["card-fan"],
+  doorbell: ["turn-doorbell"], // our own ding-dong (tools/make-doorbell.py): the turn alert if chosen, and nudges
   chips: ["chips-win"], bet: ["chip-lay"], nope: ["card-shove"],
   jingle: ["win-jingle"], womp: ["lose-womp"], // Kenney's Music Jingles (CC0)
 };

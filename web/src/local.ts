@@ -8,11 +8,11 @@ import type { ConnEvents } from "./connection";
 import type { Action, GameGuide, PlayerView, Reason } from "./protocol";
 
 interface Table {
-  games(): string; guides(): string; start(id: string, seed: number): void; rename(me: string): void;
+  games(): string; guides(): string; start(id: string, seed: number, seats: number): void; rename(me: string): void;
   view(): string; act(a: string): string | null; botDelay(): number; botStep(): boolean; save(): string; load(s: string): boolean;
   readonly gameId: string;
 }
-interface SoloGame { id: string; name: string; blurb: string; group: string; others: number }
+interface SoloGame { id: string; name: string; blurb: string; group: string; others: number; sizes?: string }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const LocalTable: new (me: string) => Table = (lib as any).io.github.amruthwo.justcards.core.LocalTable;
 const KEY = "jcSolo";
@@ -68,7 +68,7 @@ export class LocalConnection {
     join.textContent = "Join a game on a host's phone instead";
     dlg.append(h, intro, join);
     const current = games.find((g) => g.id === this.t.gameId);
-    if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id), "primary"));
+    if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id, current.sizes ? Number(localStorage.getItem(`jcSeats:${current.id}`) || 0) : 0), "primary"));
     const groups = [...new Set(games.map((g) => g.group))];
     for (const group of groups) {
       const gh = document.createElement("p");
@@ -77,7 +77,7 @@ export class LocalConnection {
       const list = document.createElement("div");
       list.className = "soloList";
       for (const g of games.filter((x) => x.group === group)) {
-        const b = this.button(g.name, () => this.begin(g.id));
+        const b = this.button(g.name, () => g.sizes ? this.howMany(g) : this.begin(g.id));
         const sub = document.createElement("span");
         sub.textContent = g.others ? `${g.blurb} Against ${g.others} computer ${g.others === 1 ? "player" : "players"}.` : g.blurb;
         b.append(sub);
@@ -96,11 +96,35 @@ export class LocalConnection {
     return b;
   }
 
-  private begin(id: string) {
+  /** A game with a choice of table sizes: how many play, with computer players (the last choice is remembered). */
+  private howMany(g: SoloGame) {
+    const dlg = document.getElementById("soloGames") as HTMLDialogElement;
+    const [lo, hi] = g.sizes!.split("..").map(Number);
+    const last = Number(localStorage.getItem(`jcSeats:${g.id}`) || 0) || lo;
+    dlg.innerHTML = "";
+    const h = document.createElement("h2");
+    h.textContent = g.name;
+    const p = document.createElement("p");
+    p.className = "small";
+    p.textContent = "How many players? You play against the computer for the rest.";
+    const list = document.createElement("div");
+    list.className = "soloList";
+    for (let n = lo; n <= hi; n++) {
+      const cpu = n - 1;
+      list.append(this.button(`${n} players`, () => { localStorage.setItem(`jcSeats:${g.id}`, String(n)); this.begin(g.id, n); }, n === last ? "primary" : ""));
+      const sub = document.createElement("span");
+      sub.textContent = `You and ${cpu} computer ${cpu === 1 ? "player" : "players"}`;
+      list.lastElementChild!.append(sub);
+    }
+    const end = document.createElement("div"); end.className = "row end"; end.append(this.button("Back", () => this.menu()));
+    dlg.append(h, p, list, end);
+  }
+
+  private begin(id: string, seats = 0) {
     (document.getElementById("soloGames") as HTMLDialogElement | null)?.close();
     const seed = new Uint32Array(2);
     crypto.getRandomValues(seed);
-    this.t.start(id, seed[0] * 4096 + (seed[1] & 0xfff));
+    this.t.start(id, seed[0] * 4096 + (seed[1] & 0xfff), seats);
     this.wasOver = false;
     this.emit();
     this.bots();

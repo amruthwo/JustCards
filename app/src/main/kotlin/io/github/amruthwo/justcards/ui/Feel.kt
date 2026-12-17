@@ -28,6 +28,8 @@ object Feel {
         RIFFLE(R.raw.card_riffle),
         SHUFFLE(R.raw.card_shuffle),
         TURN(R.raw.turn_click),
+        /** Our own synthesized ding-dong (tools/make-doorbell.py): the turn alert if chosen, and every nudge. */
+        DOORBELL(R.raw.turn_doorbell),
         WIN(R.raw.card_fan),
         CHIPS(R.raw.chips_win),
         BET(R.raw.chip_lay),

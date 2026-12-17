@@ -20,18 +20,26 @@ object Bots {
         return Player("$PREFIX$i", name, emoji[(i - 1) % emoji.size], color = ((i * 3) % 9) + 1)
     }
 
-    /** [players] with computer players added up to [Game.fillTo] seats, if [game] has them. */
-    fun fill(game: Game, players: List<Player>): List<Player> {
+    /**
+     * [players] with computer players added up to [seats] (by default [Game.fillTo]; the host may choose more, up to
+     * the game's most), if [game] has them.
+     */
+    fun fill(game: Game, players: List<Player>, seats: Int = game.fillTo): List<Player> {
         if (!game.computers) return players
         val out = players.toMutableList()
-        while (out.size < game.fillTo) out += make(out)
+        while (out.size < seats.coerceIn(game.fillTo, game.players.last)) out += make(out)
         // Two people in a partnership game play together, against two computers (partners sit across).
         if (game is TrickGame && game.partners && players.size == 2 && out.size == 4) return listOf(out[0], out[2], out[1], out[3])
         return out
     }
 
     /** How many computer players [game] would add to [people] players. */
-    fun needed(game: Game, people: Int) = if (game.computers) (game.fillTo - people).coerceAtLeast(0) else 0
+    fun needed(game: Game, people: Int, seats: Int = game.fillTo) =
+        if (game.computers) (seats.coerceIn(game.fillTo, game.players.last) - people).coerceAtLeast(0) else 0
+
+    /** The table sizes a host can choose for [game] with [people] there: from what's needed up to the game's most. */
+    fun sizes(game: Game, people: Int): IntRange =
+        if (!game.computers || people >= game.players.last) IntRange.EMPTY else maxOf(people, game.fillTo)..game.players.last
 
     /** The next move a computer player at [state] would make, if any: whoever's turn it is first. */
     fun next(state: GameState): Action? {

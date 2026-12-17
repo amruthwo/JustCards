@@ -486,7 +486,7 @@ export class Renderer {
     return `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${w / this.maxW})`;
   }
 
-  render(slots: Slot[], theme: Theme, opts: { backRef?: string; fourColor: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
+  render(slots: Slot[], theme: Theme, opts: { backRef?: string; fourColor: boolean; large?: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
     const seen = new Set<string>();
     const themeBack = backSvg(theme.card);
     const backs = new Map<string, string>();
@@ -513,9 +513,9 @@ export class Renderer {
       el.style.height = `${this.maxW * ASPECT}px`;
       const c = s.card;
       const back = backFor(c.back);
-      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${theme.id}|${opts.fourColor}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}`;
+      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${theme.id}|${opts.fourColor}|${!!opts.large}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}`;
       if (this.faces.get(s.key) !== faceKey) {
-        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face }, theme.card, { fourColor: opts.fourColor, dark: theme.dark }) : back;
+        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face }, theme.card, { fourColor: opts.fourColor, dark: theme.dark, large: opts.large }) : back;
         (el.querySelector(".back") as HTMLElement).innerHTML = back;
         this.faces.set(s.key, faceKey);
       }

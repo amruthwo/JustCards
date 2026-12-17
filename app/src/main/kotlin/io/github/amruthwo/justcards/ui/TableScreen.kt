@@ -59,6 +59,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
@@ -107,7 +109,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val theme = Design.theme(themeId)
     val measurer = rememberTextMeasurer(cacheSize = 64)
     val backRef = table.game?.vars?.get("back")
-    val painter = remember(theme, fourColor, backRef) { CardPainter(theme, fourColor, measurer, backRef) }
+    val largePrint by Settings.largePrint.collectAsState()
+    val painter = remember(theme, fourColor, backRef, largePrint) { CardPainter(theme, fourColor, measurer, backRef, largePrint) }
     val reducedMotion = remember {
         SystemSettings.Global.getFloat(ctx.contentResolver, SystemSettings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
@@ -120,6 +123,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     var sortMenu by remember { mutableStateOf(false) }
     var confirmLeave by remember { mutableStateOf(false) }
     var showGames by remember { mutableStateOf(false) }
+    var showPlayers by remember { mutableStateOf(false) }
     // "restart" or "end" while the host is confirming one.
     var confirmEnd by remember { mutableStateOf<String?>(null) }
     var showGuide by remember { mutableStateOf<String?>(null) }
@@ -164,8 +168,13 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             if (g != null) {
                 // Your turn, in games with other people (in solitaire it is always your turn).
                 if (g.turn == me && prevTurn != me && !g.over && state.players.size > 1) {
-                    // A short click, after the move's own sound, so it never sounds like more cards moving.
-                    scope.launch { kotlinx.coroutines.delay(260); Feel.play(Feel.Sound.TURN, 0.6f) }; Feel.buzz(Feel.Buzz.TURN)
+                    // A short click (or the doorbell, as chosen in settings), after the move's own sound, so it never
+                    // sounds like more cards moving.
+                    when (Settings.turnAlert.value) {
+                        "doorbell" -> scope.launch { kotlinx.coroutines.delay(260); Feel.play(Feel.Sound.DOORBELL, 0.8f) }
+                        "click" -> scope.launch { kotlinx.coroutines.delay(260); Feel.play(Feel.Sound.TURN, 0.6f) }
+                    }
+                    if (Settings.turnAlert.value != "none") Feel.buzz(Feel.Buzz.TURN)
                     if (shakeOn && !reducedMotion) for (x in listOf(10f, -8f, 6f, -4f, 2f, 0f)) shakeX.animateTo(x, androidx.compose.animation.core.tween(45))
                 }
                 if (g.over && !prevOver) {
@@ -197,6 +206,14 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         }
         lastSeq = seq; prevTurn = g?.turn; prevOver = g?.over == true; prevPhase = g?.vars?.get("phase")
     }
+    // Someone reminding this seat that it's their turn: the doorbell, a buzz and a word.
+    androidx.compose.runtime.LaunchedEffect(source) {
+        source.nudges.collect { from ->
+            Feel.play(Feel.Sound.DOORBELL, 0.9f); Feel.buzz(Feel.Buzz.TURN)
+            val who = source.table.value.state.players.firstOrNull { it.id == from }?.name ?: "Someone"
+            pops.show("$who says it's your turn", PopKind.INFO)
+        }
+    }
     // Shake the phone to shuffle the deck at a free-play table.
     androidx.compose.runtime.DisposableEffect(shakeOn, table.game == null) {
         val d = if (shakeOn && table.game == null) Feel.ShakeDetector(ctx) {
@@ -207,6 +224,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     }
     val actions = object : TableActions {
         override fun act(a: Action) = act(a)
+        override fun players() { showPlayers = true }
         override fun toggle(id: Int) {
             val zone = state.zoneOf(id)?.id
             // Selection stays within one zone: picking a table card clears hand picks and the other way round.
@@ -335,6 +353,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             if (source.isHost && game != null) add(MenuEntry("End game", R.drawable.ic_sym_stop_circle) { confirmEnd = "end" })
             if (source.isHost) add(MenuEntry("Settings", R.drawable.ic_sym_settings) { showSettings = true })
             game?.let { g -> add(MenuEntry("How to play", R.drawable.ic_sym_help) { showGuide = g.id }) }
+            if (state.players.size > 1) add(MenuEntry("Players", R.drawable.ic_sym_group) { showPlayers = true })
         }
         val tableView: @Composable (Modifier) -> Unit = { m ->
             TableView(
@@ -443,6 +462,10 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             }
             // Pop-ups drop in near the top, over the seats, so they never hide your hand.
             Confetti(confetti)
+            PlayersPanel(showPlayers, state, game, me, online, onNudge = { to ->
+                source.nudge(to)
+                pops.show("Nudged ${state.players.firstOrNull { it.id == to }?.name ?: "them"}", PopKind.INFO)
+            }) { showPlayers = false }
             PopHost(pops, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = if (compact) 8.dp else 60.dp))
             if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
         }
@@ -504,11 +527,11 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         (link as? Link.Closed)?.takeIf { it.code != "left" }?.let { closed ->
             AlertDialog(
                 onDismissRequest = {},
-                title = { Text(if (closed.code == "replaced") "Open somewhere else" else if (closed.code == "removed") "Removed from the table" else "Can't join") },
+                title = { Text(when (closed.code) { "replaced" -> "Open somewhere else"; "removed" -> "Removed from the table"; "closed" -> "Table closed"; else -> "Can't join" }) },
                 text = { Text(closed.message) },
                 confirmButton = {
-                    if (closed.code == "removed" || closed.code == "replaced") Button(onClick = { (source as? GuestTable)?.rejoin() }) {
-                        Text(if (closed.code == "replaced") "Take it back" else "Ask to rejoin")
+                    if (closed.code == "removed" || closed.code == "replaced" || closed.code == "closed") Button(onClick = { (source as? GuestTable)?.rejoin() }) {
+                        Text(when (closed.code) { "replaced" -> "Take it back"; "closed" -> "Join again"; else -> "Ask to rejoin" })
                     }
                 },
                 dismissButton = { TextButton(onClick = { (source as? GuestTable)?.leave(); onLeave() }) { Text("Leave") } },
@@ -585,7 +608,20 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                 Toggles(listOf(
                     Triple("Sound", sound, Settings::setSound), Triple("Vibration", haptics, Settings::setHaptics), Triple("Shake", shake, Settings::setShake),
                     Triple("Hints", hints, Settings::setHints), Triple("Four-color suits", fourColor, Settings::setFourColor),
+                    Triple("Large print", Settings.largePrint.collectAsState().value, Settings::setLargePrint),
                 ))
+                val alert by Settings.turnAlert.collectAsState()
+                Text("When it's your turn", style = MaterialTheme.typography.labelLarge)
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for ((key, label) in listOf("click" to "Click", "doorbell" to "Doorbell", "buzz" to "Buzz only", "none" to "Nothing")) {
+                        FilterChip(alert == key, {
+                            Settings.setTurnAlert(key)
+                            // Let them hear it.
+                            when (key) { "doorbell" -> Feel.play(Feel.Sound.DOORBELL, 0.8f); "click" -> Feel.play(Feel.Sound.TURN, 0.6f) }
+                            if (key != "none") Feel.buzz(Feel.Buzz.TURN)
+                        }, label = { Text(label) })
+                    }
+                }
             }
             Column(Modifier.fillMaxWidth(if (twoCol) 0.47f else 1f).padding(top = if (twoCol) 0.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (twoCol) {
@@ -622,7 +658,7 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var sort by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Settings.gameSort.value) }
     var fits by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
-    fun bots(g: Game) = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
+    fun bots(g: Game) = io.github.amruthwo.justcards.core.Bots.needed(g, seated, Settings.tableSize(g))
     fun everyonePlays(g: Game) = (seated >= g.players.first || bots(g) > 0) && seated <= g.players.last
     val adult by Settings.adultPacks.collectAsState()
     val packs by io.github.amruthwo.justcards.packs.PackStore.packs.collectAsState()
@@ -686,8 +722,12 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
 private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, modifier: Modifier, guide: () -> Unit, start: () -> Unit) {
     val r = g.players
     val count = if (r.first == r.last) (if (r.first == 1) "Solo" else "${r.first} players") else "${r.first}–${r.last} players"
-    val bots = io.github.amruthwo.justcards.core.Bots.needed(g, seated)
-    val seats = maxOf(seated, g.fillTo)
+    // Games with computer players: the host picks how many sit at the table (remembered for each game).
+    val sizes = io.github.amruthwo.justcards.core.Bots.sizes(g, seated)
+    var size by remember(g.id) { mutableStateOf(Settings.tableSize(g)) }
+    var sizeMenu by remember { mutableStateOf(false) }
+    val bots = io.github.amruthwo.justcards.core.Bots.needed(g, seated, size)
+    val seats = maxOf(seated, size.coerceIn(g.fillTo, g.players.last))
     val note = when {
         bots > 0 -> "$seats players: you and $bots computer ${if (bots == 1) "player" else "players"}".let { if (seated > 1) it.replace("you and", "$seated of you and") else it }
         seated < r.first -> "Needs ${r.first - seated} more ${if (r.first - seated == 1) "player" else "players"}."
@@ -700,7 +740,21 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
             Column(Modifier.weight(1f)) {
                 Text(g.name, style = MaterialTheme.typography.titleMedium, maxLines = 1,
                     autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 12.sp, maxFontSize = MaterialTheme.typography.titleMedium.fontSize))
-                Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                if (sizes.count() > 1) Box {
+                    // A tappable note: "4 players: you and 3 computer players ▾" opens the choice of table sizes.
+                    Text("${note ?: count} ▾", style = MaterialTheme.typography.bodySmall, maxLines = 2, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { sizeMenu = true }.semantics { contentDescription = "${note ?: count}. Change how many play"; role = Role.Button })
+                    androidx.compose.material3.DropdownMenu(sizeMenu, { sizeMenu = false }) {
+                        for (n in sizes) {
+                            val cpu = n - seated
+                            androidx.compose.material3.DropdownMenuItem(
+                                text = { Text("$n players" + if (cpu > 0) " (${if (cpu == 1) "1 computer" else "$cpu computers"})" else "") },
+                                onClick = { size = n; Settings.setTableSize(g, n); sizeMenu = false },
+                                trailingIcon = if (n == seats) ({ Text("✓") }) else null,
+                            )
+                        }
+                    }
+                } else Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                     color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (g !== Freestyle) RoundButton("?", "How to play ${g.name}", MaterialTheme.colorScheme.onSurface) { guide() }

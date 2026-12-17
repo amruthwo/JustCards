@@ -33,11 +33,17 @@ const prefs = {
   set color(v: number) { store.jcColor = String(v); },
   get fourColor() { return store.jcFour === "1"; },
   set fourColor(v: boolean) { store.jcFour = v ? "1" : "0"; },
+  /** Large-print cards: big corner index, one big rank and suit in the middle. */
+  get large() { return store.jcLarge === "1"; },
+  set large(v: boolean) { store.jcLarge = v ? "1" : "0"; },
   /** Beginner hints in games (on unless turned off). */
   get sound() { return store.jcSound !== "0"; },
   set sound(v: boolean) { store.jcSound = v ? "1" : "0"; },
   get hints() { return store.jcHints !== "0"; },
   set hints(v: boolean) { store.jcHints = v ? "1" : "0"; },
+  /** When it becomes your turn: "click", "doorbell", "buzz" (vibrate only) or "none". */
+  get turnAlert() { return store.jcTurn || "click"; },
+  set turnAlert(v: string) { store.jcTurn = v; },
 };
 
 // When hosting moved to another phone, the old page sent us here with our profile in the address (localStorage
@@ -64,9 +70,15 @@ const renderer = new Renderer($("cards"));
 onPacksLoaded(() => draw());
 
 /** The solo build (web/src/solo.ts) plays on a table in the page instead of a host's: same calls and events. */
-type Conn = Pick<Connection, "start" | "hello" | "act" | "takeBack" | "you"> & { guides?: () => GameGuide[]; menu?: () => void };
+type Conn = Pick<Connection, "start" | "hello" | "act" | "takeBack" | "you"> & { guides?: () => GameGuide[]; menu?: () => void; nudge?: (to: string) => void };
 const solo = (globalThis as { jcLocal?: new (...a: ConstructorParameters<typeof Connection>) => Conn }).jcLocal;
 const conn: Conn = new (solo ?? Connection)(prefs.client, () => ({ name: prefs.name || (screenMode ? "Table" : "Guest"), emoji: prefs.emoji, ...(prefs.color ? { color: prefs.color } : {}), ...(screenMode ? { screen: true } : {}) }), {
+  nudged(from) {
+    // Someone reminding you it's your turn: the doorbell (if sound is on), a buzz, and who it was.
+    if (prefs.sound) playSound("doorbell", 0.9);
+    try { navigator.vibrate?.([60, 100, 60, 100, 120]); } catch { /* not supported */ }
+    toast(`${view?.players.find((p) => p.id === from)?.name ?? "Someone"} says it's your turn`);
+  },
   moved(host, port) {
     toast("The table moved to another phone. Following…");
     const carry: Record<string, string> = {};
@@ -170,7 +182,7 @@ function draw(last: PlayerView["last"] | null = null) {
   const from = last ? zoneRect(last.from) : null;
   const flipIn = !!last && (last.type === "draw" || last.type === "deal" || last.type === "flip" || last.from === DECK);
   const hinted = new Set(prefs.hints ? (view.game?.hint?.cards ?? []).map((id) => `c${id}`) : []);
-  renderer.render(slots, theme, { backRef: view.game?.vars.back, fourColor: prefs.fourColor, selected, hinted, dragging: dragKey, from, flipIn, describe });
+  renderer.render(slots, theme, { backRef: view.game?.vars.back, fourColor: prefs.fourColor, large: prefs.large, selected, hinted, dragging: dragKey, from, flipIn, describe });
   drawLabels();
   drawGame();
   drawBar();
@@ -300,6 +312,9 @@ function drawLabels() {
     el.append(t);
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
+    // Tapping a seat opens the players panel (scores, bids, Nudge).
+    el.onclick = () => { tick(); openPlayers(); };
+    el.setAttribute("role", "button");
     seats.appendChild(el);
   });
   const mine = view.players.find((p) => p.id === me);
@@ -658,8 +673,11 @@ function effects(prev: PlayerView, v: PlayerView) {
   }
   const g = v.game, pg = prev.game;
   if (g && g.turn === me && pg?.turn !== me && !g.over && v.players.length > 1) {
-    setTimeout(() => play("turn", 0.6), 260); // after the move's own sound
-    try { navigator.vibrate?.([40, 80, 60]); } catch { /* not supported */ }
+    // After the move's own sound: a click, or the doorbell, as chosen in settings.
+    const alert = prefs.turnAlert;
+    if (alert === "click") setTimeout(() => play("turn", 0.6), 260);
+    if (alert === "doorbell") setTimeout(() => play("doorbell", 0.8), 260);
+    if (alert !== "none") try { navigator.vibrate?.([40, 80, 60]); } catch { /* not supported */ }
   }
   if (g?.over && !pg?.over) {
     const names = v.players.filter((p) => g.winners.includes(p.id)).map((p) => p.name);
@@ -785,13 +803,14 @@ function setStatus(s: ConnState) {
     offline: "Offline, retrying…",
     replaced: "Open in another tab. Tap to use it here",
     removed: "Removed by the host. Tap to rejoin",
+    closed: "The host closed the table. Tap to join again",
     outdated: "This table runs a different version",
     solo: "Games",
   } as Record<ConnState, string>)[s];
 }
 $("status").onclick = () => {
   const c = $("status").classList;
-  if (c.contains("replaced") || c.contains("removed")) conn.takeBack();
+  if (c.contains("replaced") || c.contains("removed") || c.contains("closed")) conn.takeBack();
   if (c.contains("solo")) conn.menu?.();
 };
 
@@ -823,8 +842,24 @@ function openSettings() {
     emoji.appendChild(b);
   }
   $<HTMLInputElement>("fourColor").checked = prefs.fourColor;
+  $<HTMLInputElement>("largeBox").checked = prefs.large;
   $<HTMLInputElement>("hintsBox").checked = prefs.hints;
   $<HTMLInputElement>("soundBox").checked = prefs.sound;
+  const alerts = $("turnAlert");
+  alerts.innerHTML = "";
+  for (const [key, label] of [["click", "Click"], ["doorbell", "Doorbell"], ["buzz", "Buzz only"], ["none", "Nothing"]]) {
+    const b = button(label, () => {
+      prefs.turnAlert = key;
+      // Let them hear it.
+      if (prefs.sound && key === "click") playSound("turn", 0.6);
+      if (prefs.sound && key === "doorbell") playSound("doorbell", 0.8);
+      if (key !== "none") try { navigator.vibrate?.([40, 80, 60]); } catch { /* not supported */ }
+      openSettings();
+    });
+    b.className = "choice";
+    b.setAttribute("aria-pressed", String(prefs.turnAlert === key));
+    alerts.appendChild(b);
+  }
   $("androidApp").hidden = !/Android/i.test(navigator.userAgent);
   const themes = $("themes");
   themes.innerHTML = "";
@@ -845,6 +880,73 @@ function openSettings() {
 }
 $("settingsBtn").onclick = openSettings;
 
+// ---------------------------------------------------------------- players panel
+/** When this browser last nudged each player (ten seconds between nudges, as the host allows). */
+const nudgedAt = new Map<string, number>();
+const NUDGE_GAP = 10_000;
+let playersTimer = 0;
+
+/**
+ * Everyone at the table in a panel from the right: whose turn it is, score, bid or other word from the game, cards
+ * held, connected or not; Nudge for whoever's turn it is. Mirrors PlayersPanel.kt in the app.
+ */
+function openPlayers() {
+  let d = document.getElementById("playersDialog") as HTMLDialogElement | null;
+  if (!d) {
+    d = document.createElement("dialog");
+    d.id = "playersDialog"; d.className = "side";
+    d.addEventListener("click", (e) => { if (e.target === d) d!.close(); }); // a tap on the backdrop
+    d.addEventListener("close", () => clearInterval(playersTimer));
+    document.body.append(d);
+  }
+  renderPlayers();
+  if (!d.open) d.showModal();
+  clearInterval(playersTimer);
+  playersTimer = window.setInterval(() => { if (d!.open) renderPlayers(); }, 1000);
+}
+
+function renderPlayers() {
+  const d = document.getElementById("playersDialog") as HTMLDialogElement | null;
+  if (!d || !view) return;
+  const g = view.game;
+  const online = view.online ? new Set(view.online) : null;
+  d.innerHTML = "";
+  const head = document.createElement("div"); head.className = "row";
+  const h = document.createElement("h2"); h.textContent = "Players";
+  const close = document.createElement("button"); close.type = "button"; close.className = "quiet"; close.textContent = "Close";
+  close.onclick = () => d.close();
+  head.append(h, close);
+  d.append(head);
+  if (g) { const p = document.createElement("p"); p.className = "small game"; p.textContent = g.name; d.append(p); }
+  view.players.forEach((p, i) => {
+    const bot = p.id.startsWith("cpu-");
+    const here = bot || p.id === me || online === null || online.has(p.id);
+    const turn = !!g && !g.over && g.turn === p.id;
+    const n = view!.zones.find((z) => z.id === handId(p.id))?.cards.length ?? 0;
+    const score = g && g.scoreLabel !== "cards" && g.scores[p.id] !== undefined ? `${g.scores[p.id]}${g.scoreLabel ? " " + g.scoreLabel : ""}` : undefined;
+    const details = [turn ? (p.id === me ? "your turn" : "their turn") : undefined, g?.badges?.[p.id], score, `${n} ${n === 1 ? "card" : "cards"}`,
+      bot ? "computer" : !here ? "away" : undefined].filter((x) => x).join(" · ");
+    const row = document.createElement("div"); row.className = "player" + (turn ? " turn" : "");
+    const av = avatar(p.emoji, p.color, i); av.classList.add("big"); av.classList.toggle("away", !here);
+    const text = document.createElement("div"); text.className = "who";
+    const name = document.createElement("strong"); name.textContent = p.name + (p.id === me ? " (you)" : "");
+    const sub = document.createElement("span"); sub.className = "small"; sub.textContent = details;
+    text.append(name, sub);
+    row.append(av, text);
+    // Nudge: a person (not a computer) whose turn it is, not you; the solo page has nobody to nudge.
+    if (turn && p.id !== me && !bot && conn.nudge && view!.players.some((x) => x.id === me)) {
+      const wait = Math.ceil((NUDGE_GAP - (Date.now() - (nudgedAt.get(p.id) ?? 0))) / 1000);
+      const b = document.createElement("button"); b.type = "button"; b.className = "tonal";
+      b.textContent = wait > 0 ? `${wait}s` : "Nudge"; b.disabled = wait > 0;
+      b.onclick = () => { tick(); nudgedAt.set(p.id, Date.now()); conn.nudge!(p.id); toast(`Nudged ${p.name}`); renderPlayers(); };
+      row.append(b);
+    }
+    d!.append(row);
+  });
+  const note = document.createElement("p"); note.className = "small"; note.textContent = "Nudge rings whoever's turn it is, to remind them.";
+  if (conn.nudge) d.append(note);
+}
+
 // ---------------------------------------------------------------- the table menu, at the end of the toolbar
 /** What the menu holds right now: [label, icon, action], with null between groups. */
 function menuEntries(): ([string, string, () => void] | null)[] {
@@ -860,6 +962,7 @@ function menuEntries(): ([string, string, () => void] | null)[] {
   if (conn.menu) out.push(["Games", "playing_cards", () => conn.menu!()]);
   out.push(["Settings", "settings", openSettings]);
   if (view?.game) out.push(["How to play", "help", () => openGuide()]);
+  if ((view?.players.length ?? 0) > 1) out.push(["Players", "group", openPlayers]);
   return out;
 }
 const fab = $("menuFab");
@@ -893,6 +996,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeMenu(); });
 $("fourColor").onchange = () => { prefs.fourColor = $<HTMLInputElement>("fourColor").checked; renderer.clear(); draw(); };
+$("largeBox").onchange = () => { prefs.large = $<HTMLInputElement>("largeBox").checked; renderer.clear(); draw(); };
 $("soundBox").onchange = () => { prefs.sound = $<HTMLInputElement>("soundBox").checked; };
 $("hintsBox").onchange = () => { prefs.hints = $<HTMLInputElement>("hintsBox").checked; draw(); };
 $("guideBtn").onclick = () => { tick(); openGuide(); };

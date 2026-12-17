@@ -8,6 +8,13 @@ export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean; face?
 const FONTS = { serif: "Georgia, 'Noto Serif', 'Times New Roman', serif", sans: "system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif" };
 const cache = new Map<string, string>();
 
+/**
+ * Large-print card sizes, in card units (250 x 350). The same numbers are in CardPainter.kt (LARGE): change both.
+ * The corner is 1.7 times the usual index; the middle holds one rank and suit as big as fits between the corners.
+ */
+const LARGE = { x: 36, rankBaseline: 70, rankSize: 66, rankWidth: 58, pipTop: 80, pipSize: 40,
+  centreBaseline: 200, centreRank: 118, centreWidth: 112, centrePipY: 250, centrePip: 76 };
+
 function suitColor(t: CardTheme, suit: SuitCode | undefined, red: boolean, fourColor: boolean, dark: boolean): string {
   if (fourColor && suit) return (dark ? tokens.fourColorDark : tokens.fourColor)[suit];
   return red ? t.red : t.ink;
@@ -19,12 +26,23 @@ function pip(suit: SuitCode, cx: number, cy: number, size: number, flip: boolean
   return `<path d="${G.suits[suit]}" fill="${fill}" transform="${rot.trim()} translate(${cx - size / 2} ${cy - size / 2}) scale(${s})"/>`;
 }
 
-function index(rank: string, suit: SuitCode | undefined, color: string, font: string, joker: boolean): string {
+/** Text centered on x, squeezed to maxWidth if the browser measures it wider (as CardPainter does). */
+function bigText(t: string, x: number, y: number, size: number, maxWidth: number, color: string, font: string): string {
+  // "10" is the one wide label; squeeze it, like the usual index does.
+  const narrow = t.length > 1 ? ` textLength="${maxWidth}" lengthAdjust="spacingAndGlyphs"` : "";
+  return `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}"${narrow}>${t}</text>`;
+}
+
+function index(rank: string, suit: SuitCode | undefined, color: string, font: string, joker: boolean, large = false): string {
   const ix = G.index;
   if (joker) {
     const letters = "JOKER".split("").map((ch, i) =>
       `<text x="${ix.x}" y="${40 + i * 30}" font-size="30" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}">${ch}</text>`);
     return letters.join("");
+  }
+  if (large) {
+    const L = LARGE;
+    return bigText(rank, L.x, L.rankBaseline, L.rankSize, L.rankWidth, color, font) + (suit ? pip(suit, L.x, L.pipTop + L.pipSize / 2, L.pipSize, false, color) : "");
   }
   const narrow = rank === "10" ? ` textLength="${ix.rankSize * 0.82}" lengthAdjust="spacingAndGlyphs"` : "";
   const text = `<text x="${ix.x}" y="${ix.rankBaseline}" font-size="${ix.rankSize}" text-anchor="middle" font-weight="700" fill="${color}" font-family="${font}"${narrow}>${rank}</text>`;
@@ -56,10 +74,10 @@ export function faceName(face: string): string {
 }
 
 /** An SVG string for one card face (viewBox = card size). */
-export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean } = {}): string {
+export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean; large?: boolean } = {}): string {
   // Pack cards: drawn from the deck the host sends, and not cached here (the deck may still be on its way).
   if (isPackFace(c.face)) return packFaceSvg(c.face!, t);
-  const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}`;
+  const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}|${opts.large}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (c.face?.startsWith("tarot/") || c.face?.startsWith("switch/")) {
@@ -73,11 +91,16 @@ export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; 
   const font = FONTS[t.font];
   const parts: string[] = [];
   parts.push(`<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${G.radius}" fill="${t.face}" stroke="${t.edge}" stroke-width="${b}"/>`);
-  const corner = index(joker ? "" : c.rank ?? "", c.suit, color, font, joker);
+  const large = !!opts.large && !joker && !!c.suit;
+  const corner = index(joker ? "" : c.rank ?? "", c.suit, color, font, joker, large);
   parts.push(corner, `<g transform="rotate(180 ${W / 2} ${H / 2})">${corner}</g>`);
 
   const rank = c.rank ?? "";
-  if (joker) {
+  if (large) {
+    // One big rank and suit in the middle, in place of the pips and the court picture.
+    const L = LARGE;
+    parts.push(bigText(rank, W / 2, L.centreBaseline, L.centreRank, L.centreWidth, color, font), pip(c.suit!, W / 2, L.centrePipY, L.centrePip, false, color));
+  } else if (joker) {
     const C = G.court;
     parts.push(`<rect x="${C.insetX}" y="${C.insetY}" width="${W - 2 * C.insetX}" height="${H - 2 * C.insetY}" rx="${C.radius}" fill="${t.court}" stroke="${t.courtLine}" stroke-width="2"/>`);
     const s = 120 / 100;

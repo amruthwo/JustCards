@@ -55,6 +55,10 @@ sealed interface ClientMessage {
 
     @Serializable @SerialName("ping")
     data class Ping(val ts: Double) : ClientMessage
+
+    /** Remind player [to] that it's their turn ([Nudges.check] says when that's allowed). Hosts before 0.5 ignore it. */
+    @Serializable @SerialName("nudge")
+    data class Nudge(val to: String) : ClientMessage
 }
 
 /** Host to guest. */
@@ -78,6 +82,10 @@ sealed interface ServerMessage {
 
     @Serializable @SerialName("pong")
     data class Pong(val ts: Double) : ServerMessage
+
+    /** Player [from] is reminding you that it's your turn: ring, buzz and say so. Guests before 0.5 ignore it. */
+    @Serializable @SerialName("nudge")
+    data class Nudge(val from: String) : ServerMessage
 
     /**
      * Hosting has moved to [host]:[port] (the old host handed it over). Reconnect there with the same client id
@@ -109,6 +117,12 @@ const val CLOSE_REPLACED: Short = 4000
 
 /** WebSocket close code when the host removed this player. The guest must not reconnect until the person asks to. */
 const val CLOSE_REMOVED: Short = 4001
+
+/**
+ * WebSocket close code when the host stopped hosting on purpose and forgot the players. The guest must not reconnect
+ * until the person asks to, or it would sit straight back down at the host's next table. Older guests just retry.
+ */
+const val CLOSE_CLOSED: Short = 4002
 
 object Wire {
     val json = Json {

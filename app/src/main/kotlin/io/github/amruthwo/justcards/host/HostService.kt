@@ -48,7 +48,15 @@ class HostService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == ACTION_STOP) { Settings.setWasHosting(false); stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_STOP) {
+            Settings.setWasHosting(false)
+            // Stopped on purpose: unless the host asked to remember players, close the table for everyone.
+            if (!Settings.rememberPlayers.value) {
+                if (Hosting.running.value) runCatching { Hosting.server(this).closeTable() }
+                io.github.amruthwo.justcards.play.HostTable.forgetPlayers()
+            }
+            stopSelf(); return START_NOT_STICKY
+        }
         if (Hosting.running.value) return START_STICKY
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel("host", getString(R.string.hosting_channel), NotificationManager.IMPORTANCE_LOW))

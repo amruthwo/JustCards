@@ -3,9 +3,9 @@
 // - only reconnect while the page is visible; on becoming visible, check the socket and replace it if dead;
 // - give up on a connection attempt after 3 s (iOS can leave one hanging for over a minute);
 // - close code 4000 means this seat was opened in another tab or window: don't fight over it.
-import { Action, ClientMessage, CLOSE_REMOVED, CLOSE_REPLACED, PlayerView, PROTOCOL_VERSION, Reason, ServerMessage } from "./protocol";
+import { Action, ClientMessage, CLOSE_REMOVED, CLOSE_CLOSED, CLOSE_REPLACED, PlayerView, PROTOCOL_VERSION, Reason, ServerMessage } from "./protocol";
 
-export type ConnState = "connecting" | "connected" | "offline" | "replaced" | "removed" | "outdated" | "solo";
+export type ConnState = "connecting" | "connected" | "offline" | "replaced" | "removed" | "outdated" | "solo" | "closed";
 
 export interface ConnEvents {
   view(v: PlayerView, you: string): void;
@@ -13,6 +13,8 @@ export interface ConnEvents {
   state(s: ConnState): void;
   /** Hosting moved to another phone: go there. */
   moved(host: string, port: number): void;
+  /** Someone is reminding you that it's your turn. */
+  nudged?(from: string): void;
 }
 
 export class Connection {
@@ -43,6 +45,9 @@ export class Connection {
   hello() {
     this.send({ t: "hello", protocol: PROTOCOL_VERSION, client: this.client, ...this.who(), ...(this.rejoin ? { rejoin: true } : {}) });
   }
+
+  /** Reminds player [to] that it's their turn. */
+  nudge(to: string) { this.send({ t: "nudge", to }); }
 
   act(action: Action): boolean {
     return this.send({ t: "act", id: this.nextId++, action });
@@ -98,6 +103,7 @@ export class Connection {
           if (m.code === "removed") { this.replaced = true; this.on.state("removed"); }
           break;
         case "pong": break;
+        case "nudge": this.on.nudged?.(m.from); break;
         case "moved": this.replaced = true; this.on.moved(m.host, m.port); break;
       }
     };
@@ -107,6 +113,7 @@ export class Connection {
       clearInterval(this.pingTimer);
       if (e.code === CLOSE_REPLACED) { this.replaced = true; this.on.state("replaced"); return; }
       if (e.code === CLOSE_REMOVED) { this.replaced = true; this.on.state("removed"); return; }
+      if (e.code === CLOSE_CLOSED) { this.replaced = true; this.on.state("closed"); return; }
       if (this.replaced) return;
       this.on.state("offline");
       this.retry();

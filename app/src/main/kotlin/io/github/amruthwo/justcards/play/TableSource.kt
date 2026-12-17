@@ -38,4 +38,8 @@ interface TableSource {
     val link: StateFlow<Link>
     /** Asks the table to do [action]. If it is refused, [rejected] is called on the main thread with the reason. */
     fun act(action: Action, rejected: (Reason) -> Unit = {})
+    /** Players reminding this seat that it's its turn (their ids). */
+    val nudges: kotlinx.coroutines.flow.Flow<String>
+    /** Reminds [to] that it's their turn. */
+    fun nudge(to: String)
 }

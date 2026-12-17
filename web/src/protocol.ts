@@ -5,6 +5,8 @@ import type { SuitCode } from "./design";
 export const PROTOCOL_VERSION = 3;
 export const CLOSE_REPLACED = 4000;
 export const CLOSE_REMOVED = 4001;
+/** The host stopped hosting and forgot the players: don't reconnect until the person asks to. */
+export const CLOSE_CLOSED = 4002;
 
 export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | "J" | "Q" | "K" | "JK" | "C" | "X";
 export type ZoneKind = "deck" | "discard" | "hand" | "table";
@@ -44,13 +46,17 @@ export type Action =
 export type ClientMessage =
   | { t: "hello"; protocol: number; client: string; name: string; emoji: string; rejoin?: boolean; color?: number; screen?: boolean; app?: string }
   | { t: "act"; id: number; action: Action }
-  | { t: "ping"; ts: number };
+  | { t: "ping"; ts: number }
+  /** Remind player `to` that it's their turn (the host checks it's allowed). */
+  | { t: "nudge"; to: string };
 
 export type ServerMessage =
   | { t: "welcome"; protocol: number; you: string; view: PlayerView; build?: string }
   | { t: "view"; view: PlayerView }
   | { t: "rejected"; id: number; reason: Reason }
   | { t: "pong"; ts: number }
+  /** Player `from` is reminding you that it's your turn. */
+  | { t: "nudge"; from: string }
   | { t: "error"; code: string; message: string; hostProtocol: number }
   | { t: "moved"; host: string; port: number };
 

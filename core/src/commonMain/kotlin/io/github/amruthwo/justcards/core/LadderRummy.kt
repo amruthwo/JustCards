@@ -195,10 +195,12 @@ object LadderRummy : Game {
         val real = cards.filter { !joker(it) }
         if (!part.run) {
             for ((_, same) in real.groupBy { it.rank }.entries.sortedByDescending { it.value.size }) {
-                if (same.size < 2) continue
-                val need = (part.size - same.size).coerceAtLeast(0)
-                if (need > jokers.size) continue
-                yield(same.take(part.size) + jokers.take(need))
+                // As many real cards as fit first, then fewer, so the rest can make another set: four kings and
+                // two jokers are two sets of king, king, joker, not three kings and a king with two jokers.
+                for (k in minOf(same.size, part.size) downTo 2) {
+                    val need = part.size - k
+                    if (need <= jokers.size) yield(same.take(k) + jokers.take(need))
+                }
             }
         } else {
             for (start in 1..(15 - part.size)) {

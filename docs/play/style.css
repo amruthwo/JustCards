@@ -328,3 +328,25 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 /* Solitaire: the piles have outlines but no names. */
 #table.solitaire .label { display: none; }
 #bar:empty { visibility: hidden; }
+
+/* Players panel: slides in from the right (PlayersPanel.kt in the app). */
+dialog.side { margin: 0 0 0 auto; height: 100dvh; max-height: 100dvh; width: min(86vw, 360px); border-radius: 28px 0 0 28px;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 16px 16px; overflow-y: auto; }
+dialog.side[open] { animation: slideIn .28s var(--spring); }
+@keyframes slideIn { from { transform: translateX(100%); } }
+dialog.side .row { display: flex; align-items: center; justify-content: space-between; }
+dialog.side h2 { margin: 0; }
+dialog.side .game { margin: 4px 0 10px; color: var(--primary); font-weight: 700; }
+dialog.side .player { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin: 8px 0; border-radius: 20px;
+  background: color-mix(in srgb, var(--on-surface) 7%, transparent); }
+dialog.side .player.turn { background: color-mix(in srgb, var(--primary) 18%, var(--surface)); }
+dialog.side .who { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+dialog.side .who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+dialog.side button.tonal { background: color-mix(in srgb, var(--primary) 22%, var(--surface)); }
+.avatar.big { width: 36px; height: 36px; font-size: 20px; }
+.avatar.away { opacity: .55; }
+.seat[role="button"] { cursor: pointer; }
+#turnAlert { display: flex; flex-wrap: wrap; gap: 6px; }
+#turnAlert button.choice { min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 14px; }
+#turnAlert button.choice[aria-pressed="true"] { outline: 0; background: var(--primary); color: var(--on-primary); }
+@media (prefers-reduced-motion: reduce) { dialog.side[open] { animation: none; } }
