@@ -165,7 +165,7 @@ fun TableView(
         val turnOrder = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
             .map { it.id }.let { if (ccw) it.reversed() else it }
         // Over the hand, the hand opens a gap that follows the finger; elsewhere the preview shows where the card goes.
-        val handGap = held?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
+        val handGap = held?.takeIf { game?.vars?.get("layout") != "golf" }?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
         val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
         // While a card is held over another player's seat, their label says it will be given to them.
         val passTarget = (pending as? Action.Move)?.to?.takeIf { it.startsWith("hand:") && it != GameState.handId(me) }?.removePrefix("hand:")
@@ -175,6 +175,8 @@ fun TableView(
         // The same for the actions: a card's gesture handlers are made once (keyed by its id), and the actions they call
         // carry the screen's state of that moment (tapping a card drawn later dropped the cards selected before it).
         val latestActions by rememberUpdatedState(actions)
+        // Golf: taps on your grid swap or turn cards; your card's place has an outline (GolfGame, TableLayout.golf).
+        val golf = game?.vars?.get("layout") == "golf"
         val onTable = hex(theme.ui.onTable)
         val line = hex(theme.table.line)
 
@@ -187,7 +189,8 @@ fun TableView(
             }) drawRoundRect(line, pile.topLeft, pile.size, r, style = Stroke(1.5.dp.toPx()))
             // A pack's zones (yours and the shared ones): a dashed place where a card would go.
             val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
-            for ((zid, er) in areas.extra) {
+            if (golf && areas.hand.width > 0f) drawRoundRect(line, areas.hand.topLeft, areas.hand.size, r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+            if (!golf) for ((zid, er) in areas.extra) {
                 val z = state.zone(zid) ?: continue
                 if (z.owner != null && z.owner != me) continue
                 // Kings in the Corner: a pile's area also covers its cascade; outline one card's place.
@@ -216,7 +219,8 @@ fun TableView(
         }
         // A pack's zones: their names above them (game vars "zones": "pile=Pile;tokens=Tokens").
         val zoneNames = game?.vars?.get("zones")?.split(";")?.mapNotNull { kv -> kv.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }?.toMap().orEmpty()
-        if (game?.vars?.get("layout") != "corners") for ((zid, er) in areas.extra) {
+        if (golf && areas.hand.width > 0f) Label("Your card", areas.hand, onTable)
+        if (game?.vars?.get("layout") != "corners" && !golf) for ((zid, er) in areas.extra) {
             val z = state.zone(zid) ?: continue
             if (z.owner != null && z.owner != me) continue
             val name = zoneNames[zid.substringBefore(":")] ?: zid.substringBefore(":")
@@ -234,7 +238,7 @@ fun TableView(
             val turn = game?.turn == pid
             // A game's own word for the seat (a blackjack total and result) takes the place of the card count.
             val badge = game?.badges?.get(pid)
-            val text = "${if (turn) "▶ " else ""}${p.name} · ${badge ?: n}$score${if (!online) " · away" else ""}"
+            val text = "${if (turn) "▶ " else ""}${p.name}${if (badge == null && golf) "" else " · ${badge ?: n}"}$score${if (!online) " · away" else ""}"
             val target = passTarget == pid || turn
             val ring = areas.ringText > 0f
             val dragged = seatDrag?.takeIf { it.first == pid }?.second ?: Offset.Zero
@@ -325,7 +329,7 @@ fun TableView(
             val mine = zone.kind == ZoneKind.HAND && zone.owner == me
             val isTop = slot.index == zone.cards.lastIndex
             val draggable = if (patience != null) placed.up && patience.canLift(state, id)
-                else mine || zone.kind == ZoneKind.TABLE || ((zone.id == GameState.DECK || zone.id == GameState.DISCARD) && isTop)
+                else mine || (zone.kind == ZoneKind.TABLE && !golf) || (golf && zone.id == "grid:$me") || game?.options?.any { id in it.cards } == true || ((zone.id == GameState.DECK || zone.id == GameState.DISCARD) && isTop)
             val riding = group?.takeIf { id in it.first }?.second
             // When a riding card is let go, it carries on from where it was dragged instead of jumping back first.
             var rode by remember { mutableStateOf<Offset?>(null) }
@@ -414,6 +418,13 @@ fun TableView(
                                     patience.autoTarget(s, id)?.let { latestActions.act(it) }
                                     return@detectTapGestures
                                 }
+                                if (golf && zid == "grid:$me") {
+                                    // Swap in the card you hold, or (holding none) turn this one over.
+                                    val held = s.handOf(me)?.cards?.firstOrNull()
+                                    latestActions.act(if (held != null) Action.Move(me, listOf(held.id), zid, latestSlots[id]?.index) else Action.Flip(me, listOf(id)))
+                                    return@detectTapGestures
+                                }
+                                if (golf && zid != GameState.DECK && zid != GameState.DISCARD) return@detectTapGestures
                                 when (zid) {
                                     GameState.DECK -> latestActions.act(Action.Draw(me, GameState.DECK, GameState.handId(me)))
                                     GameState.DISCARD -> latestActions.act(Action.Move(me, listOf(id), GameState.handId(me)))
@@ -453,7 +464,8 @@ fun TableView(
                                         if (next != pending) { if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); pending = next }
                                         return@detectDragGestures
                                     }
-                                    val next = if (inHandArea(centre, latestAreas)) {
+                                    val next = if (golf) golfDrop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = null }
+                                    else if (inHandArea(centre, latestAreas)) {
                                         val at = layout.gapAt(latestState, id, centre.x).roundToInt()
                                         preview = null
                                         val hand = GameState.handId(me)
@@ -506,6 +518,27 @@ fun TableView(
             val faces = patience.foundations.map { f -> state.zone(f)?.cards.orEmpty().map { c -> state.cards.getValue(c.id).let { Face(it.rank, it.suit, it.red) } } }
             WinCascade(w, h, areas.cardWidth, areas.cardWidth * Design.tokens.layout.cardAspect, piles, faces, painter) { celebrated = state.seq }
         }
+    }
+}
+
+/** Golf: your card onto one of your grid cards swaps it in, onto the discard pile throws it away; a pile's top card onto your grid or your card's place takes it. */
+private fun golfDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
+    val grid = "grid:$me"
+    val hand = GameState.handId(me)
+    val overGrid = a.extra[grid]?.inflate(a.handWidth * 0.3f)?.contains(centre) == true
+    if (from.zone == hand) {
+        if (overGrid) {
+            val aspect = Design.tokens.layout.cardAspect
+            val t = s.zone(grid)?.cards?.mapNotNull { c -> slots[c.id] }?.minByOrNull { (Offset(it.x + it.width / 2, it.y + it.width * aspect / 2) - centre).getDistance() } ?: return null
+            return Action.Move(me, listOf(id), grid, t.index)
+        }
+        return if (TableLayout.near(centre, a.discard, a.cardWidth * 0.5f)) Action.Move(me, listOf(id), GameState.DISCARD) else null
+    }
+    if (!overGrid && !TableLayout.near(centre, a.hand, a.cardWidth * 0.5f)) return null
+    return when (from.zone) {
+        GameState.DECK -> Action.Draw(me, GameState.DECK, hand)
+        GameState.DISCARD -> Action.Move(me, listOf(id), hand)
+        else -> null
     }
 }
 

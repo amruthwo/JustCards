@@ -52,6 +52,7 @@ export function othersOf(v: PlayerView, me: string): string[] {
 
 export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number> = {}): { slots: Slot[]; areas: Areas } {
   if (v.game?.vars.layout === "solitaire") return solitaire(v, w, h);
+  if (v.game?.vars.layout === "golf") return golf(v, me, w, h, places);
   const landscape = w > h * 1.15;
   // Without a hand of your own (watching, or a shared table screen) the cards may grow much larger on big screens.
   const big = !v.zones.some((z) => z.id === handId(me)) ? 2 : 1;
@@ -115,7 +116,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     const r = ring ? ringSeat(placed.indexOf(p.id), others.length, w, h, seatW, rowH, pad) : { x: (w - inRow * seatW) / 2 + col * seatW, y: row * rowH, w: seatW, h: rowH };
     seats.set(p.id, r);
     const z = zone(handId(p.id));
-    if (!z) return;
+    if (!z || p.id === dummyOf(v)) return;
     const ow = Math.min(cardW * 0.5, seatW * 0.5);
     const n = z.cards.length;
     const step = n <= 1 ? 0 : Math.min(ow * 0.32, (r.w - pad * 2 - ow) / (n - 1));
@@ -137,6 +138,16 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   if (v.game?.vars.layout === "tricks") {
     // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
     table = inner;
+    // Bridge: dummy's face-up hand in a row across the top of the middle, big enough to read (and for the declarer to play).
+    const dz = dummyOf(v) ? zone(handId(dummyOf(v)!)) : undefined;
+    if (dz && dz.cards.length) {
+      const n = dz.cards.length;
+      const dw = Math.min(cardW * 0.9, inner.w / (1 + 0.42 * (n - 1)), inner.h * 0.3 / ASPECT);
+      const step = n <= 1 ? 0 : Math.min(dw * 0.62, (inner.w - dw) / (n - 1));
+      const left = inner.x + (inner.w - (step * (n - 1) + dw)) / 2;
+      dz.cards.forEach((c, i) => slots.push({ key: keyOf(dz, i), card: c, zone: dz.id, index: i, w: dw, x: left + i * step, y: inner.y - (selected.has(keyOf(dz, i)) ? dw * 0.15 : 0), rot: 0, z: 700 + i, shown: true }));
+      table = { x: inner.x, y: inner.y + dw * ASPECT + pad, w: inner.w, h: inner.h - dw * ASPECT - pad };
+    }
     const kitty = zone(DECK);
     const cx = table.x + table.w / 2, cy = table.y + table.h / 2;
     deck = kitty && kitty.cards.length ? { x: cx - cardW / 2, y: cy - cardH / 2, w: cardW, h: cardH } : OFF;
@@ -226,6 +237,123 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
   return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring } };
+}
+
+/** Bridge: the dummy, once their hand is face up for everyone (vars "dummy"). */
+function dummyOf(v: PlayerView): string | undefined {
+  const d = v.game?.vars.layout === "tricks" ? v.game.vars.dummy : undefined;
+  const z = d ? v.zones.find((x) => x.id === handId(d)) : undefined;
+  return z && z.cards.length && z.cards.every((c) => c.up) ? d : undefined;
+}
+
+/**
+ * Golf-style games: everyone's grid of cards (vars.cols across, two rows; zone "grid:<id>"), and the card each
+ * player holds this turn (their hand) beside it. Yours is large at the bottom, with the deck, the discard pile and
+ * the card you hold in a row above it; the others' sit small at their seats, along the top or (on a table screen)
+ * round the edge. Each grid's place is in [Areas.extra], your held card's in [Areas.hand]. Mirrors TableLayout.golf.
+ */
+function golf(v: PlayerView, me: string, w: number, h: number, places: Record<string, number>): { slots: Slot[]; areas: Areas } {
+  const cols = Number(v.game?.vars.cols ?? 3), rows0 = Number(v.game?.vars.rows ?? 2);
+  const zone = (id: string) => v.zones.find((z) => z.id === id);
+  const mine = zone(`grid:${me}`);
+  const big = mine ? 1 : 2;
+  const landscape = w > h * 1.15;
+  const ring = !mine && w >= 600 && h >= 440 && v.players.length > 0;
+  const pad = 12, gapK = 0.08; // the gap between grid cards, as a share of their width
+  const slots: Slot[] = [];
+  const extra = new Map<string, Rect>();
+  const seats = new Map<string, Rect>();
+  const mine0 = v.players.findIndex((p) => p.id === me);
+  const turnOrder = mine0 < 0 ? v.players : [...v.players.slice(mine0 + 1), ...v.players.slice(0, mine0)];
+  const others = v.ccw ? [...turnOrder].reverse() : turnOrder;
+  const labelH = ring ? Math.max(15, Math.min(2.2 * Math.min(w, h) / 100, 32)) * 1.6 + 4 : 24;
+  // A grid of card width cw: its size, and its cards placed from (x, y).
+  const gridW = (cw: number) => cw * (cols + gapK * (cols - 1));
+  const gridH = (cw: number) => cw * ASPECT * (rows0 + gapK * (rows0 - 1));
+  const lay = (pid: string, x: number, y: number, cw: number, z0: number) => {
+    const g = zone(`grid:${pid}`);
+    if (!g) return;
+    extra.set(g.id, { x, y, w: gridW(cw), h: gridH(cw) });
+    g.cards.forEach((c, i) => slots.push({ key: keyOf(g, i), card: c, zone: g.id, index: i, w: cw, shown: true,
+      x: x + (i % cols) * cw * (1 + gapK), y: y + Math.floor(i / cols) * cw * ASPECT * (1 + gapK), rot: 0, z: z0 + i }));
+  };
+  // Another player's held card: just right of their grid, a little raised.
+  const held = (pid: string, x: number, y: number, cw: number) => {
+    const z = zone(handId(pid));
+    z?.cards.forEach((c, i) => slots.push({ key: keyOf(z, i), card: c, zone: z.id, index: i, w: cw, shown: true, x, y, rot: 6, z: 900 }));
+  };
+
+  // The others' seats: rows along the top (two rows when crowded), or round the edge on a table screen.
+  const n = others.length;
+  const rows = !ring && n > 1 && w / n < SEAT_MIN ? 2 : 1;
+  const perRow = Math.ceil(n / rows);
+  const seatW = ring ? Math.max(170, Math.min(w * (n <= 4 ? 0.24 : 0.19), 380)) : n ? w / perRow : w;
+  // Seat cards: the grid and a held card side by side fit the seat; on a phone, small enough to leave room below.
+  const seatCw = Math.min((seatW - pad) / (cols + gapK * (cols - 1) + 1.15), ring ? (h * 0.36 - labelH) / (ASPECT * (rows0 + gapK * (rows0 - 1))) : (h * (rows > 1 ? 0.13 : 0.17)) / (ASPECT * (rows0 + gapK * (rows0 - 1))), 46 * big);
+  const rowH = labelH + gridH(seatCw) + 8;
+  const placed = ring ? arrange(others.map((p) => p.id), places) : [];
+  others.forEach((p, i) => {
+    const row = Math.floor(i / perRow), col = i % perRow;
+    const inRow = row === rows - 1 ? n - row * perRow : perRow;
+    const r = ring ? ringSeat(placed.indexOf(p.id), n, w, h, seatW, rowH, pad) : { x: (w - inRow * seatW) / 2 + col * seatW, y: row * rowH, w: seatW, h: rowH };
+    seats.set(p.id, r);
+    const gx = r.x + (r.w - gridW(seatCw) - seatCw * 1.15) / 2;
+    lay(p.id, gx, r.y + labelH, seatCw, 10 + i * 20);
+    held(p.id, gx + gridW(seatCw) + seatCw * 0.15, r.y + labelH + seatCw * 0.2, seatCw);
+  });
+  const top = ring ? 0 : n ? rows * rowH + pad : pad;
+
+  // The middle: deck, discard pile, and the card you hold. Below it (or beside it, on a phone on its side), your grid.
+  let deck: Rect, discard: Rect, hand: Rect = OFF, cardW: number, gw = 0;
+  if (ring) {
+    const inner = { x: seatW + pad * 2, y: rowH + pad * 2, w: w - 2 * (seatW + pad * 2), h: h - 2 * (rowH + pad * 2) };
+    cardW = Math.min(inner.w / 3.4, inner.h / ASPECT, 104 * big);
+    const gap = cardW * 0.4;
+    const x = inner.x + (inner.w - cardW * 2 - gap) / 2, y = inner.y + (inner.h - cardW * ASPECT) / 2;
+    deck = { x, y, w: cardW, h: cardW * ASPECT };
+    discard = { x: x + cardW + gap, y, w: cardW, h: cardW * ASPECT };
+  } else if (landscape && mine) {
+    const room = h - top - pad;
+    gw = Math.min(room / (ASPECT * (rows0 + gapK * (rows0 - 1))), (w * 0.58) / (cols + gapK * (cols - 1)), 130);
+    const gx = w - pad * 2 - gridW(gw), gy = top + (room - gridH(gw)) / 2;
+    lay(me, gx, gy, gw, 200);
+    // Piles on the left: deck and discard side by side, your card under them.
+    const left = gx - pad * 3;
+    cardW = Math.min(gw * 0.9, (left - pad * 2) / 2.5, (room - 44) / (ASPECT * 2.25));
+    const gap = cardW * 0.4;
+    const x = pad + (left - pad - cardW * 2 - gap) / 2;
+    const y = top + (room - cardW * ASPECT * 2.25 - 44) / 2;
+    deck = { x, y, w: cardW, h: cardW * ASPECT };
+    discard = { x: x + cardW + gap, y, w: cardW, h: cardW * ASPECT };
+    hand = { x: x + (cardW + gap) / 2, y: y + cardW * ASPECT * 1.25, w: cardW, h: cardW * ASPECT };
+  } else {
+    const room = h - top - pad * 2;
+    // Your grid takes what the pile row leaves (the row is 0.8 of a grid card, plus labels).
+    gw = mine ? Math.min((w - pad * 2) / (cols + gapK * (cols - 1)), room / (ASPECT * (rows0 + gapK * (rows0 - 1) + 0.8) + 0.5), 130) : 0;
+    cardW = mine ? gw * 0.8 : Math.min(w / 4, (h - top) / ASPECT / 1.6, 104 * big);
+    const gap = cardW * 0.4;
+    const rowW = cardW * (mine ? 3 : 2) + gap * (mine ? 2 : 1);
+    const used = cardW * ASPECT + 26 + (mine ? gridH(gw) : 0);
+    const y = top + Math.max(0, (room - used) / 2);
+    const x = (w - rowW) / 2;
+    deck = { x, y, w: cardW, h: cardW * ASPECT };
+    discard = { x: x + cardW + gap, y, w: cardW, h: cardW * ASPECT };
+    if (mine) {
+      hand = { x: x + (cardW + gap) * 2, y, w: cardW, h: cardW * ASPECT };
+      lay(me, (w - gridW(gw)) / 2, y + cardW * ASPECT + 26, gw, 200);
+    }
+  }
+  for (const [id, r, messy] of [[DECK, deck, false], [DISCARD, discard, true]] as const) {
+    const z = zone(id);
+    z?.cards.forEach((c, i) => {
+      const nudge = Math.min(Math.floor(i / 8), 4) * 0.8;
+      const rot = messy && c.id !== undefined ? ((c.id * 2654435761) % 7) - 3 : 0;
+      slots.push({ key: keyOf(z, i), card: c, zone: id, index: i, w: cardW, x: r.x - nudge, y: r.y - nudge, rot, z: 100 + i, shown: z.cards.length - 1 - i < 4 });
+    });
+  }
+  const myHand = zone(handId(me));
+  myHand?.cards.forEach((c, i) => slots.push({ key: keyOf(myHand, i), card: c, zone: myHand.id, index: i, w: hand.w, x: hand.x, y: hand.y, rot: 0, z: 1000 + i, shown: true }));
+  return { slots, areas: { deck, discard, table: OFF, hand, seats, handW: gw || cardW, cardW, extra, ring } };
 }
 
 /**

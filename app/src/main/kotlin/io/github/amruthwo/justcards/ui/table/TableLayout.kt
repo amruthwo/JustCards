@@ -64,6 +64,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
      */
     fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false, places: Map<String, Int> = emptyMap()): Pair<Map<Int, Slot>, TableAreas> {
         Solitaire.of(state.game)?.let { return solitaire(state, it) }
+        if (game?.vars?.get("layout") == "golf" || state.vars["layout"] == "golf") return golf(state, game?.vars ?: state.vars, ccw, places)
         val seated = state.handOf(me) != null
         handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
         // Round the table: nobody's hand at the bottom (a table screen, or watching) on a screen big enough, so the
@@ -108,7 +109,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
                 val left = (w - inRow * seatW) / 2 + col * seatW
                 val r = if (ring) ringSeat(placed.indexOf(p.id), others.size, seatW, rowH) else Rect(left, row * rowH, left + seatW, row * rowH + rowH)
                 seats[p.id] = r
-                val z = state.handOf(p.id) ?: return@forEachIndexed
+                val z = state.handOf(p.id)?.takeIf { p.id != dummyOf(state, game) } ?: return@forEachIndexed
                 val n = z.cards.size
                 val room = r.width - pad * 2 - ow
                 val step = if (n <= 1) 0f else min(ow * 0.32f, room / (n - 1))
@@ -131,7 +132,16 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val gap = max(pad * 1.5f, dp(84f) - cardW)
         if (game?.vars?.get("layout") == "tricks") {
             // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
-            val t = inner
+            var t = inner
+            // Bridge: dummy's face-up hand in a row across the top of the middle, big enough to read and to play from.
+            dummyOf(state, game)?.let { d -> state.handOf(d) }?.let { dz ->
+                val n = dz.cards.size
+                val dw = minOf(cardW * 0.9f, inner.width / (1 + 0.42f * (n - 1)), inner.height * 0.3f / aspect)
+                val step = if (n <= 1) 0f else min(dw * 0.62f, (inner.width - dw) / (n - 1))
+                val left = inner.left + (inner.width - (step * (n - 1) + dw)) / 2
+                dz.cards.forEachIndexed { i, c -> slots[c.id] = Slot(left + i * step, inner.top - if (c.id in selected) dw * 0.15f else 0f, dw, 0f, 700f + i, dz.id, i) }
+                t = Rect(inner.left, inner.top + dw * aspect + pad, inner.right, inner.bottom)
+            }
             val kitty = state.zone(GameState.DECK)?.takeIf { it.cards.isNotEmpty() }
             val deck = if (kitty != null) Rect(t.center.x - cardW / 2, t.center.y - cardH / 2, t.center.x + cardW / 2, t.center.y + cardH / 2) else OFF
             kitty?.let { stack(it.id, it.cards.map { c -> c.id }, deck, false, slots) }
@@ -197,6 +207,113 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
 
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
+    }
+
+    /** Bridge: the dummy, once their hand is face up for everyone (vars "dummy"). */
+    private fun dummyOf(state: GameState, game: GameView?): String? {
+        val d = (game?.vars ?: state.vars).takeIf { it["layout"] == "tricks" }?.get("dummy") ?: return null
+        val z = state.handOf(d) ?: return null
+        return d.takeIf { z.cards.isNotEmpty() && z.cards.all { it.up } }
+    }
+
+    /**
+     * Golf-style games: everyone's grid (vars "cols" across, two rows; zone "grid:<id>") and the card each player holds
+     * this turn (their hand) beside it. Yours is large at the bottom with the deck, the discard pile and your card in a
+     * row above it; the others' sit small at their seats, along the top or round the edge of a table screen. Grids go
+     * in [TableAreas.extra], your card's place in [TableAreas.hand]. Mirrors golf() in web/src/table.ts.
+     */
+    private fun golf(state: GameState, vars: Map<String, String>, ccw: Boolean, places: Map<String, Int>): Pair<Map<Int, Slot>, TableAreas> {
+        val cols = vars["cols"]?.toIntOrNull() ?: 3
+        val rows0 = vars["rows"]?.toIntOrNull() ?: 2
+        val mine = state.zone("grid:$me")
+        val big = if (mine != null) 1f else 2f
+        val ring = mine == null && w >= dp(600f) && h >= dp(440f) && state.players.isNotEmpty()
+        val gapK = 0.08f
+        val slots = HashMap<Int, Slot>(state.cards.size * 2)
+        val extra = HashMap<String, Rect>()
+        val seats = HashMap<String, Rect>()
+        val others = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
+            .let { if (ccw) it.reversed() else it }
+        val ringText = if (ring) (2.2f * min(w, h) / 100f).coerceIn(dp(15f), dp(32f)) else 0f
+        val labelH = if (ring) ringText * 1.6f + dp(4f) else dp(24f)
+        fun gridW(cw: Float) = cw * (cols + gapK * (cols - 1))
+        fun gridH(cw: Float) = cw * aspect * (rows0 + gapK * (rows0 - 1))
+        fun lay(pid: String, x: Float, y: Float, cw: Float, z0: Float) {
+            val g = state.zone("grid:$pid") ?: return
+            extra[g.id] = Rect(x, y, x + gridW(cw), y + gridH(cw))
+            g.cards.forEachIndexed { i, c -> slots[c.id] = Slot(x + (i % cols) * cw * (1 + gapK), y + (i / cols) * cw * aspect * (1 + gapK), cw, 0f, z0 + i, g.id, i) }
+        }
+        fun held(pid: String, x: Float, y: Float, cw: Float) {
+            state.handOf(pid)?.cards?.forEachIndexed { i, c -> slots[c.id] = Slot(x, y, cw, 6f, 900f + i, GameState.handId(pid), i) }
+        }
+
+        val n = others.size
+        val rows = if (!ring && n > 1 && w / n < dp(100f)) 2 else 1
+        val perRow = (n + rows - 1) / rows
+        val seatW = if (ring) max(dp(170f), min(w * (if (n <= 4) 0.24f else 0.19f), dp(380f))) else if (n > 0) w / perRow else w
+        val seatCw = minOf((seatW - pad) / (cols + gapK * (cols - 1) + 1.15f),
+            if (ring) (h * 0.36f - labelH) / (aspect * (rows0 + gapK * (rows0 - 1))) else (h * (if (rows > 1) 0.13f else 0.17f)) / (aspect * (rows0 + gapK * (rows0 - 1))), dp(46f) * big)
+        val rowH = labelH + gridH(seatCw) + dp(8f)
+        val placed = if (ring) Seats.arrange(others.map { it.id }, places) else emptyList()
+        others.forEachIndexed { i, p ->
+            val row = i / perRow; val col = i % perRow
+            val inRow = if (row == rows - 1) n - row * perRow else perRow
+            val left = (w - inRow * seatW) / 2 + col * seatW
+            val r = if (ring) ringSeat(placed.indexOf(p.id), n, seatW, rowH) else Rect(left, row * rowH, left + seatW, row * rowH + rowH)
+            seats[p.id] = r
+            val gx = r.left + (r.width - gridW(seatCw) - seatCw * 1.15f) / 2
+            lay(p.id, gx, r.top + labelH, seatCw, 10f + i * 20)
+            held(p.id, gx + gridW(seatCw) + seatCw * 0.15f, r.top + labelH + seatCw * 0.2f, seatCw)
+        }
+        val top = if (ring) 0f else if (n > 0) rows * rowH + pad else pad
+
+        val deck: Rect
+        val discard: Rect
+        var hand = OFF
+        var gw = 0f
+        if (ring) {
+            val inner = Rect(seatW + pad * 2, rowH + pad * 2, w - seatW - pad * 2, h - rowH - pad * 2)
+            cardW = minOf(inner.width / 3.4f, inner.height / aspect, dp(104f) * big)
+            val gap = cardW * 0.4f
+            val x = inner.left + (inner.width - cardW * 2 - gap) / 2; val y = inner.top + (inner.height - cardW * aspect) / 2
+            deck = Rect(x, y, x + cardW, y + cardW * aspect)
+            discard = Rect(x + cardW + gap, y, x + cardW * 2 + gap, y + cardW * aspect)
+        } else if (landscape && mine != null) {
+            val room = h - top - pad
+            gw = minOf(room / (aspect * (rows0 + gapK * (rows0 - 1))), (w * 0.58f) / (cols + gapK * (cols - 1)), dp(130f))
+            val gx = w - pad * 2 - gridW(gw); val gy = top + (room - gridH(gw)) / 2
+            lay(me, gx, gy, gw, 200f)
+            val left = gx - pad * 3
+            cardW = minOf(gw * 0.9f, (left - pad * 2) / 2.5f, (room - dp(44f)) / (aspect * 2.25f))
+            val gap = cardW * 0.4f
+            val x = pad + (left - pad - cardW * 2 - gap) / 2
+            val y = top + (room - cardW * aspect * 2.25f - dp(44f)) / 2
+            deck = Rect(x, y, x + cardW, y + cardW * aspect)
+            discard = Rect(x + cardW + gap, y, x + cardW * 2 + gap, y + cardW * aspect)
+            val hx = x + (cardW + gap) / 2; val hy = y + cardW * aspect * 1.25f
+            hand = Rect(hx, hy, hx + cardW, hy + cardW * aspect)
+        } else {
+            val room = h - top - pad * 2
+            gw = if (mine != null) minOf((w - pad * 2) / (cols + gapK * (cols - 1)), room / (aspect * (rows0 + gapK * (rows0 - 1) + 0.8f) + 0.5f), dp(130f)) else 0f
+            cardW = if (mine != null) gw * 0.8f else minOf(w / 4f, (h - top) / aspect / 1.6f, dp(104f) * big)
+            val gap = cardW * 0.4f
+            val rowW = cardW * (if (mine != null) 3 else 2) + gap * (if (mine != null) 2 else 1)
+            val used = cardW * aspect + dp(26f) + (if (mine != null) gridH(gw) else 0f)
+            val y = top + max(0f, (room - used) / 2)
+            val x = (w - rowW) / 2
+            deck = Rect(x, y, x + cardW, y + cardW * aspect)
+            discard = Rect(x + cardW + gap, y, x + cardW * 2 + gap, y + cardW * aspect)
+            if (mine != null) {
+                val hx = x + (cardW + gap) * 2
+                hand = Rect(hx, y, hx + cardW, y + cardW * aspect)
+                lay(me, (w - gridW(gw)) / 2, y + cardW * aspect + dp(26f), gw, 200f)
+            }
+        }
+        handW = if (gw > 0f) gw else cardW
+        state.zone(GameState.DECK)?.let { stack(it.id, it.cards.map { c -> c.id }, deck, false, slots) }
+        state.zone(GameState.DISCARD)?.let { stack(it.id, it.cards.map { c -> c.id }, discard, true, slots) }
+        state.handOf(me)?.cards?.forEachIndexed { i, c -> slots[c.id] = Slot(hand.left, hand.top, hand.width, 0f, 1000f + i, GameState.handId(me), i) }
+        return slots to TableAreas(deck, discard, OFF, hand, seats, handW, cardW, extra = extra, ringText = ringText)
     }
 
     /**

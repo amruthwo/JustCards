@@ -5,7 +5,7 @@ import { avatarColor, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, othersOf, Rect, Renderer, Slot, swapPlaces } from "./table";
-import { faceName } from "./cards";
+import { faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
@@ -70,6 +70,7 @@ const prefs = {
 // ---------------------------------------------------------------- state
 let view: PlayerView | null = null;
 (globalThis as { jcView?: () => PlayerView | null }).jcView = () => view; // tools/webtest reads this
+(globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card, { dark: theme.dark }); // and this, to check card art
 let me = "";
 let selected = new Set<string>();
 let slots: Slot[] = [];
@@ -285,6 +286,21 @@ function drawLabels() {
     o.style.width = `${cw}px`; o.style.height = `${cw * 1.4}px`;
     seats.appendChild(o);
   }
+  // Golf: no names over the grids; an outline where the card you take this turn goes.
+  else if (golfGame()) {
+    const r = areas.hand;
+    if (r.w > 0) {
+      const o = document.createElement("div");
+      o.className = "outline zone-outline";
+      o.style.transform = `translate(${r.x}px, ${r.y}px)`;
+      o.style.width = `${r.w}px`; o.style.height = `${r.h}px`;
+      const d = document.createElement("div");
+      d.className = "label";
+      d.textContent = "Your card";
+      o.append(d);
+      seats.append(o);
+    }
+  }
   // A pack's own zones: their names above them (yours and the shared ones; others' are small at their seats).
   else for (const [id, r] of areas.extra) {
     const zv = z(id);
@@ -318,7 +334,7 @@ function drawLabels() {
     el.className = "seat" + (away ? " away" : "") + (passTo === p.id || turn ? " target" : "");
     el.append(avatar(p.emoji, p.color, i));
     const t = document.createElement("span");
-    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name} · ${word ?? n}${score}${away ? " · away" : ""}`;
+    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name}${word === undefined && golfGame() ? "" : ` · ${word ?? n}`}${score}${away ? " · away" : ""}`;
     el.append(t);
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
@@ -594,6 +610,10 @@ function draggable(s: Slot) {
   const z = view?.zones.find((x) => x.id === s.zone);
   if (!z) return false;
   if (s.zone === handId(me) || s.zone === TABLE) return true;
+  // Golf: your grid cards take taps (a press starts there); dropped anywhere, they go back.
+  if (golfGame() && s.zone === `grid:${me}`) return true;
+  // A card the game lets you play from elsewhere (Bridge: the declarer plays dummy's cards).
+  if (s.card.id !== undefined && view?.game?.options.some((o) => o.cards?.includes(s.card.id!))) return true;
   // Kings in the Corner: a side pile moves whole, by its bottom card.
   if (view?.game?.vars.layout === "corners") return SIDES.includes(s.zone) && s.index === 0;
   return (s.zone === DECK || s.zone === DISCARD) && s.index === z.cards.length - 1;
@@ -681,6 +701,7 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
     const to = hits.sort((a, b) => centre(a[1]) - centre(b[1]))[0][0];
     return { type: "move", by: me, cards: runOf(s).map((x) => x.card.id!), to };
   }
+  if (golfGame()) return golfDrop(s, cx, cy);
   const hand = handId(me);
   const m = areas.cardW * 0.35;
   // A pack's zones first (not another player's private one), then another player's seat.
@@ -701,6 +722,28 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   return { type: "move", by: me, ...ref([s.key]), to, index };
 }
 
+const golfGame = () => view?.game?.vars.layout === "golf";
+
+/** Golf: your card onto one of your grid cards swaps it in, onto the discard pile throws it away; a pile's top card onto your grid or your card's place takes it. */
+function golfDrop(s: Slot, cx: number, cy: number): Action | null {
+  if (!areas) return null;
+  const grid = `grid:${me}`;
+  const g = areas.extra.get(grid);
+  const overGrid = !!g && near(cx, cy, g, areas.handW * 0.3);
+  if (s.zone === handId(me)) {
+    if (overGrid) {
+      const dist = (x: Slot) => Math.hypot(x.x + x.w / 2 - cx, x.y + (x.w * tokens.layout.cardAspect) / 2 - cy);
+      const t = slots.filter((x) => x.zone === grid).sort((a, b) => dist(a) - dist(b))[0];
+      return t ? { type: "move", by: me, ...ref([s.key]), to: grid, index: t.index } : null;
+    }
+    return near(cx, cy, areas.discard, areas.cardW * 0.5) ? { type: "move", by: me, ...ref([s.key]), to: DISCARD } : null;
+  }
+  if (!overGrid && !near(cx, cy, areas.hand, areas.cardW * 0.5)) return null;
+  if (s.zone === DECK) return { type: "draw", by: me, from: DECK, to: handId(me) };
+  if (s.zone === DISCARD) return { type: "move", by: me, ...ref([s.key]), to: handId(me) };
+  return null;
+}
+
 function tap(s: Slot) {
   tick();
   if (solitaire()) {
@@ -710,6 +753,16 @@ function tap(s: Slot) {
     if (to) act({ type: "move", by: me, cards: runOf(s).map((x) => x.card.id!), to });
     else renderer.element(s.key)?.animate([{ translate: "0 0" }, { translate: "-5px 0" }, { translate: "5px 0" }, { translate: "0 0" }], { duration: 220 });
     return;
+  }
+  if (golfGame()) {
+    // Golf: tapping your own card swaps in the card you hold, or (holding none) turns it over.
+    if (s.zone === `grid:${me}`) {
+      const held = view?.zones.find((z) => z.id === handId(me))?.cards[0];
+      if (held?.id !== undefined) act({ type: "move", by: me, cards: [held.id], to: s.zone, index: s.index });
+      else act({ type: "flip", by: me, ...ref([s.key]) });
+      return;
+    }
+    if (s.zone !== DECK && s.zone !== DISCARD) return;
   }
   if (s.zone === DECK) { act({ type: "draw", by: me, from: DECK, to: handId(me) }); return; }
   if (s.zone === DISCARD) { act({ type: "move", by: me, ...ref([s.key]), to: handId(me) }); return; }
@@ -994,7 +1047,7 @@ function fillPlayers(box: HTMLElement) {
     const turn = !!g && !g.over && g.turn === p.id;
     const n = view!.zones.find((z) => z.id === handId(p.id))?.cards.length ?? 0;
     const score = g && g.scoreLabel !== "cards" && g.scores[p.id] !== undefined ? `${g.scores[p.id]}${g.scoreLabel ? " " + g.scoreLabel : ""}` : undefined;
-    const details = [turn ? (p.id === me ? "your turn" : "their turn") : undefined, g?.badges?.[p.id], score, `${n} ${n === 1 ? "card" : "cards"}`,
+    const details = [turn ? (p.id === me ? "your turn" : "their turn") : undefined, g?.badges?.[p.id], score, golfGame() ? undefined : `${n} ${n === 1 ? "card" : "cards"}`,
       bot ? "computer" : !here ? "away" : undefined].filter((x) => x).join(" · ");
     const row = document.createElement("div"); row.className = "player" + (turn ? " turn" : "");
     const av = avatar(p.emoji, p.color, i); av.classList.add("big"); av.classList.toggle("away", !here);
@@ -1015,6 +1068,30 @@ function fillPlayers(box: HTMLElement) {
   });
   const note = document.createElement("p"); note.className = "small"; note.textContent = "Nudge rings whoever's turn it is, to remind them.";
   if (conn.nudge && view.players.some((x) => x.id === me)) box.append(note);
+  scoresheet(box);
+}
+
+/** A game that keeps a scoresheet (vars "sheet:<player>", one score per round): a row per round, a column per player. */
+function scoresheet(box: HTMLElement) {
+  const g = view?.game;
+  if (!g || !view) return;
+  const sheets = view.players.map((p) => (g.vars[`sheet:${p.id}`] ?? "").split(",").filter((x) => x !== ""));
+  const rounds = Math.max(0, ...sheets.map((s) => s.length));
+  if (!rounds || !view.players.some((p) => g.vars[`sheet:${p.id}`] !== undefined)) return;
+  const h = document.createElement("h3"); h.textContent = "Scoresheet";
+  const t = document.createElement("table"); t.className = "sheet";
+  const head = t.insertRow();
+  head.insertCell().textContent = g.vars.layout === "golf" ? "Hole" : "Round";
+  view.players.forEach((p, i) => { const c = head.insertCell(); c.append(avatar(p.emoji, p.color, i)); c.title = p.name; });
+  for (let r = 0; r < rounds; r++) {
+    const row = t.insertRow();
+    row.insertCell().textContent = String(r + 1);
+    sheets.forEach((s) => { row.insertCell().textContent = s[r] ?? ""; });
+  }
+  const total = t.insertRow(); total.className = "total";
+  total.insertCell().textContent = "Total";
+  view.players.forEach((p) => { total.insertCell().textContent = String(g.scores[p.id] ?? ""); });
+  box.append(h, t);
 }
 
 /** A big screen: the players panel stays open beside the table (the people button hides it). */

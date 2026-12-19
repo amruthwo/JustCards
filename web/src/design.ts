@@ -31,6 +31,10 @@ export const cards = cardsJson as unknown as {
     colours: Record<string, string>; wild: string; symbols: Record<string, string>; glyphs: Record<string, string>;
     panel: { size: number; radius: number }; centreText: number; cornerText: number; cornerSymbol: number; wheel: number;
   };
+  tee: {
+    bands: Record<string, string>; eagle: string; mulligan: string; glyphs: Record<string, string>;
+    ball: number; dimple: number; centreText: number; cornerText: number; cornerGlyph: number;
+  };
 };
 
 export const tokens = themesJson as unknown as {

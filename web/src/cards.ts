@@ -64,6 +64,7 @@ export function faceName(face: string): string {
     const words: Record<string, string> = { ace: "Ace", page: "Page", knight: "Knight", queen: "Queen", king: "King", 2: "Two", 3: "Three", 4: "Four", 5: "Five", 6: "Six", 7: "Seven", 8: "Eight", 9: "Nine", 10: "Ten" };
     return `${words[rank] ?? rank} of ${cap(suit)}`;
   }
+  if (face.startsWith("tee/")) return face === "tee/eagle" ? "Eagle" : face === "tee/mulligan" ? "Mulligan" : face.slice(4);
   if (face.startsWith("switch/")) {
     const key = face.slice(7);
     const [colour, value] = key.includes("-") ? key.split("-") : ["", key];
@@ -80,8 +81,8 @@ export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; 
   const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}|${opts.large}`;
   const hit = cache.get(key);
   if (hit) return hit;
-  if (c.face?.startsWith("tarot/") || c.face?.startsWith("switch/")) {
-    const svg = c.face.startsWith("tarot/") ? tarotSvg(c.face, t) : switchSvg(c.face, t);
+  if (c.face?.startsWith("tarot/") || c.face?.startsWith("switch/") || c.face?.startsWith("tee/")) {
+    const svg = c.face.startsWith("tarot/") ? tarotSvg(c.face, t) : c.face.startsWith("tee/") ? teeSvg(c.face, t) : switchSvg(c.face, t);
     cache.set(key, svg);
     return svg;
   }
@@ -196,6 +197,38 @@ function switchSvg(face: string, t: CardTheme): string {
       : text(value === "draw2" ? "+2" : value === "wild4" ? "+4" : value, x, 48, S.cornerText, "#fff"),
     colour ? glyph(S.symbols[colour], x, 76, S.cornerSymbol, "#fff") : "",
   ].join("");
+  parts.push(corner, `<g transform="rotate(180 ${cx} ${cy})">${corner}</g>`);
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">${parts.join("")}</svg>`;
+}
+
+/** One of Tee Time's own cards. Mirrors drawTee in CardPainter.kt. */
+function teeSvg(face: string, t: CardTheme): string {
+  const W = G.width, H = G.height, T = G.tee;
+  const key = face.slice("tee/".length);
+  const n = Number(key);
+  const fill = key === "eagle" ? T.eagle : key === "mulligan" ? T.mulligan : T.bands[n <= 4 ? "fairway" : n <= 8 ? "rough" : "hazard"];
+  const font = FONTS.sans;
+  const cx = W / 2, cy = H / 2;
+  const glyph = (d: string, x: number, y: number, size: number, c: string) =>
+    `<path d="${d}" fill="${c}" transform="translate(${x - size / 2} ${y - size / 2}) scale(${size / 100})"/>`;
+  const text = (s: string, x: number, baseline: number, size: number, c: string) =>
+    `<text x="${x}" y="${baseline}" font-size="${size}" text-anchor="middle" font-weight="700" fill="${c}" font-family="${font}">${s}</text>`;
+  // The ball: white, with a ring of faint dimples.
+  const dimples = Array.from({ length: 10 }, (_, i) => {
+    const a = (i / 10) * Math.PI * 2;
+    return `<circle cx="${cx + Math.cos(a) * T.ball * 0.8}" cy="${cy + Math.sin(a) * T.ball * 0.8}" r="${T.dimple}" fill="#000" opacity="0.07"/>`;
+  }).join("");
+  const parts = [shell(fill, t), `<circle cx="${cx}" cy="${cy}" r="${T.ball}" fill="#fff"/>`, dimples];
+  if (key === "eagle") parts.push(glyph(T.glyphs.wing, cx, cy - 14, 112, fill), text("−3", cx, cy + 58, 38, fill));
+  else if (key === "mulligan") parts.push(glyph(T.glyphs.flag, cx + 4, cy, 104, fill));
+  else parts.push(text(key, cx, cy + T.centreText * 0.36, T.centreText, fill));
+  // 6 and 9 are underlined, so they read the right way up in the turned corner.
+  const bar = (x: number, y: number, w: number, h: number, c: string) => key === "6" || key === "9" ? `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="${c}"/>` : "";
+  if (key === "6" || key === "9") parts.push(bar(cx, cy + T.centreText * 0.36 + 8, T.centreText * 0.46, 7, fill));
+  const x = G.index.x + 4;
+  const corner = key === "eagle" ? text("−3", x + 2, 50, T.cornerText * 0.8, "#fff")
+    : key === "mulligan" ? glyph(T.glyphs.flag, x, 36, T.cornerGlyph, "#fff")
+    : text(key, x + (key.length > 1 ? 4 : 0), 50, T.cornerText, "#fff") + bar(x, 54, T.cornerText * 0.5, 4, "#fff");
   parts.push(corner, `<g transform="rotate(180 ${cx} ${cy})">${corner}</g>`);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">${parts.join("")}</svg>`;
 }

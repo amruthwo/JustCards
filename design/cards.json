@@ -57,5 +57,20 @@
     "cornerText": 40,
     "cornerSymbol": 30,
     "wheel": 64
+  },
+  "tee": {
+    "_comment": "Tee Time's own deck: the card in its band's color (numbers 1-4 fairway, 5-8 rough, 9-12 hazard), a white golf ball in the middle with the number, Eagles and Mulligans with their own glyph. Glyph paths in a 100 x 100 box, nonzero fill.",
+    "bands": { "fairway": "#2F7D4A", "rough": "#B9861C", "hazard": "#B4472B" },
+    "eagle": "#22406E",
+    "mulligan": "#6A4C93",
+    "glyphs": {
+      "flag": "M30 6 L37 6 L37 86 L30 86 Z M37 8 L86 25 L37 42 Z M10 86 A23 7 0 1 0 56 86 A23 7 0 1 0 10 86 Z",
+      "wing": "M2 50 Q24 16 50 42 Q76 16 98 50 Q74 38 58 54 L50 74 L42 54 Q26 38 2 50 Z"
+    },
+    "ball": 82,
+    "dimple": 7,
+    "centreText": 100,
+    "cornerText": 42,
+    "cornerGlyph": 34
   }
 }

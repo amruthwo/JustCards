@@ -385,3 +385,10 @@ body.screen #sidePlayers h2 { font-size: 1.4em; }
 body.screen #sidePlayers .who strong { font-size: 1.1em; }
 body.screen #sidePlayers .small { font-size: .85em; }
 body.screen #sidePlayers .avatar.big { width: 2.2em; height: 2.2em; font-size: 1.2em; }
+
+/* A scoresheet in the players panel: a row per round, a column per player (avatars on top), totals last. */
+table.sheet { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; margin-top: 4px; }
+table.sheet td { text-align: center; padding: 4px 2px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+table.sheet td:first-child { text-align: left; opacity: .75; }
+table.sheet tr.total td { font-weight: 700; border-bottom: none; }
+table.sheet .avatar { margin: 0 auto; }

@@ -876,7 +876,36 @@ Checklist (part 2):
 - [ ] Hold the deck 5 seconds on both: the dialog, then back again.
 - [ ] Players button: drawer on the phone, side panel on the tablet; long names wrap.
 
-## Friends' feedback, part 3 (new games): plan, decided 2026-12-17, not started
+## Friends' feedback, part 3 (new games): built 2026-12-19, not committed, not device tested
+
+- Golf (core Golf.kt: GolfGame base + Golf): 6-card, 2 x 3 grid, flip two, swap or discard-and-flip, last turn each
+  after someone is all face up, nine holes. Zones grid:<id> (HIDDEN, per-card up), hand = the card held this turn.
+  Layout "golf" on both clients (table.ts golf(), TableLayout.golf): your grid big at the bottom, deck, discard and
+  "Your card" above it; others' grids small at their seats (or round the edge on a table screen). Tap your grid card
+  to swap in the held card, or (holding none) to turn it over; drag works too (golfDrop on both).
+- Scoresheet in the players panel on both clients from vars "sheet:<player>" (any game can use it; Golf, Tee Time
+  and Bridge do).
+- Tee Time (own design; the first proposal, -5..12 on 2 x 4, was too close to Play Nine, so it changed): 3 x 3 grid,
+  three turned to start, a row or column of three of the same number counts nothing, Mulligans wild in a line and 0
+  alone, Eagles -3 and never in a line. TeeDeck in Cards.kt (faces tee/1..12, tee/eagle, tee/mulligan), art in
+  design/cards.json "tee" drawn by cards.ts teeSvg and CardPainter.drawTee (band colors, golf ball, 6 and 9
+  underlined). Web test hook jcFaceSvg(face).
+- Bridge (core Bridge.kt on TrickGame): auction (Choose "call": 1C..7N, P, X, XX), declarer and dummy, dummy face up
+  after the opening lead, the declarer plays dummy's cards (options name them; clients let you tap a card any option
+  names), Chicago: four deals, vulnerability 1 none, 2-3 dealer's side, 4 both, each deal scored on its own (no
+  part-score carry-over, part score bonus 50). Computers bid a simple natural system (advise(): opening, responses,
+  overcalls, points and fit later) that also writes the hints; play is TrickGame.playToWin. Dummy is laid out in a row
+  across the top of the middle on both clients. Guide teaches Bridge from scratch.
+- Tests: GolfTest, BridgeTest (core), GolfLayoutTest (app). 370 pass. Checked headless in Play solo: Golf at phone,
+  phone landscape, tablet, crowded phone and TV table screen; a full hole by real taps and drags; the scoresheet;
+  Tee Time at three sizes and every face at full size; Bridge auction and play with dummy on a phone.
+
+Checklist (part 3):
+- [ ] Golf and Tee Time on the S24 (tap to turn, tap to swap, drag to swap and to discard, Next hole, scoresheet).
+- [ ] Bridge: bid with the hints, be declarer and play from dummy, a whole Chicago.
+- [ ] iPhone guest in each.
+
+## Friends' feedback, part 3 (new games): the plan, decided 2026-12-17
 
 Released so far: 0.4.1 (part 1), 0.4.2 (part 2). The user's answers: "As long as it's fun."
 

@@ -104,7 +104,7 @@ fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<Strin
             val score = game?.takeIf { it.scoreLabel != "cards" }?.scores?.get(p.id)?.let { s -> if (game.scoreLabel.isNotEmpty()) "$s ${game.scoreLabel}" else "$s" }
             val details = listOfNotNull(
                 if (turn) "their turn".takeIf { p.id != me } ?: "your turn" else null,
-                badge, score, "$cards ${if (cards == 1) "card" else "cards"}",
+                badge, score, if (game?.vars?.get("layout") == "golf") null else "$cards ${if (cards == 1) "card" else "cards"}",
                 if (bot) "computer" else if (!here) "away" else null,
             ).joinToString(" · ")
             Surface(
@@ -133,5 +133,30 @@ fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<Strin
             }
         }
         if (state.players.any { it.id != me && !Bots.isBot(it.id) }) Text("Nudge rings whoever's turn it is, to remind them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Scoresheet(state, game)
+    }
+}
+
+/** A game that keeps a scoresheet (vars "sheet:<player>", one score per round): a row per round, a column per player. Mirrors scoresheet() in main.ts. */
+@Composable
+private fun Scoresheet(state: GameState, game: GameView?) {
+    game ?: return
+    if (state.players.none { game.vars.containsKey("sheet:${it.id}") }) return
+    val sheets = state.players.map { p -> game.vars["sheet:${p.id}"].orEmpty().split(",").filter { it.isNotEmpty() } }
+    val rounds = sheets.maxOfOrNull { it.size } ?: 0
+    if (rounds == 0) return
+    Text("Scoresheet", style = MaterialTheme.typography.titleMedium)
+    val line = MaterialTheme.colorScheme.outlineVariant
+    @Composable fun row(first: String, bold: Boolean = false, cells: @Composable (Int) -> Unit) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(first, Modifier.width(48.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            for (i in state.players.indices) Box(Modifier.weight(1f), contentAlignment = Alignment.Center) { cells(i) }
+        }
+        if (!bold) androidx.compose.material3.HorizontalDivider(color = line)
+    }
+    Column {
+        row(if (game.vars["layout"] == "golf") "Hole" else "Round") { i -> val p = state.players[i]; Avatar(p.emoji, p.color, 24.dp, fallback = i) }
+        for (r in 0 until rounds) row("${r + 1}") { i -> Text(sheets[i].getOrNull(r).orEmpty(), style = MaterialTheme.typography.bodyMedium) }
+        row("Total", bold = true) { i -> Text("${game.scores[state.players[i].id] ?: ""}", style = MaterialTheme.typography.bodyMedium, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold) }
     }
 }

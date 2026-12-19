@@ -19,7 +19,13 @@ data class CardGeometry(
     val pips: PipSpec,
     val court: CourtSpec,
     val switch: SwitchSpec,
+    val tee: TeeSpec,
 ) {
+    /** Tee Time's deck: band colors, the Eagle's and Mulligan's colors and glyphs, and sizes in card units. */
+    @Serializable data class TeeSpec(
+        val bands: Map<String, String>, val eagle: String, val mulligan: String, val glyphs: Map<String, String>,
+        val ball: Float, val dimple: Float, val centreText: Float, val cornerText: Float, val cornerGlyph: Float,
+    )
     @Serializable data class IndexSpec(val x: Float, val rankBaseline: Float, val rankSize: Float, val pipTop: Float, val pipSize: Float)
     @Serializable data class PipSpec(val size: Float, val aceSize: Float, val layouts: Map<String, List<List<Float>>>)
     /** Switcheroo's deck: colors, each color's symbol, action glyphs, and sizes in card units. */

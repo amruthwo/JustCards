@@ -93,6 +93,7 @@ object Decks {
         face == null -> "card"
         face.startsWith("tarot/") -> TarotDeck.name(face)
         face.startsWith("switch/") -> SwitchDeck.name(face)
+        face.startsWith("tee/") -> TeeDeck.name(face)
         face.startsWith("pack/") -> io.github.amruthwo.justcards.core.pack.Packs.cardName(face) ?: "card"
         else -> face.substringAfterLast("/")
     }
@@ -170,4 +171,30 @@ object SwitchDeck {
         val v = when (val x = value(face)) { "skip" -> "Skip"; "reverse" -> "Reverse"; "draw2" -> "Draw 2"; "wild" -> "Wild"; "wild4" -> "Wild Draw 4"; "swap" -> "Swap"; else -> x }
         return colour(face)?.let { "${it.replaceFirstChar { c -> c.uppercase() }} $v" } ?: v
     }
+}
+
+/**
+ * Tee Time's own deck, 106 cards: eight of every number from 1 to 12, four Eagles (minus 3) and six Mulligans (wild:
+ * worth nothing alone, and any number a line of three needs). Faces: "tee/<n>", "tee/eagle", "tee/mulligan".
+ * Numbers come in three colors by how much they cost: fairway (1 to 4), rough (5 to 8), hazard (9 to 12).
+ */
+object TeeDeck {
+    const val EAGLE = "tee/eagle"
+    const val MULLIGAN = "tee/mulligan"
+
+    fun cards(firstId: Int = 0): List<Card> {
+        var id = firstId
+        val out = mutableListOf<Card>()
+        for (n in 1..12) repeat(8) { out += Card(id++, Rank.SPECIAL, null, face = "tee/$n") }
+        repeat(4) { out += Card(id++, Rank.SPECIAL, null, face = EAGLE) }
+        repeat(6) { out += Card(id++, Rank.SPECIAL, null, face = MULLIGAN) }
+        return out
+    }
+
+    /** What the card counts on its own. */
+    fun value(face: String?): Int = when (face) { EAGLE -> -3; MULLIGAN -> 0; else -> face?.removePrefix("tee/")?.toIntOrNull() ?: 0 }
+    /** The card's number, or null for an Eagle or a Mulligan. */
+    fun number(face: String?): Int? = face?.removePrefix("tee/")?.toIntOrNull()
+
+    fun name(face: String): String = when (face) { EAGLE -> "Eagle"; MULLIGAN -> "Mulligan"; else -> face.removePrefix("tee/") }
 }

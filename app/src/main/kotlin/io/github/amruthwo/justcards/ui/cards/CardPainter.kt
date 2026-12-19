@@ -81,6 +81,7 @@ class CardPainter(
                 f.face?.startsWith("pack/") == true -> pack.drawFace(this, f.face)
                 f.face?.startsWith("tarot/") == true -> drawTarot(f.face)
                 f.face?.startsWith("switch/") == true -> drawSwitch(f.face)
+                f.face?.startsWith("tee/") == true -> drawTee(f.face)
                 else -> drawFace(f)
             }
         }
@@ -167,6 +168,46 @@ class CardPainter(
         drawRoundRect(edge, Offset(x, y), Size(w, 76f), CornerRadius(10f), style = Stroke(2f))
         text(label, x + w / 2, y + 32, 30f, color, maxWidth = w - 12)
         pip(suit, x + w / 2, y + 54, 26f, false, color)
+    }
+
+    /** One of Tee Time's own cards. Mirrors teeSvg in web/src/cards.ts. */
+    private fun DrawScope.drawTee(face: String) {
+        val W = g.width; val H = g.height
+        val t = g.tee
+        val key = face.removePrefix("tee/")
+        val n = key.toIntOrNull() ?: 0
+        val fill = hex(when (key) { "eagle" -> t.eagle; "mulligan" -> t.mulligan; else -> t.bands.getValue(if (n <= 4) "fairway" else if (n <= 8) "rough" else "hazard") })
+        val white = Color.White
+        cardShape(fill)
+        val cx = W / 2; val cy = H / 2
+        // The ball: white, with a ring of faint dimples.
+        drawCircle(white, t.ball, Offset(cx, cy))
+        for (i in 0 until 10) {
+            val a = i / 10.0 * 2 * Math.PI
+            drawCircle(Color.Black.copy(alpha = 0.07f), t.dimple, Offset(cx + kotlin.math.cos(a).toFloat() * t.ball * 0.8f, cy + kotlin.math.sin(a).toFloat() * t.ball * 0.8f))
+        }
+        fun glyph(d: String, x: Float, y: Float, size: Float, c: Color) = translate(x - size / 2, y - size / 2) {
+            scale(size / 100f, size / 100f, Offset.Zero) { drawPath(switchPath(d), c) }
+        }
+        when (key) {
+            "eagle" -> { glyph(t.glyphs.getValue("wing"), cx, cy - 14, 112f, fill); text("−3", cx, cy + 58, 38f, fill) }
+            "mulligan" -> glyph(t.glyphs.getValue("flag"), cx + 4, cy, 104f, fill)
+            else -> text(key, cx, cy + t.centreText * 0.36f, t.centreText, fill)
+        }
+        // 6 and 9 are underlined, so they read the right way up in the turned corner.
+        val turnable = key == "6" || key == "9"
+        fun bar(x: Float, y: Float, w: Float, h: Float, c: Color) { if (turnable) drawRoundRect(c, Offset(x - w / 2, y), Size(w, h), CornerRadius(h / 2)) }
+        bar(cx, cy + t.centreText * 0.36f + 8, t.centreText * 0.46f, 7f, fill)
+        val corner = {
+            val x = g.index.x + 4
+            when (key) {
+                "eagle" -> text("−3", x + 2, 50f, t.cornerText * 0.8f, white)
+                "mulligan" -> glyph(t.glyphs.getValue("flag"), x, 36f, t.cornerGlyph, white)
+                else -> { text(key, x + if (key.length > 1) 4 else 0, 50f, t.cornerText, white); bar(x, 54f, t.cornerText * 0.5f, 4f, white) }
+            }
+        }
+        corner()
+        rotate(180f, Offset(W / 2, H / 2)) { corner() }
     }
 
     /** One of Switcheroo's own cards. Mirrors switchSvg in web/src/cards.ts. */
