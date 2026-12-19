@@ -902,3 +902,17 @@ Released so far: 0.4.1 (part 1), 0.4.2 (part 2). The user's answers: "As long as
 
 Start a fresh session for this (the long context of the last one made each step expensive). Order: Golf, Tee Time,
 Bridge, each with tests, headless checks at phone/tablet/table-screen sizes, then a release.
+
+## Before the next release (user notes 2026-12-19)
+
+Do alongside the games; all must be in the release that ships them.
+- Card drag feel: "the card floating on top / snap behind seems to have reverted, less smooth and instantaneous".
+  No change to drag or animation code was found between 0.3.4 and 0.4.2 (only additions: the deck-hold watcher on
+  Android, which acts only on touches that start on the deck; places in the layout cache keys, stable). Ask the user
+  which device and which move (hand reorder, play to the pile, app or browser), then compare 0.4.0 and 0.4.2 there.
+- Dialogs (Settings, Choose a game, the others): wider on a phone held upright; in landscape, less space under
+  Done so more of the list shows. Both clients.
+- Choose a game: move "Card packs" to the top, more prominent, renamed "Get more" with an icon. The gallery becomes
+  a "store" feel (free, nothing sold); working name "House of Cards". The user wants the coming backlog of games
+  to appear there too: discuss how (built-in games listed in the gallery, or games shipped as packs).
+- Full check of all of this at every screen size (phone both ways, tablet, laptop, table screen).
