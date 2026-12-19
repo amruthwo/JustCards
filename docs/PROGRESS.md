@@ -1055,7 +1055,7 @@ Each of these is a .jcdx 1.2 and protocol change: write the spec and get approva
   using its API. So: import a Many Decks file on one's own device only, never in the gallery; fetching by code
   needs their OK.
 
-## Free play redesign, part 1: spots, pile looks, own areas, choosing the deck (built 2026-12-19, not committed)
+## Free play redesign, part 1: spots, pile looks, own areas, choosing the deck (committed 6e135eb, 2026-12-19)
 
 User confirmed the plan as written (grids 6 x 3 / 8 x 3 / 10 x 4 with a strip, three parts, shared middle for all,
 own areas for their owner). Debug build installed on the S24, not yet looked at on the phone.
