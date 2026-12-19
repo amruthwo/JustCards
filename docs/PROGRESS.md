@@ -1013,3 +1013,44 @@ Proposed plan (to confirm before building):
 - Saved layouts: kept on the host's device, listed under Free play in Choose a game.
 - Order: part 1 spots, looks, own areas, choose the deck; part 2 undo, score pad and counters; part 3 saved
   layouts. Each part on both clients, with tests and measured checks at every size.
+
+## Decided 2026-12-19: order of work, and games as add-ons from House of Cards
+
+Order: the Free play redesign first, then party games, then the game backlog.
+
+**Library model (after Free play, with the party games):**
+- The 25 games in 0.5.0 stay the default list. Every game added after that ships in the app but stays hidden until
+  the player taps Add in House of Cards; Remove hides it again. Game code is never downloaded: a pack never runs
+  code (jcdx-format rule).
+- At a table only the host's list matters; guests play whatever the host starts.
+- Release notes say "new in House of Cards" instead of adding games to everyone's list.
+- Rule templates (like shedding@1) make whole families downloadable as data packs with no app update: next
+  candidates are rummy, trick-taking and fill-in-the-blank. Party-game decks and variants should be packs.
+
+**Play solo on the web (same time):**
+- Today it has no packs; packs reach a browser only at a table, from the host.
+- Built-in games: the same Add/Remove, remembered in the browser.
+- Packs: Get on the website's store saves the pack in browser storage (offline once fetched), and solo plays it
+  with core's pack reader (already in the deck builder bundle).
+- Safari can clear storage after weeks without a visit unless the site is on the home screen: the store offers to
+  fetch missing packs again.
+
+**Party games, from the discussion:**
+- A fill-in-the-blank game with our own name and look. It needs text cards (prompts with blanks, answers), a judge,
+  and a template.
+- A deduction game in the spirit of Love Letter (own name and cards).
+- Mafia-style hidden roles.
+- Mao.
+- Real-time games (Spoons, Egyptian Ratscrew) after a fairness design.
+- Deck builder: text cards, paste a list (one card per line or CSV), audience rating per pack.
+
+Each of these is a .jcdx 1.2 and protocol change: write the spec and get approval first.
+
+**Cards Against Humanity, Massive Decks and Many Decks:**
+- Cards Against Humanity text is CC BY-NC-SA (their site says 4.0; Massive Decks cites 2.0). It could be a free,
+  credited, adult-marked gallery pack under the same license, not titled or styled with their name (trademark;
+  their FAQ: nothing that looks affiliated).
+- Massive Decks and Many Decks code is AGPL-3.0; we don't copy it.
+- Many Decks documents no deck format and no license for published decks, and asks apps to get in touch before
+  using its API. So: import a Many Decks file on one's own device only, never in the gallery; fetching by code
+  needs their OK.
