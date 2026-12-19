@@ -950,7 +950,7 @@ Do alongside the games; all must be in the release that ships them.
   to appear there too: discuss how (built-in games listed in the gallery, or games shipped as packs).
 - Full check of all of this at every screen size (phone both ways, tablet, laptop, table screen).
 
-### Done 2026-12-19 (not committed, not released): dialogs, Get more, House of Cards
+### Done 2026-12-19, released in 0.5.0: dialogs, Get more, House of Cards
 
 User's decisions: the store lists the built-in games (newest first) plus a Coming soon shelf, on the app and the
 website alike. New games still come in app updates (pack rules can only describe shedding games).
@@ -970,8 +970,8 @@ website alike. New games still come in app updates (pack rules can only describe
   Play solo in the browser and Get the app. Status bar text follows the screen (`StatusBarFor`).
 - Data: core `Store` (since per game, covers, newest; StoreTest). Website: `games.json` and covers from
   `python3 tools/make-store.py` after `./gradlew :web:solo` (add each new game to Store.since and covers, then run
-  it); `soon.json` written by hand: an app that has a game leaves it out of Coming soon. The four in it now (Gin
-  Rummy, Knockout Whist, Cribbage, Pyramid) are a draft from the plan's backlog: the user to confirm.
+  it); `soon.json` written by hand: an app that has a game leaves it out of Coming soon. The user chose ten (2026-12-19):
+  Palace, Fan Tan, Spite and Malice, Gin Rummy, Canasta, Cribbage, Knockout Whist, Pyramid, Yukon, Golf solitaire.
 - Debug builds only: `files/gallery-base.txt` may point the store at another address (adb reverse to a local
   `python3 -m http.server` in docs/), to test before pushing.
 - Measured: Android on the S24 upright and on its side, and as a tablet with wm size/density (800 x 1280 and
@@ -981,4 +981,8 @@ Checklist:
 - [ ] Settings, Choose a game and a confirmation on the S24 upright and on its side; Get more opens the store.
 - [ ] House of Cards: shelves, search, a pack's Get, Play on a built-in game, My packs and back.
 - [ ] Website store on the iPhone and a laptop once pushed; Coming soon shows on both.
+
+Released v0.5.0 2026-12-19 (versionCode 14, APK sha256 35053fb3…, same signing cert as 0.4.2), installed on the S24.
+Golf, Tee Time and Bridge went out without a device test (the user chose to release now): their checklist above
+still stands, and fixes go into 0.5.x.
 
