@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // The browser client: shows what the host sends and sends back what the player does. No game rules here.
 import { Connection, ConnState, randomId } from "./connection";
-import { avatarColor, theme as themeById, tokens, Theme } from "./design";
+import { fitDialogs } from "./dialogs";
+import { avatarColor, SuitCode, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
 import { Areas, layout, othersOf, Rect, Renderer, Slot, swapPlaces } from "./table";
-import { faceName, faceSvg } from "./cards";
+import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
@@ -67,10 +68,16 @@ const prefs = {
   history.replaceState(null, "", location.pathname + location.search);
 })();
 
+fitDialogs();
+
 // ---------------------------------------------------------------- state
 let view: PlayerView | null = null;
 (globalThis as { jcView?: () => PlayerView | null }).jcView = () => view; // tools/webtest reads this
 (globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card, { dark: theme.dark }); // and this, to check card art
+// A card by its short name ("AS", "10H", "RJ", "tee/eagle"), as core Store.cover lists them: tools/make-store.py draws covers with it.
+(globalThis as { jcCardSvg?: (code: string) => string }).jcCardSvg = (code) => code === "back" ? backSvg(theme.card) : faceSvg(
+  code.includes("/") ? { rank: "X", face: code } : code === "RJ" || code === "BJ" ? { rank: "JK", red: code === "RJ" }
+    : { rank: code.slice(0, -1), suit: code.slice(-1) as SuitCode, red: "HD".includes(code.slice(-1)) }, theme.card, { dark: theme.dark });
 let me = "";
 let selected = new Set<string>();
 let slots: Slot[] = [];

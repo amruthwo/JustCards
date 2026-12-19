@@ -34,14 +34,23 @@ object Nav {
     val incoming = MutableStateFlow<android.net.Uri?>(null)
     /** The pack manager is open. */
     val packs = MutableStateFlow(false)
+    /** House of Cards, the store, is open. */
+    val store = MutableStateFlow(false)
+    /** A built-in game picked in the store with Play: the host's table starts it. */
+    val startGame = MutableStateFlow<String?>(null)
 }
 
 @Composable
 fun App() {
     val packsOpen by Nav.packs.collectAsState()
+    val storeOpen by Nav.store.collectAsState()
     val incoming by Nav.incoming.collectAsState()
     val theme = Design.theme(Settings.theme.collectAsState().value)
-    if (packsOpen) JustCardsTheme(theme) { PacksScreen { Nav.packs.value = false } } else Screens()
+    when {
+        storeOpen -> JustCardsTheme(theme) { StoreScreen { Nav.store.value = false } }
+        packsOpen -> JustCardsTheme(theme) { PacksScreen { Nav.packs.value = false } }
+        else -> Screens()
+    }
     // A pack opened from another app: look at it and decide, over whatever is showing.
     incoming?.let { uri -> JustCardsTheme(theme) { ImportDialog(uri) { Nav.incoming.value = null } } }
 }

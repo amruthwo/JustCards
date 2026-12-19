@@ -289,7 +289,7 @@ async function save() {
   const used = picturesIn([S.decks, S.game]);
   const credited = new Set((S.manifest.credits ?? []).flatMap((c: Json) => c.files));
   const bare = [...used].filter((p) => S.images.has(p) && !credited.has(p)).length;
-  if (bare) out.append(h("p", { class: "warn" }, `${bare} ${bare === 1 ? "picture has" : "pictures have"} no credit. That's allowed, but the gallery asks for credits.`));
+  if (bare) out.append(h("p", { class: "warn" }, `${bare} ${bare === 1 ? "picture has" : "pictures have"} no credit. That's allowed, but House of Cards asks for credits.`));
   if (dropped.length) out.append(h("p", { class: "hint" }, `Left out ${dropped.length} unused ${dropped.length === 1 ? "picture" : "pictures"}.`));
   (window as any).jcSaved = bytes;
 }
@@ -998,7 +998,7 @@ function renderSave(): HTMLElement {
     button("Check and download", () => { save(); }, "primary"),
     h("div", { id: "saveResult" }),
     h("h3", {}, "Share it with everyone"),
-    h("p", { class: "hint", html: 'To add your pack to the gallery, open a pull request on <a href="https://github.com/amruthwo/JustCards" target="_blank" rel="noopener">GitHub</a> that adds the file to docs/gallery/packs/. Every pack is looked at before it goes up.' }),
+    h("p", { class: "hint", html: 'To add your pack to House of Cards, open a pull request on <a href="https://github.com/amruthwo/JustCards" target="_blank" rel="noopener">GitHub</a> that adds the file to docs/gallery/packs/. Every pack is looked at before it goes up.' }),
   );
 }
 

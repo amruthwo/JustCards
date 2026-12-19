@@ -31,6 +31,9 @@ class LocalTable(meJson: String) {
     /** How to play every game (as the host's GET /games). */
     fun guides(): String = Games.guidesJson()
 
+    /** The built-in games as House of Cards lists them (tools/make-store.py writes docs/gallery/games.json from it). */
+    fun store(): String = Store.entriesJson(solo().map { it.id }.toSet())
+
     /** Starts [gameId]; [seats] is how many play in all, with computer players (0 = the game's usual number). */
     fun start(gameId: String, seed: Double, seats: Int = 0) {
         val g = solo().firstOrNull { it.id == gameId } ?: return

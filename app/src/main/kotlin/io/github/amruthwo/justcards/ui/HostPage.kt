@@ -344,7 +344,7 @@ private fun Players(guests: Map<String, io.github.amruthwo.justcards.host.Guest>
     if (androids.isEmpty()) Text("Nobody here is using the Android app right now.", style = MaterialTheme.typography.bodyMedium)
     for (p in androids) OutlinedButton(onClick = { giveTo = p }, enabled = handover == null) { Text("Hand over to ${p.name}") }
     giveTo?.let { p ->
-        androidx.compose.material3.AlertDialog(
+        JcDialog(
             onDismissRequest = { giveTo = null },
             title = { Text("Hand over to ${p.name}?") },
             text = { Text("${p.name}'s phone becomes the host. The game carries on from where it is; this phone joins as a player.") },

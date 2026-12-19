@@ -16,7 +16,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * The pack gallery on the project's GitHub Pages site (docs/gallery, jcdx-format.md section 12). Opened only when the
+ * House of Cards, the store on the project's GitHub Pages site (docs/gallery, jcdx-format.md section 12): packs, built-in games, games to come. Opened only when the
  * person asks, like update checks. A downloaded pack must match the size and SHA-256 its index gives, and is then
  * checked like any pack file before anything is added.
  */
@@ -24,6 +24,13 @@ object Gallery {
     const val BASE = "https://amruthwo.github.io/JustCards/gallery/"
     private const val USER_AGENT = "JustCards-Gallery"
     private val json = Json { ignoreUnknownKeys = true; explicitNulls = false }
+    /** Where the store is read from. Debug builds only: files/gallery-base.txt may name another, for testing. */
+    @Volatile private var base = BASE
+
+    fun init(c: Context) {
+        if (!io.github.amruthwo.justcards.BuildConfig.DEBUG) return
+        File(c.filesDir, "gallery-base.txt").takeIf { it.exists() }?.readText()?.trim()?.takeIf { it.endsWith("/") }?.let { base = it }
+    }
 
     @Serializable data class Index(val format: Int = 1, val packs: List<Entry> = emptyList())
     @Serializable data class Players(val min: Int, val max: Int)
@@ -39,6 +46,16 @@ object Gallery {
 
     suspend fun index(): Index = withContext(Dispatchers.IO) {
         json.decodeFromString(Index.serializer(), String(get("index.json", 1_000_000), Charsets.UTF_8))
+    }
+
+    /** A game still to come (docs/gallery/soon.json, written by hand). [id] is the game's id once it is built in. */
+    @Serializable data class Soon(val id: String, val name: String, val summary: String = "", val group: String = "", val players: Players? = null)
+    @Serializable data class SoonList(val format: Int = 1, val soon: List<Soon> = emptyList())
+
+    /** Games still to come, less any this version already has. Empty when the site can't be reached. */
+    suspend fun soon(): List<Soon> = withContext(Dispatchers.IO) {
+        runCatching { json.decodeFromString(SoonList.serializer(), String(get("soon.json", 200_000), Charsets.UTF_8)).soon }.getOrDefault(emptyList())
+            .filter { s -> io.github.amruthwo.justcards.core.Games.all.none { it.id == s.id } }
     }
 
     suspend fun thumbnail(e: Entry): ByteArray? = withContext(Dispatchers.IO) {
@@ -68,10 +85,10 @@ object Gallery {
     }
 
     private fun verified(e: Entry): ByteArray {
-        if (!safe(e.file) || e.size > PackReader.MAX_PACK) throw IllegalStateException("The gallery lists this pack wrongly.")
+        if (!safe(e.file) || e.size > PackReader.MAX_PACK) throw IllegalStateException("House of Cards lists this pack wrongly.")
         val bytes = get(e.file, PackReader.MAX_PACK.toInt())
         if (bytes.size.toLong() != e.size || Sha256.hex(bytes) != e.sha256)
-            throw IllegalStateException("The download didn't match the gallery's checksum. Try again later.")
+            throw IllegalStateException("The download didn't match the checksum House of Cards gives. Try again later.")
         return bytes
     }
 
@@ -79,13 +96,13 @@ object Gallery {
     private fun safe(path: String) = Regex("^[A-Za-z0-9._/-]+$").matches(path) && ".." !in path && !path.startsWith("/")
 
     private fun get(path: String, max: Int): ByteArray {
-        val conn = (URL(URL(BASE), path).openConnection() as HttpURLConnection).apply {
+        val conn = (URL(URL(base), path).openConnection() as HttpURLConnection).apply {
             setRequestProperty("User-Agent", USER_AGENT)
             connectTimeout = 10_000
             readTimeout = 20_000
         }
         try {
-            if (conn.responseCode != 200) throw IllegalStateException("The gallery answered ${conn.responseCode}.")
+            if (conn.responseCode != 200) throw IllegalStateException("House of Cards answered ${conn.responseCode}.")
             conn.inputStream.use { s ->
                 val b = s.readNBytes(max + 1)
                 if (b.size > max) throw IllegalStateException("The download is too big.")

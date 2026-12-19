@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalButton
@@ -59,21 +58,20 @@ import kotlinx.coroutines.withContext
 
 /** The packs on this phone: add one from a file, look at its details and credits, share it, or remove it. */
 @Composable
-fun PacksScreen(onClose: () -> Unit) {
+fun PacksScreen(fromStore: Boolean = false, onClose: () -> Unit) {
     BackHandler(onBack = onClose)
     val ctx = LocalContext.current
     val packs by PackStore.packs.collectAsState()
     val adult by Settings.adultPacks.collectAsState()
     var details by remember { mutableStateOf<Pack?>(null) }
     var confirmDelete by remember { mutableStateOf<Pack?>(null) }
-    var gallery by remember { mutableStateOf(false) }
-    if (gallery) { GalleryScreen { gallery = false }; return }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) Nav.incoming.value = uri }
+    StatusBarFor(MaterialTheme.colorScheme.surface)
     Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.safeDrawingPadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onClose) { Text("‹ Back") }
-                Text("Card packs", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                Text("My packs", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
             }
             Text(
                 "Packs add games and decks made by other people. Open a .jcdx file from your downloads or a chat, " +
@@ -81,7 +79,8 @@ fun PacksScreen(onClose: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { gallery = true }, Modifier.weight(1f)) { Text("Browse the gallery") }
+                // From the store, Back goes there; from elsewhere, the store opens on top.
+                Button(onClick = { if (fromStore) onClose() else Nav.store.value = true }, Modifier.weight(1f)) { Text("House of Cards") }
                 FilledTonalButton(onClick = { pick.launch(arrayOf("*/*")) }, Modifier.weight(1f)) { Text("Add a pack file") }
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -98,7 +97,7 @@ fun PacksScreen(onClose: () -> Unit) {
     }
     details?.let { PackDetails(it) { details = null } }
     confirmDelete?.let { p ->
-        AlertDialog(
+        JcDialog(
             onDismissRequest = { confirmDelete = null },
             title = { Text("Remove ${p.name()}?") },
             text = { Text("You can add it again from its file.") },
@@ -175,7 +174,7 @@ private fun PackRow(p: Pack, onDetails: () -> Unit, onShare: () -> Unit, onDelet
 /** Everything about a pack: summary, who made it, its license, credits for its pictures, and its rule sheet. */
 @Composable
 fun PackDetails(p: Pack, onDismiss: () -> Unit) {
-    AlertDialog(
+    JcDialog(
         onDismissRequest = onDismiss,
         title = { Text(p.name()) },
         text = {
@@ -218,7 +217,7 @@ fun ImportDialog(uri: Uri, onDone: () -> Unit) {
     var result by remember(uri) { mutableStateOf<PackStore.Incoming?>(null) }
     LaunchedEffect(uri) { result = withContext(Dispatchers.IO) { PackStore.read(ctx, uri) } }
     val r = result
-    AlertDialog(
+    JcDialog(
         onDismissRequest = onDone,
         title = { Text(when (r) { null -> "Checking the pack…"; is PackStore.Incoming.Refused -> "This pack can't be added"; is PackStore.Incoming.Ready -> r.pack.name() }) },
         text = {
@@ -236,7 +235,7 @@ fun ImportDialog(uri: Uri, onDone: () -> Unit) {
                     }
                     val missing = Packs.missing(r.pack)
                     if (missing.isNotEmpty()) Text("It uses the deck ${missing.joinToString()}, which you don't have yet. Add that pack too.", color = MaterialTheme.colorScheme.error)
-                    if (r.pack.manifest.audience == "adults" && !Settings.adultPacks.value) Text("Rated for adults: it stays out of the game list until you turn on adult packs in Card packs.",
+                    if (r.pack.manifest.audience == "adults" && !Settings.adultPacks.value) Text("Rated for adults: it stays out of the game list until you turn on adult packs in My packs.",
                         style = MaterialTheme.typography.bodySmall)
                 }
             }

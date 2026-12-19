@@ -222,18 +222,31 @@ dialog button { min-height: 44px; }
 #settings label { margin: 6px 0; }
 #settings label.check { margin: 4px 0; }
 #settings .credit { font-size: 11px; opacity: .65; margin: 8px 0 0; }
-#settings .row.end { margin-top: 8px; }
+#settings > .row.end { margin-top: 8px; }
 /* Rules: two columns when there is room, and a wider dialog on wide screens. */
 #guideDialog { width: min(94vw, 760px); }
 .guide { columns: 2 280px; column-gap: 28px; }
 .guide section { break-inside: avoid; }
 .guide h3 { margin-top: 8px; }
 dialog { max-height: calc(100dvh - 24px); }
+/* Dialogs, as JcDialog.kt: nearly the full width on a phone held upright (12px each side); on a short screen the
+   buttons sit beside the title (web/src/dialogs.ts moves them) and the padding is smaller. */
+@media (max-width: 599px) { dialog:not(.side) { width: calc(100vw - 24px); max-width: 560px; padding: 20px; } }
+dialog .dialogHead { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+dialog .dialogHead h2 { flex: 1; margin: 0; }
+dialog .dialogHead .row.end { margin: 0; flex-wrap: nowrap; }
+a.getMore { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 16px 0 12px; border-radius: 999px; flex: none;
+  background: var(--secondary-container); color: var(--on-secondary-container); font-weight: 700; text-decoration: none; }
+a.getMore .icon { width: 18px; height: 18px; }
+@media (max-height: 479px) {
+  dialog:not(.side) { padding: 12px 18px 14px; max-height: calc(100dvh - 16px); }
+  dialog .dialogHead { position: sticky; top: -12px; z-index: 1; background: var(--surface); margin: -12px -18px 8px; padding: 12px 18px 8px; }
+}
 @media (max-width: 420px) { .guide p { font-size: 14.5px; line-height: 1.32; } .guide h3 { font-size: 14.5px; margin-top: 6px; } }
 @media (orientation: landscape) and (max-height: 480px) {
-  #settings { width: min(94vw, 720px); columns: 2 300px; column-gap: 24px; padding: 14px 20px; }
-  #settings h2, #settings .row.end { column-span: all; }
-  #settings > * { break-inside: avoid; }
+  #settings { width: min(94vw, 720px); }
+  #settings .cols { display: flex; gap: 24px; }
+  #settings .col { flex: 1; min-width: 0; }
 }
 
 /* Theme swatches */
@@ -328,6 +341,11 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 #soloGames { max-width: min(560px, 94vw); }
 #soloGames .groupName { margin: 14px 0 6px; font-weight: 700; opacity: .8; }
 .soloList { display: flex; flex-direction: column; gap: 8px; }
+/* Wide screens: a wider list in two columns, so less scrolling (as Choose a game in the app). */
+@media (min-width: 700px) {
+  #soloGames { width: min(94vw, 760px); max-width: none; }
+  #soloGames .soloList { display: grid; grid-template-columns: 1fr 1fr; }
+}
 .soloList button { text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border-radius: 16px; }
 .soloList button span { font-weight: 400; font-size: 13px; opacity: .8; }
 #soloGames > button.primary { width: 100%; margin: 4px 0 6px; }

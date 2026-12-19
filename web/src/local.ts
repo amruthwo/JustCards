@@ -5,10 +5,12 @@
 // @ts-ignore: a generated UMD module without type definitions
 import * as lib from "../../core/build/dist/js/productionLibrary/JustCards-core.js";
 import type { ConnEvents } from "./connection";
+import { fitDialog } from "./dialogs";
+import { icon } from "./icons";
 import type { Action, GameGuide, PlayerView, Reason } from "./protocol";
 
 interface Table {
-  games(): string; guides(): string; start(id: string, seed: number, seats: number): void; rename(me: string): void;
+  games(): string; guides(): string; store(): string; start(id: string, seed: number, seats: number): void; rename(me: string): void;
   view(): string; act(a: string): string | null; botDelay(): number; botStep(): boolean; save(): string; load(s: string): boolean;
   readonly gameId: string;
 }
@@ -28,6 +30,7 @@ export class LocalConnection {
   constructor(client: string, private who: Who, private on: ConnEvents) {
     this.you = client;
     this.t = new LocalTable(this.me());
+    (globalThis as { jcStore?: () => string }).jcStore = () => this.t.store(); // tools/make-store.py reads this
   }
 
   private me() { const w = this.who(); return JSON.stringify({ id: this.you, name: w.name, emoji: w.emoji, ...(w.color ? { color: w.color } : {}) }); }
@@ -59,6 +62,14 @@ export class LocalConnection {
     dlg.innerHTML = "";
     const h = document.createElement("h2");
     h.textContent = first ? "What shall we play?" : "Games";
+    // More games and decks: House of Cards, the free store (as Get more in the app's Choose a game).
+    const more = document.createElement("a");
+    more.className = "getMore";
+    more.href = "../gallery/";
+    more.append(icon("storefront"), "Get more");
+    const head = document.createElement("div");
+    head.className = "dialogHead";
+    head.append(h, more);
     const intro = document.createElement("p");
     intro.className = "small";
     intro.textContent = "Solitaires, and games against computer players, right here. No internet needed once this page has loaded. To play with friends, one Android phone hosts.";
@@ -66,7 +77,7 @@ export class LocalConnection {
     join.className = "joinGame";
     join.href = "../";
     join.textContent = "Join a game on a host's phone instead";
-    dlg.append(h, intro, join);
+    dlg.append(head, intro, join);
     const current = games.find((g) => g.id === this.t.gameId);
     if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id, current.sizes ? Number(localStorage.getItem(`jcSeats:${current.id}`) || 0) : 0), "primary"));
     const groups = [...new Set(games.map((g) => g.group))];
@@ -87,7 +98,7 @@ export class LocalConnection {
     }
     if (!first) { const end = document.createElement("div"); end.className = "row end"; end.append(this.button("Close", () => dlg!.close())); dlg.append(end); }
     dlg.oncancel = (e) => { if (first) e.preventDefault(); };
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) dlg.showModal(); else fitDialog(dlg);
   }
 
   private button(label: string, onclick: () => void, cls = ""): HTMLButtonElement {
@@ -118,6 +129,7 @@ export class LocalConnection {
     }
     const end = document.createElement("div"); end.className = "row end"; end.append(this.button("Back", () => this.menu()));
     dlg.append(h, p, list, end);
+    fitDialog(dlg);
   }
 
   private begin(id: string, seats = 0) {

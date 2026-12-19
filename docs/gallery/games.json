@@ -1,0 +1,381 @@
+{
+ "format": 1,
+ "newest": "0.5.0",
+ "games": [
+  {
+   "id": "freestyle",
+   "name": "Free play",
+   "blurb": "One deck and no rules: deal, draw, play and pass however you like.",
+   "group": "Free play",
+   "min": 1,
+   "max": 12,
+   "since": "0.1.0",
+   "cover": [
+    "QC",
+    "AS",
+    "KH"
+   ],
+   "solo": false
+  },
+  {
+   "id": "crazy-eights",
+   "name": "Crazy Eights",
+   "blurb": "Match the suit or rank, eights are wild. First to get rid of every card wins.",
+   "group": "Family games",
+   "min": 2,
+   "max": 7,
+   "since": "0.1.0",
+   "cover": [
+    "8C",
+    "8H",
+    "8S"
+   ],
+   "solo": true
+  },
+  {
+   "id": "switcheroo",
+   "name": "Switcheroo",
+   "blurb": "Match colors or numbers, skip, reverse, pile on cards, and swap hands. First out wins.",
+   "group": "Family games",
+   "min": 2,
+   "max": 8,
+   "since": "0.2.0",
+   "cover": [
+    "switch/coral-7",
+    "switch/wild",
+    "switch/teal-skip"
+   ],
+   "solo": true
+  },
+  {
+   "id": "ladder-rummy",
+   "name": "Ladder Rummy",
+   "blurb": "Climb a ladder of eight rummy goals, sets and runs, one round at a time. Two decks and jokers.",
+   "group": "Family games",
+   "min": 2,
+   "max": 6,
+   "since": "0.2.0",
+   "cover": [
+    "5D",
+    "RJ",
+    "7D"
+   ],
+   "solo": true
+  },
+  {
+   "id": "go-fish",
+   "name": "Go Fish",
+   "blurb": "Ask for cards to collect sets of four. Most sets wins.",
+   "group": "Family games",
+   "min": 2,
+   "max": 6,
+   "since": "0.1.0",
+   "cover": [
+    "4C",
+    "4H",
+    "4S"
+   ],
+   "solo": true
+  },
+  {
+   "id": "blackjack",
+   "name": "Blackjack",
+   "blurb": "Beat the dealer to 21 without going over. Play money only.",
+   "group": "Casino and poker",
+   "min": 1,
+   "max": 6,
+   "since": "0.1.0",
+   "cover": [
+    "7C",
+    "AS",
+    "KH"
+   ],
+   "solo": true
+  },
+  {
+   "id": "holdem",
+   "name": "Texas Hold'em",
+   "blurb": "Two cards each, five to share, and a lot of bluffing. Play money only.",
+   "group": "Casino and poker",
+   "min": 2,
+   "max": 8,
+   "since": "0.1.2",
+   "cover": [
+    "KD",
+    "AH",
+    "AS"
+   ],
+   "solo": true
+  },
+  {
+   "id": "draw",
+   "name": "Five-card draw",
+   "blurb": "Five cards each, one chance to swap some, then bet on the best hand. Play money only.",
+   "group": "Casino and poker",
+   "min": 2,
+   "max": 6,
+   "since": "0.1.2",
+   "cover": [
+    "10S",
+    "JS",
+    "QS"
+   ],
+   "solo": true
+  },
+  {
+   "id": "hearts",
+   "name": "Hearts",
+   "blurb": "Dodge the hearts and the queen of spades. Lowest score wins.",
+   "group": "Trick-taking",
+   "min": 4,
+   "max": 4,
+   "since": "0.1.1",
+   "cover": [
+    "2H",
+    "QS",
+    "AH"
+   ],
+   "solo": true
+  },
+  {
+   "id": "spades",
+   "name": "Spades",
+   "blurb": "Partners bid their tricks and make them. Spades are always trump.",
+   "group": "Trick-taking",
+   "min": 4,
+   "max": 4,
+   "since": "0.1.1",
+   "cover": [
+    "QS",
+    "AS",
+    "KS"
+   ],
+   "solo": true
+  },
+  {
+   "id": "euchre",
+   "name": "Euchre",
+   "blurb": "Pick trump, take three of five tricks with your partner. The jacks are the bosses.",
+   "group": "Trick-taking",
+   "min": 4,
+   "max": 4,
+   "since": "0.1.1",
+   "cover": [
+    "AH",
+    "JH",
+    "JD"
+   ],
+   "solo": true
+  },
+  {
+   "id": "bridge",
+   "name": "Bridge",
+   "blurb": "The classic partnership game: bid a contract, then make it. Four deals, Chicago scoring.",
+   "group": "Trick-taking",
+   "min": 4,
+   "max": 4,
+   "since": "0.5.0",
+   "cover": [
+    "QC",
+    "AC",
+    "KC"
+   ],
+   "solo": true
+  },
+  {
+   "id": "oh-hell",
+   "name": "Oh Hell!",
+   "blurb": "Bid exactly how many tricks you'll take. Not one more, not one less.",
+   "group": "Trick-taking",
+   "min": 3,
+   "max": 7,
+   "since": "0.4.0",
+   "cover": [
+    "3D",
+    "KH",
+    "9S"
+   ],
+   "solo": true
+  },
+  {
+   "id": "king",
+   "name": "King",
+   "blurb": "Kral: twenty hands, a new contract each time. Dodge the queens, the hearts, the king of hearts, then win with trumps.",
+   "group": "Trick-taking",
+   "min": 4,
+   "max": 4,
+   "since": "0.4.0",
+   "cover": [
+    "KC",
+    "KH",
+    "KS"
+   ],
+   "solo": true
+  },
+  {
+   "id": "cheat",
+   "name": "Cheat",
+   "blurb": "Lay cards face down and say what they are. Lie if you must, and call out the liars.",
+   "group": "Family games",
+   "min": 3,
+   "max": 8,
+   "since": "0.4.0",
+   "cover": [
+    "5C",
+    "5D",
+    "5S"
+   ],
+   "solo": true
+  },
+  {
+   "id": "president",
+   "name": "President",
+   "blurb": "Play higher and higher sets. First out is President; last out is Scum, and pays for it next round.",
+   "group": "Family games",
+   "min": 3,
+   "max": 7,
+   "since": "0.4.0",
+   "cover": [
+    "2D",
+    "2S",
+    "2H"
+   ],
+   "solo": true
+  },
+  {
+   "id": "old-maid",
+   "name": "Old Maid",
+   "blurb": "Make pairs and pass the odd queen along. Don't be left holding her.",
+   "group": "Family games",
+   "min": 2,
+   "max": 8,
+   "since": "0.4.0",
+   "cover": [
+    "QH",
+    "QS",
+    "QD"
+   ],
+   "solo": true
+  },
+  {
+   "id": "kings-corner",
+   "name": "Kings in the Corner",
+   "blurb": "Build down in alternating colors around the deck. Kings go in the corners.",
+   "group": "Family games",
+   "min": 2,
+   "max": 4,
+   "since": "0.4.0",
+   "cover": [
+    "JC",
+    "KS",
+    "QH"
+   ],
+   "solo": true
+  },
+  {
+   "id": "golf",
+   "name": "Golf",
+   "blurb": "Six cards face down. Swap your way to the lowest score over nine holes.",
+   "group": "Family games",
+   "min": 2,
+   "max": 6,
+   "since": "0.5.0",
+   "cover": [
+    "2H",
+    "AS",
+    "KC"
+   ],
+   "solo": true
+  },
+  {
+   "id": "tee-time",
+   "name": "Tee Time",
+   "blurb": "Nine cards, three in a row. Line up matching numbers to wipe them out.",
+   "group": "Family games",
+   "min": 2,
+   "max": 6,
+   "since": "0.5.0",
+   "cover": [
+    "tee/1",
+    "tee/eagle",
+    "tee/mulligan"
+   ],
+   "solo": true
+  },
+  {
+   "id": "klondike",
+   "name": "Klondike",
+   "blurb": "The classic solitaire: build four suits up from the aces.",
+   "group": "Solitaire",
+   "min": 1,
+   "max": 1,
+   "since": "0.1.0",
+   "cover": [
+    "JD",
+    "KH",
+    "QS"
+   ],
+   "solo": true
+  },
+  {
+   "id": "freecell",
+   "name": "FreeCell",
+   "blurb": "Solitaire with every card face up: plan ahead with four free cells.",
+   "group": "Solitaire",
+   "min": 1,
+   "max": 1,
+   "since": "0.1.2",
+   "cover": [
+    "2C",
+    "AC",
+    "3C"
+   ],
+   "solo": true
+  },
+  {
+   "id": "spider",
+   "name": "Spider",
+   "blurb": "Two decks, ten columns: build runs from king down to ace to clear them away.",
+   "group": "Solitaire",
+   "min": 1,
+   "max": 1,
+   "since": "0.1.2",
+   "cover": [
+    "QS",
+    "KS",
+    "JS"
+   ],
+   "solo": true
+  },
+  {
+   "id": "tarot-reading",
+   "name": "Tarot reading",
+   "blurb": "Lay out the tarot and turn the cards one by one, for a light-hearted reading. Just for fun.",
+   "group": "Tarot",
+   "min": 1,
+   "max": 8,
+   "since": "0.2.0",
+   "cover": [
+    "tarot/major-17",
+    "tarot/major-0",
+    "tarot/major-19"
+   ],
+   "solo": true
+  },
+  {
+   "id": "french-tarot",
+   "name": "French Tarot",
+   "blurb": "The classic trick-taking game with the tarot deck: one taker against three, trumps and the Excuse.",
+   "group": "Tarot",
+   "min": 4,
+   "max": 4,
+   "since": "0.2.0",
+   "cover": [
+    "tarot/major-1",
+    "tarot/major-21",
+    "tarot/cups-knight"
+   ],
+   "solo": true
+  }
+ ]
+}

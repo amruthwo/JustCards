@@ -14,6 +14,7 @@ class JustCardsApp : Application() {
         Settings.init(this)
         // Packs before the table: a saved table may be playing a pack's game.
         io.github.amruthwo.justcards.packs.PackStore.init(this)
+        io.github.amruthwo.justcards.packs.Gallery.init(this)
         HostTable.init(this)
         Discovery.init(this)
         io.github.amruthwo.justcards.ui.Feel.init(this)

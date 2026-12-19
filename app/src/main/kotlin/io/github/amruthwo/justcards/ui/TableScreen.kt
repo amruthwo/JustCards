@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -505,7 +504,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         }
         confirmEnd?.let { what ->
             val name = game?.name ?: "free play"
-            AlertDialog(
+            JcDialog(
                 onDismissRequest = { confirmEnd = null },
                 title = { Text(if (what == "end") "End $name?" else "$restartWord?") },
                 text = {
@@ -522,13 +521,18 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             )
         }
         if (showSettings) SettingsDialog(source, onDismiss = { showSettings = false }, onNewTable = { HostTable.newTable(); showSettings = false })
+        // Play, from a game in the store.
+        val startGame by Nav.startGame.collectAsState()
+        androidx.compose.runtime.LaunchedEffect(startGame) {
+            startGame?.let { id -> Nav.startGame.value = null; if (source.isHost) { selected = emptySet(); HostTable.newTable(Games.byId(id)) } }
+        }
         if (showGames) GamePicker(HostTable.candidates(), onDismiss = { showGames = false }, guide = { showGuide = it.id }) { g ->
             showGames = false
             selected = emptySet()
             HostTable.newTable(g)
         }
         showGuide?.let { id -> GuideDialog(id) { showGuide = null } }
-        if (confirmStop) AlertDialog(
+        if (confirmStop) JcDialog(
             onDismissRequest = { confirmStop = false },
             title = { Text("End the game and stop hosting?") },
             text = { Text(if (guests.values.any { it.connected }) "Everyone at the table is disconnected, and the table closes." else "The table closes and nobody else can join.") },
@@ -548,7 +552,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         )
         if (askTable) {
             val now = isTable(source)
-            AlertDialog(
+            JcDialog(
                 onDismissRequest = { askTable = false },
                 title = { Text(if (now) "Take a seat again?" else "Use this device as the table?") },
                 text = {
@@ -560,7 +564,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 dismissButton = { TextButton(onClick = { askTable = false }) { Text("Cancel") } },
             )
         }
-        if (confirmLeave) AlertDialog(
+        if (confirmLeave) JcDialog(
             onDismissRequest = { confirmLeave = false },
             title = { Text("Leave the table?") },
             text = { Text("Your cards stay at your seat for a while in case you come back.") },
@@ -568,7 +572,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirmLeave = false }) { Text("Stay") } },
         )
         (link as? Link.Closed)?.takeIf { it.code != "left" }?.let { closed ->
-            AlertDialog(
+            JcDialog(
                 onDismissRequest = {},
                 title = { Text(when (closed.code) { "replaced" -> "Open somewhere else"; "removed" -> "Removed from the table"; "closed" -> "Table closed"; else -> "Can't join" }) },
                 text = { Text(closed.message) },
@@ -588,7 +592,7 @@ private fun DealDialog(state: GameState, onDismiss: () -> Unit, deal: (Int) -> U
     val deck = state.zone(GameState.DECK)?.cards?.size ?: 0
     val players = state.players.size.coerceAtLeast(1)
     var n by remember { mutableIntStateOf(minOf(7, deck / players).coerceAtLeast(1)) }
-    AlertDialog(
+    JcDialog(
         onDismissRequest = onDismiss,
         title = { Text("Deal to everyone") },
         text = {
@@ -634,10 +638,9 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     // Wide but short (a phone on its side): two columns side by side in a wider dialog.
     val twoCol = cfg.screenWidthDp >= 600 && cfg.screenHeightDp < 600
-    AlertDialog(
+    JcDialog(
         onDismissRequest = onDismiss,
-        modifier = if (twoCol) Modifier.widthIn(max = 760.dp).fillMaxWidth(0.92f) else Modifier,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !twoCol),
+        wide = twoCol,
         title = { Text("Settings") },
         text = {
             androidx.compose.foundation.layout.FlowRow(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(20.dp), maxItemsInEachRow = if (twoCol) 2 else 1) {
@@ -706,8 +709,8 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
 private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit, start: (Game) -> Unit) {
     val current = HostTable.game
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
-    // Wide but short (a phone on its side): a wider dialog with the games in two columns.
-    val twoCol = cfg.screenWidthDp >= 600 && cfg.screenHeightDp < 600
+    // Wide but short (a phone on its side), or simply wide (a tablet): a wider dialog with the games in two columns.
+    val twoCol = (cfg.screenWidthDp >= 600 && cfg.screenHeightDp < 600) || cfg.screenWidthDp >= 700
     // Search, a filter for games everyone here can play, and the order: by group, by name, or by players.
     var query by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("") }
     var sort by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(Settings.gameSort.value) }
@@ -725,28 +728,43 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
         "players" -> listOf(null to found.sortedWith(compareBy<Game>({ it.players.first }, { it.players.last }, { it.name })))
         else -> Games.groups.map { gr -> gr to found.filter { it.group == gr } }.filter { it.second.isNotEmpty() }
     }
-    AlertDialog(
+    JcDialog(
         onDismissRequest = onDismiss,
-        modifier = if (twoCol) Modifier.widthIn(max = 760.dp).fillMaxWidth(0.92f) else Modifier,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = !twoCol),
-        title = { Text(if (twoCol) "Choose a game · $seated at the table" else "Choose a game") },
+        wide = twoCol,
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(if (twoCol) "Choose a game · $seated at the table" else "Choose a game", Modifier.weight(1f))
+                // The way to more games and decks: House of Cards, the free store (built-in games and card packs).
+                androidx.compose.material3.FilledTonalButton(
+                    onClick = { onDismiss(); Nav.store.value = true },
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp, end = 16.dp),
+                ) {
+                    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(io.github.amruthwo.justcards.R.drawable.ic_sym_storefront), null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Get more")
+                }
+            }
+        },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+              // On a phone on its side, search and the chips share a row so the list keeps the height.
+              androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 androidx.compose.material3.OutlinedTextField(
-                    query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
+                    query, { query = it }, if (twoCol) Modifier.weight(1f).widthIn(min = 220.dp) else Modifier.fillMaxWidth(), singleLine = true,
                     placeholder = { Text("Search games") },
                     leadingIcon = { Text("⌕", style = MaterialTheme.typography.titleLarge) },
                     trailingIcon = if (query.isEmpty()) null else ({ androidx.compose.material3.IconButton(onClick = { query = "" }, Modifier.semantics { contentDescription = "Clear search" }) { Text("✕") } }),
                     shape = MaterialTheme.shapes.extraLarge,
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(if (twoCol) Modifier else Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                     FilterChip(fits, { fits = !fits }, label = { Text(if (seated == 1) "Just me" else "All $seated of us") })
                     androidx.compose.material3.VerticalDivider(Modifier.height(24.dp))
                     for ((key, label) in listOf("group" to "Groups", "name" to "A–Z", "players" to "Players")) {
                         FilterChip(sort == key, { sort = key; Settings.setGameSort(key) }, label = { Text(label) })
                     }
                 }
+              }
                 if (!twoCol) Text("$seated at the table.", style = MaterialTheme.typography.bodySmall)
                 androidx.compose.foundation.layout.FlowRow(
                     Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
@@ -757,12 +775,6 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
                     for ((head, games) in sections) {
                         head?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.fillMaxWidth().padding(top = 4.dp)) }
                         for (g in games) GameRow(g, g === current, seated, twoCol, Modifier.weight(1f), { guide(g) }, { start(g) })
-                    }
-                    // Custom games come from packs: a way in to add and manage them, even before there are any.
-                    if (query.isBlank()) Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (found.none { it is io.github.amruthwo.justcards.core.pack.CustomGame }) "Add games and decks from .jcdx pack files." else "Games from your card packs.",
-                            style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { onDismiss(); Nav.packs.value = true }) { Text("Card packs") }
                     }
                 }
             }
@@ -842,7 +854,7 @@ fun GuideDialog(id: String, onDismiss: () -> Unit) {
     }
     val name = remote?.name ?: local.name
     val sections = remote?.guide ?: local.guide
-    AlertDialog(
+    JcDialog(
         onDismissRequest = onDismiss,
         title = { Text("How to play $name") },
         text = {
