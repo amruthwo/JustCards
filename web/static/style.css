@@ -428,3 +428,13 @@ table.sheet td { text-align: center; padding: 4px 2px; border-bottom: 1px solid 
 table.sheet td:first-child { text-align: left; opacity: .75; }
 table.sheet tr.total td { font-weight: 700; border-bottom: none; }
 table.sheet .avatar { margin: 0 auto; }
+/* Free play's score pad: every box is a button to write in; counters sit at the end of each player's row. */
+table.sheet.pad td { padding: 0; }
+table.sheet.pad button.box { width: 100%; min-height: 40px; background: none; border: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; border-radius: 8px; }
+table.sheet.pad button.box:hover, table.sheet.pad button.box:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
+table.sheet.pad button.box.blank { opacity: .5; }
+.player .counter { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.player .counter button.round { width: 36px; height: 36px; min-width: 0; padding: 0; border-radius: 50%; font-size: 1.1rem; }
+.player .counter .count { min-width: 2.2em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.player .counter .count.none { opacity: .6; }
+#scoreDialog input { width: 100%; font-size: 1.2rem; padding: 10px 12px; box-sizing: border-box; }

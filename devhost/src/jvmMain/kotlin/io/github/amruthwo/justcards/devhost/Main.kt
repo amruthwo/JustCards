@@ -99,12 +99,15 @@ object Host {
 
     fun online() = listOf(HOST) + sessions.values.filter { !it.screen }.map { it.player }.distinct()
 
+    private val timeline = io.github.amruthwo.justcards.core.Timeline(state)
+
     @Synchronized
     fun act(a: Action): Outcome {
         val admin = a is Action.Join || a is Action.Leave || a is Action.Rename
         if (paused && !admin) return Outcome.Rejected(Reason("paused", "The game is paused."))
         if (a is Action.Leave) { roster.remove(a.player); waiting = waiting - a.player }
-        val o = Engine.apply(state, a)
+        if (timeline.state !== state) timeline.reset(state)
+        val o = timeline.apply(a)
         if (o is Outcome.Applied) { state = o.state; last = o.summary }
         return o
     }

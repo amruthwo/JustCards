@@ -94,6 +94,35 @@ sealed interface Action {
     ) : Action
 
     /**
+     * Free play: take the table back one step (the last card move, pile change or score), for everyone. The host keeps
+     * the last [Undo.KEEP] steps ([Timeline]); seating and renaming are not undone and start the count again.
+     */
+    @Serializable @SerialName("undo")
+    data class Undo(override val by: String) : Action
+
+    /**
+     * Free play's score pad: writes [value] in [player]'s column on row [round] (0 first; the row after the last
+     * makes a new one); no [value] clears that box. [clear] wipes the whole pad instead. Anyone may write any box.
+     */
+    @Serializable @SerialName("score")
+    data class Score(
+        override val by: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val player: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val round: Int = 0,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val value: Int? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val clear: Boolean = false,
+    ) : Action
+
+    /** Free play's counters (points, chips, lives): adds [add] (negative takes away) to [player]'s; [clear] sets every one back to none. */
+    @Serializable @SerialName("counter")
+    data class Counter(
+        override val by: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val player: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val add: Int = 0,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val clear: Boolean = false,
+    ) : Action
+
+    /**
      * A move only the current game understands: "ask" (with [target] and [value], Go Fish), "bet" ([value]), "hit",
      * "stand", "suit" ([value] S, H, C or D), "pass", "next"... The game checks and performs it.
      */
@@ -127,4 +156,6 @@ data class Summary(
     val to: String? = null,
     val cards: List<Int> = emptyList(),
     val count: Int = cards.size,
+    /** For an "undo": the kind of step that was taken back ("move", "pile", "score"...), with its [count]. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val undid: String? = null,
 )

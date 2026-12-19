@@ -169,6 +169,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 if (cue.delay == 0L) Feel.play(cue.sound, cue.volume)
                 else scope.launch { kotlinx.coroutines.delay(cue.delay); Feel.play(cue.sound, cue.volume) }
             }
+            // Free play's Undo: everyone hears who took back what.
+            if (last?.type == "undo") pops.show(undoText(table.state, last), PopKind.INFO)
             if (g != null) {
                 // Your turn, in games with other people (in solitaire it is always your turn).
                 if (g.turn == me && prevTurn != me && !g.over && state.players.size > 1) {
@@ -347,6 +349,10 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
         val menuEntries = buildList {
+            if (game == null && state.players.any { it.id == me }) {
+                add(MenuEntry("Undo", R.drawable.ic_sym_undo) { act(Action.Undo(me)) })
+                add(MenuEntry("Score pad and counters", R.drawable.ic_sym_format_list_numbered) { showPlayers = true })
+            }
             if (game == null) {
                 add(MenuEntry("Sort by suit", R.drawable.ic_sym_sort) { act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
                 add(MenuEntry("Sort by rank", R.drawable.ic_sym_format_list_numbered) { act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
@@ -431,7 +437,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                             PlayersList(state, game, me, online, onNudge = { to ->
                                 source.nudge(to)
                                 pops.show("Nudged ${state.players.firstOrNull { it.id == to }?.name ?: "them"}", PopKind.INFO)
-                            })
+                            }, onAct = { a -> act(a) })
                         }
                     }
                 } else tableView(Modifier.weight(1f).fillMaxWidth())
@@ -496,7 +502,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             PlayersPanel(showPlayers, state, game, me, online, onNudge = { to ->
                 source.nudge(to)
                 pops.show("Nudged ${state.players.firstOrNull { it.id == to }?.name ?: "them"}", PopKind.INFO)
-            }) { showPlayers = false }
+            }, onAct = { a -> act(a) }) { showPlayers = false }
             PopHost(pops, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = if (compact) 8.dp else 60.dp))
             if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
         }

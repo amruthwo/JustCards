@@ -57,7 +57,7 @@ import io.github.amruthwo.justcards.core.Nudges
  * Mirrors the web client's players panel (web/src/main.ts, openPlayers).
  */
 @Composable
-fun PlayersPanel(open: Boolean, state: GameState, game: GameView?, me: String, online: Set<String>, onNudge: (String) -> Unit, onDismiss: () -> Unit) {
+fun PlayersPanel(open: Boolean, state: GameState, game: GameView?, me: String, online: Set<String>, onNudge: (String) -> Unit, onAct: ((io.github.amruthwo.justcards.core.Action) -> Unit)? = null, onDismiss: () -> Unit) {
     // Scrim, then the panel.
     AnimatedVisibility(open, enter = fadeIn(), exit = fadeOut()) {
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.32f)).clickable(remember { MutableInteractionSource() }, null) { onDismiss() })
@@ -76,7 +76,7 @@ fun PlayersPanel(open: Boolean, state: GameState, game: GameView?, me: String, o
                         TextButton(onClick = onDismiss) { Text("Close") }
                     }
                     game?.let { Text(it.name, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
-                    PlayersList(state, game, me, online, onNudge, open)
+                    PlayersList(state, game, me, online, onNudge, open, onAct = onAct)
                 }
             }
         }
@@ -89,7 +89,9 @@ fun PlayersPanel(open: Boolean, state: GameState, game: GameView?, me: String, o
  * [live] keeps the Nudge countdown ticking.
  */
 @Composable
-fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<String>, onNudge: (String) -> Unit, live: Boolean = true, modifier: Modifier = Modifier) {
+fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<String>, onNudge: (String) -> Unit, live: Boolean = true, modifier: Modifier = Modifier, onAct: ((io.github.amruthwo.justcards.core.Action) -> Unit)? = null) {
+    // Free play: a counter in each row and the score pad below, for anyone seated to change.
+    val pad = onAct?.takeIf { game == null && state.players.any { it.id == me } }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         // Ten seconds between nudges from here, the same as the host allows.
         val sent = remember { mutableStateMapOf<String, Long>() }
@@ -123,6 +125,7 @@ fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<Strin
                         Text(p.name + if (p.id == me) " (you)" else "", style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Text(details, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
                     }
+                    pad?.let { act -> CounterControl(p.name, io.github.amruthwo.justcards.core.ScorePad.counter(state.vars, p.id)) { n -> act(io.github.amruthwo.justcards.core.Action.Counter(me, p.id, n)) } }
                     if (p.id != me && Nudges.check(state, me, p.id) == null) {
                         val wait = ((Nudges.GAP_MS - (now - (sent[p.id] ?: 0L))) / 1000).coerceAtLeast(0)
                         FilledTonalButton(onClick = { sent[p.id] = System.currentTimeMillis(); now = sent[p.id]!!; onNudge(p.id) }, enabled = wait == 0L) {
@@ -134,6 +137,7 @@ fun PlayersList(state: GameState, game: GameView?, me: String, online: Set<Strin
         }
         if (state.players.any { it.id != me && !Bots.isBot(it.id) }) Text("Nudge rings whoever's turn it is, to remind them.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Scoresheet(state, game)
+        pad?.let { ScorePadSheet(state, me, it) }
     }
 }
 

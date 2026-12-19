@@ -59,6 +59,8 @@ data class PlayerView(
      * other seats out right to left, so the screen matches the room. Sent only when true.
      */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val ccw: Boolean = false,
+    /** Free play's shared facts (protocol 4): the score pad ("sheet:<player>") and counters ("count:<player>"). Sent when there are any. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val vars: Map<String, String> = emptyMap(),
 )
 
 object Views {
@@ -73,7 +75,7 @@ object Views {
         val rules = Games.byId(state.game).takeIf { it !== Freestyle }
         var game = rules?.view(state, viewer)
         if (rules is Solitaire && game != null) game = game.copy(vars = game.vars + solitaire(rules, state, viewer))
-        return ofZones(state, viewer, last).copy(game = game)
+        return ofZones(state, viewer, last).copy(game = game, vars = if (rules == null) ScorePad.shared(state.vars) else emptyMap())
     }
 
     /**

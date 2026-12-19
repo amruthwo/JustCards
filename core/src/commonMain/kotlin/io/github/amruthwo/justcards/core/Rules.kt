@@ -29,6 +29,7 @@ object FreestyleRules : Rules {
             is Action.Shuffle -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Pile -> if (state.game != Freestyle.id) GameRules.notInThisGame else if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Deal, is Action.Gather, is Action.Join, is Action.Leave, is Action.Rename -> null
+            is Action.Undo, is Action.Score, is Action.Counter -> if (state.game != Freestyle.id) GameRules.notInThisGame else null
             is Action.Choose -> GameRules.notInThisGame
         } ?: FreePlay.check(state, action)
     }

@@ -1098,3 +1098,28 @@ Checklist (S24, then a second device as guest, iPhone browser):
 - [ ] Guest on a phone upright while the host is sideways: piles in columns 6-7 show in the strip; drag it sideways.
 - [ ] Table screen (tablet or laptop): 10 x 4 grid, areas at the seats.
 - [ ] An Android guest on 0.5.0 is told to update (protocol 4).
+
+## Free play redesign, part 2: undo, score pad, counters (2026-12-19, committed; checked on the S24 as host)
+
+User's answers: anyone at the table may undo (everyone gets a toast); anyone may write any score or counter.
+
+- **Undo** (core `Undo.kt`: `Undo`, `Timeline`): the host applies actions through a `Timeline` that keeps the last
+  20 steps; action `undo` puts back the state before the last step (new seq) and the summary says what was taken
+  back (`undid`, `count`). Seating and renaming are never undone and clear the steps; a new game, a loaded save or a
+  handover starts again; after the app restarts there is nothing to undo. Saves with an undo replay (Engine.replay
+  uses a Timeline). Free play only; the engine alone refuses it. Toast: "Sam undid moving 3 cards".
+- **Score pad and counters** (`ScorePad`): actions `score` (player, round, value; no value clears a box; `clear`
+  wipes the pad) and `counter` (player, add; `clear`). State vars `sheet:<player>` (boxes, comma separated, blanks
+  kept) and `count:<player>`; PlayerView `vars` carries them in free play (Android guests keep them via Masker).
+  Other games refuse both (their own scoresheet uses the same var names). Rows up to 99, numbers up to 999,999.
+- **Clients**: menu "Undo" and "Score pad and counters" (free play, seated); the players panel shows minus/number/
+  plus in each row and the score pad below (a row per round, an empty "New" row, Total; tap a box to write; Clear
+  asks first). Android `ui/ScorePad.kt` (+ `ic_sym_undo`), web main.ts (`scorePad`, `counterControl`, `undoText`).
+  The web drawer no longer redraws every second (it swallowed taps); it redraws on each view.
+- Tests: core `UndoTest` (9). Web checked headlessly with real pointer events (counter, score, undo, toast).
+
+Checklist:
+- [ ] Menu: Undo after a move puts it back, and the other phone shows "<you> undid ...". Undo twice, then "nothing to undo".
+- [ ] Score pad and counters: + and − on each player; write a score in New; edit and blank a box; Clear asks first; Undo brings it back.
+- [ ] A guest (Android and browser) sees the same pad and counters and can change them.
+- [ ] Seven players: the pad's columns still fit on an upright phone.

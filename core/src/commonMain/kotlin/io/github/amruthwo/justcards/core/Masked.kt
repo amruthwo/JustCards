@@ -67,7 +67,7 @@ class Masker {
                 }
             })
         }
-        val state = GameState(view.seq, 0, 0, cards.filterKeys { it in seen }, fixed, view.players)
+        val state = GameState(view.seq, 0, 0, cards.filterKeys { it in seen }, fixed, view.players, vars = view.vars)
         previous = state
         return state
     }

@@ -12,6 +12,7 @@ import io.github.amruthwo.justcards.core.Bots
 import io.github.amruthwo.justcards.core.Engine
 import io.github.amruthwo.justcards.core.Freestyle
 import io.github.amruthwo.justcards.core.FreePlay
+import io.github.amruthwo.justcards.core.Timeline
 import io.github.amruthwo.justcards.core.Game
 import io.github.amruthwo.justcards.core.GameState
 import io.github.amruthwo.justcards.core.Games
@@ -48,6 +49,7 @@ object HostTable {
     private val io = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private lateinit var start: GameState
     private val actions = mutableListOf<Action>()
+    private val timeline = Timeline(GameState.freestyle(0, emptyList()))
     /** Every guest at this table, seated or waiting (not the host). */
     private val roster = LinkedHashMap<String, Player>()
     /** When each seated player sat down, for "longest seated out". */
@@ -261,7 +263,9 @@ object HostTable {
         val admin = action is Action.Join || action is Action.Leave || action is Action.Rename
         if (_paused.value && !admin) return Outcome.Rejected(pausedReason)
         if (action is Action.Leave) { roster.remove(action.player); _waiting.value = _waiting.value - action.player; since.remove(action.player) }
-        val o = Engine.apply(_table.value.state, action)
+        // The timeline keeps the steps Undo can take back; a table set any other way (new game, save, handover) starts it again.
+        if (timeline.state !== _table.value.state) timeline.reset(_table.value.state)
+        val o = timeline.apply(action)
         if (o is Outcome.Applied) {
             when (action) {
                 is Action.Join -> roster[action.player.id] = action.player

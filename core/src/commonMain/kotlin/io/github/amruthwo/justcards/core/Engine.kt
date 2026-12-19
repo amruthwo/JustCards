@@ -29,13 +29,18 @@ object Engine {
     }
 
     /** Replays [actions] from [start]; throws if any is rejected (a corrupt save). */
-    fun replay(start: GameState, actions: List<Action>, rules: Rules = Games.byId(start.game)): GameState =
-        actions.fold(start) { s, a ->
-            when (val o = apply(s, a, rules)) {
-                is Outcome.Applied -> o.state
-                is Outcome.Rejected -> error("replay failed at seq ${s.seq}: ${o.reason.code}")
-            }
+    fun replay(start: GameState, actions: List<Action>, rules: Rules = Games.byId(start.game)): GameState {
+        // Through a timeline, so an Undo in the save takes back the step before it as it did at the table.
+        val t = Timeline(start)
+        for (a in actions) {
+            val o = t.apply(a, rules)
+            if (o is Outcome.Rejected) error("replay failed at seq ${t.state.seq}: ${o.reason.code}")
         }
+        return t.state
+    }
+
+    /** Undo needs the steps before, which a [Timeline] keeps: the engine alone can't. */
+    private val needsTimeline = Reason("no_undo", "Undo needs the table's history.")
 
     /** Turns cards named by position into cards named by id (returns the action, or a [Reason] if a position is wrong). */
     private fun resolve(s: GameState, a: Action): Any {
@@ -77,6 +82,9 @@ object Engine {
             is Action.Leave -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
             is Action.Rename -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
             is Action.Pile -> FreePlay.validate(s, a)
+            // Only free play has a score pad: a game keeps its own scoresheet in the same vars.
+            is Action.Score, is Action.Counter -> if (s.game != Freestyle.id) GameRules.notInThisGame else ScorePad.validate(s, a)
+            is Action.Undo -> Undo.check(s, a.by) ?: needsTimeline
             is Action.Choose -> null // the game checks its own choices
         }
     }
@@ -169,6 +177,8 @@ object Engine {
             next to Summary("leave", a.by, from = hand?.id, to = GameState.DISCARD, count = hand?.cards?.size ?: 0)
         }
         is Action.Pile -> FreePlay.perform(s, a)
+        is Action.Score, is Action.Counter -> ScorePad.perform(s, a)
+        is Action.Undo -> error("handled by Timeline")
         is Action.Choose -> error("handled by the game")
     }
 

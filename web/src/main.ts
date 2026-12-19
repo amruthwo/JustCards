@@ -4,7 +4,7 @@ import { Connection, ConnState, randomId } from "./connection";
 import { fitDialogs } from "./dialogs";
 import { avatarColor, SuitCode, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
-import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
+import { Action, DECK, DISCARD, GameGuide, handId, Option, Player, PlayerView, Summary, TABLE, ZoneView } from "./protocol";
 import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
 import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
@@ -218,6 +218,7 @@ function draw(last: PlayerView["last"] | null = null) {
 
 /** The game's status line, hint and rules button; hidden at a free-play table. */
 function drawGame() {
+  if ((document.getElementById("playersDialog") as HTMLDialogElement | null)?.open) renderPlayers();
   renderSide(); // the side panel follows every change (it redraws the table only when it opens or closes)
   const g = view?.game;
   const box = $("game");
@@ -980,6 +981,8 @@ function effects(prev: PlayerView, v: PlayerView) {
   // Sounds follow the setting; pop-ups and confetti always show.
   const play = (n: SoundName, volume?: number) => { if (prefs.sound) playSound(n, volume); };
   const t = v.last?.type;
+  // Free play's Undo: everyone is told who took back what.
+  if (v.seq !== prev.seq && t === "undo" && v.last) toast(undoText(v, v.last));
   if (v.seq !== prev.seq) {
     for (const q of cuesFor(t, v.last?.count ?? 0, tokens.motion.dealStaggerMs, v.last?.by, v.last?.from, v.last?.to, me)) {
       const cue = q;
@@ -1219,7 +1222,8 @@ function openPlayers() {
   renderPlayers();
   if (!d.open) d.showModal();
   clearInterval(playersTimer);
-  playersTimer = window.setInterval(() => { if (d!.open) renderPlayers(); }, 1000);
+  // Only while a Nudge counts down: redrawing every second would swallow taps on the counters and the score pad.
+  playersTimer = window.setInterval(() => { if (d!.open && [...nudgedAt.values()].some((t) => Date.now() - t < NUDGE_GAP + 1000)) renderPlayers(); }, 1000);
 }
 
 function renderPlayers() {
@@ -1243,6 +1247,8 @@ function renderPlayers() {
 function fillPlayers(box: HTMLElement) {
   if (!view) return;
   const g = view.game;
+  // Free play: a counter in each row and the score pad below, for anyone seated to change.
+  const pad = !g && view.players.some((p) => p.id === me);
   const online = view.online ? new Set(view.online) : null;
   view.players.forEach((p, i) => {
     const bot = p.id.startsWith("cpu-");
@@ -1259,6 +1265,7 @@ function fillPlayers(box: HTMLElement) {
     const sub = document.createElement("span"); sub.className = "small"; sub.textContent = details;
     text.append(name, sub);
     row.append(av, text);
+    if (pad) row.append(counterControl(p));
     // Nudge: a person (not a computer) whose turn it is, not you; the solo page has nobody to nudge.
     if (turn && p.id !== me && !bot && conn.nudge && view!.players.some((x) => x.id === me)) {
       const wait = Math.ceil((NUDGE_GAP - (Date.now() - (nudgedAt.get(p.id) ?? 0))) / 1000);
@@ -1270,8 +1277,114 @@ function fillPlayers(box: HTMLElement) {
     box.append(row);
   });
   const note = document.createElement("p"); note.className = "small"; note.textContent = "Nudge rings whoever's turn it is, to remind them.";
-  if (conn.nudge && view.players.some((x) => x.id === me)) box.append(note);
+  if (conn.nudge && view.players.some((x) => x.id === me) && g) box.append(note);
   scoresheet(box);
+  if (pad) scorePad(box);
+}
+
+// ---------------------------------------------------------------- free play's score pad and counters
+const padVars = () => view?.vars ?? {};
+const boxes = (p: string): string[] => { const s = padVars()[`sheet:${p}`]; return s ? s.split(",") : []; };
+const padRounds = () => Math.max(0, ...(view?.players ?? []).map((p) => boxes(p.id).length));
+const padTotal = (p: string) => boxes(p).reduce((a, b) => a + (parseInt(b, 10) || 0), 0);
+const PAD_MAX = 999999;
+
+/** What the table is told after an undo: who took back what. Mirrors undoText() in ScorePad.kt. */
+function undoText(v: PlayerView, s: Summary): string {
+  const who = v.players.find((p) => p.id === s.by)?.name ?? "Someone";
+  const n = s.count, cards = n === 1 ? "a card" : `${n} cards`;
+  const what: Record<string, string> = {
+    move: n > 0 ? `moving ${cards}` : "the last move", draw: n > 0 ? `moving ${cards}` : "the last move", deal: "the deal",
+    flip: n > 0 ? `turning ${cards}` : "the flip", shuffle: "the shuffle", gather: "collecting the cards", sort: "sorting a hand",
+    reorder: "sorting a hand", pile: "the change to a pile", turnover: "the change to a pile", score: "a score", counter: "a counter",
+  };
+  return `${who} undid ${what[s.undid ?? ""] ?? "the last move"}`;
+}
+
+/** A player's counter in their row of the players list: minus, the number, plus. Mirrors CounterControl. */
+function counterControl(p: Player): HTMLElement {
+  const box = document.createElement("div"); box.className = "counter";
+  const v = padVars()[`count:${p.id}`];
+  const minus = button("−", () => act({ type: "counter", by: me, player: p.id, add: -1 }));
+  const plus = button("+", () => act({ type: "counter", by: me, player: p.id, add: 1 }));
+  minus.className = plus.className = "tonal round";
+  minus.setAttribute("aria-label", `Take one from ${p.name}`); plus.setAttribute("aria-label", `Add one for ${p.name}`);
+  const n = document.createElement("span"); n.className = "count" + (v === undefined ? " none" : ""); n.textContent = v ?? "0";
+  box.append(minus, n, plus);
+  return box;
+}
+
+/** A column per player, a row per round and an empty row for the next; tap a box to write in it. Mirrors ScorePadSheet. */
+function scorePad(box: HTMLElement) {
+  if (!view) return;
+  const players = view.players, rounds = padRounds();
+  const head = document.createElement("div"); head.className = "row";
+  const h = document.createElement("h3"); h.textContent = "Score pad";
+  head.append(h);
+  if (rounds > 0) { const c = button("Clear", () => confirmClearPad()); c.className = "quiet"; head.append(c); }
+  const t = document.createElement("table"); t.className = "sheet pad";
+  const top = t.insertRow();
+  top.insertCell().textContent = "Round";
+  players.forEach((p, i) => { const c = top.insertCell(); c.append(avatar(p.emoji, p.color, i)); c.title = p.name; });
+  for (let r = 0; r <= rounds; r++) {
+    const row = t.insertRow();
+    row.insertCell().textContent = r === rounds ? "New" : String(r + 1);
+    players.forEach((p) => {
+      const v = boxes(p.id)[r] ?? "";
+      const b = button(v || (r === rounds ? "+" : "–"), () => editScore(p, r));
+      b.className = "box" + (v ? "" : " blank");
+      b.setAttribute("aria-label", `${p.name}, round ${r + 1}: ${v || "blank"}`);
+      row.insertCell().append(b);
+    });
+  }
+  if (rounds > 0) {
+    const total = t.insertRow(); total.className = "total";
+    total.insertCell().textContent = "Total";
+    players.forEach((p) => { total.insertCell().textContent = String(padTotal(p.id)); });
+  }
+  box.append(head, t);
+}
+
+function editScore(p: Player, r: number) {
+  let d = document.getElementById("scoreDialog") as HTMLDialogElement | null;
+  if (!d) { d = document.createElement("dialog"); d.id = "scoreDialog"; document.body.append(d); }
+  d.innerHTML = "";
+  const old = boxes(p.id)[r] ?? "";
+  const h = document.createElement("h2"); h.textContent = `${p.name}, round ${r + 1}`;
+  const form = document.createElement("form");
+  const input = document.createElement("input");
+  input.type = "text"; input.inputMode = "numeric"; input.pattern = "-?[0-9]*"; input.value = old; input.maxLength = 8;
+  input.setAttribute("aria-label", "Score");
+  const note = document.createElement("p"); note.className = "small"; note.textContent = "Leave it empty to clear the box. Use a minus sign for points lost.";
+  const row = document.createElement("div"); row.className = "row end";
+  const save = document.createElement("button"); save.type = "submit"; save.className = "primary"; save.textContent = "Save";
+  row.append(button("Cancel", () => d!.close()), save);
+  form.append(input, note, row);
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const txt = input.value.trim();
+    const n = txt === "" ? undefined : Number(txt);
+    if (n !== undefined && (!Number.isInteger(n) || Math.abs(n) > PAD_MAX)) { input.setCustomValidity("A whole number, please"); input.reportValidity(); return; }
+    if (txt !== old) act(n === undefined ? { type: "score", by: me, player: p.id, round: r } : { type: "score", by: me, player: p.id, round: r, value: n });
+    d!.close();
+  };
+  input.oninput = () => input.setCustomValidity("");
+  d.append(h, form);
+  d.showModal();
+  input.focus(); input.select();
+}
+
+function confirmClearPad() {
+  let d = document.getElementById("clearPadDialog") as HTMLDialogElement | null;
+  if (!d) { d = document.createElement("dialog"); d.id = "clearPadDialog"; document.body.append(d); }
+  d.innerHTML = "";
+  const h = document.createElement("h2"); h.textContent = "Clear the score pad?";
+  const p = document.createElement("p"); p.textContent = "Every round goes, for everyone. Undo brings it back.";
+  const row = document.createElement("div"); row.className = "row end";
+  const yes = button("Clear", () => { act({ type: "score", by: me, clear: true }); d!.close(); }); yes.className = "primary";
+  row.append(button("Cancel", () => d!.close()), yes);
+  d.append(h, p, row);
+  d.showModal();
 }
 
 /** A game that keeps a scoresheet (vars "sheet:<player>", one score per round): a row per round, a column per player. */
@@ -1326,6 +1439,8 @@ function menuEntries(): ([string, string, () => void] | null)[] {
   const out: ([string, string, () => void] | null)[] = [];
   if (view && !view.game && view.players.some((p) => p.id === me)) {
     out.push(
+      ["Undo", "undo", () => act({ type: "undo", by: me })],
+      ["Score pad and counters", "format_list_numbered", openPlayers],
       ["Sort by suit", "sort", () => act({ type: "sort", by: me, zone: handId(me), mode: "suit" })],
       ["Sort by rank", "format_list_numbered", () => act({ type: "sort", by: me, zone: handId(me), mode: "rank" })],
       ["Collect all cards and shuffle", "shuffle", () => { act({ type: "gather", by: me }); act({ type: "shuffle", by: me, zone: DECK }); }],
