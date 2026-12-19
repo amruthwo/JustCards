@@ -906,7 +906,8 @@ Bridge, each with tests, headless checks at phone/tablet/table-screen sizes, the
 ## Before the next release (user notes 2026-12-19)
 
 Do alongside the games; all must be in the release that ships them.
-- Card drag feel: "the card floating on top / snap behind seems to have reverted, less smooth and instantaneous".
+- (Resolved 2026-12-19: the user says it feels good again, probably a passing hiccup. Only if it comes back:)
+  Card drag feel: "the card floating on top / snap behind seems to have reverted, less smooth and instantaneous".
   No change to drag or animation code was found between 0.3.4 and 0.4.2 (only additions: the deck-hold watcher on
   Android, which acts only on touches that start on the deck; places in the layout cache keys, stable). User: S24
   app, reordering the hand. Code read 2026-12-19 (TableView drag, painter remember, host act path): still nothing.
