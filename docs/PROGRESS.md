@@ -986,3 +986,30 @@ Released v0.5.0 2026-12-19 (versionCode 14, APK sha256 35053fb3…, same signing
 Golf, Tee Time and Bridge went out without a device test (the user chose to release now): their checklist above
 still stands, and fixes go into 0.5.x.
 
+
+## Free play redesign: decided 2026-12-19 (feedback round, group 4), not built
+
+The user's answers:
+- **Placement: snap to spots.** The middle of the table is an invisible grid; dropping a card on an empty spot starts
+  a pile there, and whole piles can be dragged to another spot. Every screen shows the same arrangement, scaled.
+- **Pile looks: all four.** Squared stack (top card and a count), fanned row, fanned column, and per pile which way
+  new cards land (face up or down) plus turning the whole pile over.
+- **Own areas: yes, with rows.** A face-up area in front of each seat; everyone sees it, only its owner moves cards
+  out of it (melds, won tricks, laid-down sets).
+- **Extras: all four.** Choose the deck (52, jokers, two decks, 32-card, tarot, Switcheroo, Tee Time, pack decks),
+  Undo (the table says who undid what), Save a layout (name a setup with its piles and deal counts; later a pack
+  game in the deck builder), Score pad and counters (score sheet for any game, counters or chips per player).
+
+Proposed plan (to confirm before building):
+- Engine: spots are zones "spot:<col>,<row>" made on the first drop and removed when empty (deck and discard stay);
+  zone vars for the look and the landing face. Own areas: zones "area:<player>:<row>", up to 3 rows. A new action
+  to change a pile's look, turn it over, or move it whole. Protocol 4 (the host serves the web client, so only
+  Android guests need the update).
+- Grid: 6 x 3 spots on a phone held upright, 8 x 3 on its side and on tablets, 10 x 4 on a table screen; a layout
+  made on a bigger grid is kept, and spots that don't fit a small screen show in a scrolling strip.
+- Undo: the host keeps the last 20 table states; Undo goes back one, with a toast for everyone.
+- Score pad: the players panel's scoresheet (vars sheet:<id>) with an editable row per round; counters as +/- per
+  player in the same panel.
+- Saved layouts: kept on the host's device, listed under Free play in Choose a game.
+- Order: part 1 spots, looks, own areas, choose the deck; part 2 undo, score pad and counters; part 3 saved
+  layouts. Each part on both clients, with tests and measured checks at every size.
