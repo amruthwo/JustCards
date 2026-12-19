@@ -78,6 +78,22 @@ sealed interface Action {
     data class Leave(override val by: String, val player: String) : Action
 
     /**
+     * Free play (protocol 4): change a whole pile, [zone]. [look] "stack", "row" or "column"; [up] how cards put on it
+     * from now on lie (true face up); [turn] turns the whole pile over (the bottom card comes to the top, every card
+     * flipped); [to] moves it: to a free place on the table ("spot:<col>,<row>") or onto another zone (a pile, an area
+     * row, your hand), where its cards go on top with their faces as they are. At least one of these.
+     */
+    @Serializable @SerialName("pile")
+    data class Pile(
+        override val by: String,
+        val zone: String,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val look: String? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val up: Boolean? = null,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val turn: Boolean = false,
+        @EncodeDefault(EncodeDefault.Mode.NEVER) val to: String? = null,
+    ) : Action
+
+    /**
      * A move only the current game understands: "ask" (with [target] and [value], Go Fish), "bet" ([value]), "hit",
      * "stand", "suit" ([value] S, H, C or D), "pass", "next"... The game checks and performs it.
      */

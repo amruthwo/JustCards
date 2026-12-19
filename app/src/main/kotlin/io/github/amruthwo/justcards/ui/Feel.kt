@@ -67,7 +67,7 @@ object Feel {
             count == 2 -> listOf(Cue(Sound.CARD), Cue(Sound.CARD, 90))
             else -> listOf(Cue(Sound.RIFFLE))
         }
-        "gather", "sort" -> listOf(Cue(Sound.RIFFLE, volume = 0.7f))
+        "gather", "sort", "turnover" -> listOf(Cue(Sound.RIFFLE, volume = 0.7f))
         "reorder" -> listOf(Cue(Sound.CARD, volume = 0.5f))
         "shuffle" -> listOf(Cue(Sound.SHUFFLE))
         "bet" -> listOf(Cue(Sound.BET))

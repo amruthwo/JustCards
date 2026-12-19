@@ -33,7 +33,29 @@ data class TableAreas(
     val extra: Map<String, Rect> = emptyMap(),
     /** Seats round the edge of a table screen ([TableLayout] "ring"): the seat names' text size in px, else 0. */
     val ringText: Float = 0f,
+    /** Free play: each pile's handle (its count; tap for the pile menu, drag to move the pile). */
+    val chips: Map<String, Rect> = emptyMap(),
+    /** Free play: the grid of places, for dropping on an empty one. */
+    val grid: Grid? = null,
+    /** Free play: where a card dropped starts a new row of your area, and that row's zone id. */
+    val newRow: Pair<String, Rect>? = null,
+    /** Free play: the strip of piles beyond this screen's grid, and how far it can scroll (px). */
+    val strip: Rect? = null,
+    val stripMax: Float = 0f,
 )
+
+/**
+ * Free play's grid of places: [cols] x [rows] cells of [cellW] x [cellH] from ([left], [top]); a card of width [cw]
+ * lies at the top middle of its cell. Mirrors Grid in web/src/table.ts.
+ */
+data class Grid(val left: Float, val top: Float, val cellW: Float, val cellH: Float, val cols: Int, val rows: Int, val cw: Float) {
+    fun card(c: Int, r: Int, aspect: Float) = Rect(left + c * cellW + (cellW - cw) / 2, top + r * cellH, left + c * cellW + (cellW + cw) / 2, top + r * cellH + cw * aspect)
+    /** The cell under [p], if any. */
+    fun cellAt(p: Offset): Pair<Int, Int>? {
+        val c = ((p.x - left) / cellW).toInt(); val r = ((p.y - top) / cellH).toInt()
+        return if (p.x >= left && p.y >= top && c in 0 until cols && r in 0 until rows) c to r else null
+    }
+}
 
 /**
  * Lays out every card of [state] for the player [me] in a [w] x [h] px area: other players along the top, the
@@ -62,8 +84,10 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
      * [places]: on a table screen, where people moved seats to match where they really sit (player id to place
      * round the edge, [Seats.arrange]); empty keeps turn order.
      */
-    fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false, places: Map<String, Int> = emptyMap()): Pair<Map<Int, Slot>, TableAreas> {
+    fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false, places: Map<String, Int> = emptyMap(), scroll: Float = 0f): Pair<Map<Int, Slot>, TableAreas> {
+        spanL = 0f; spanR = w
         Solitaire.of(state.game)?.let { return solitaire(state, it) }
+        if (game == null && state.game == io.github.amruthwo.justcards.core.Freestyle.id) return freePlay(state, selected, ccw, places, scroll)
         if (game?.vars?.get("layout") == "golf" || state.vars["layout"] == "golf") return golf(state, game?.vars ?: state.vars, ccw, places)
         val seated = state.handOf(me) != null
         handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
@@ -207,6 +231,260 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
 
         return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
+    }
+
+    /**
+     * Free play: the middle is a grid of places, 6 x 3 on a phone held upright, 8 x 3 on its side or a tablet, 10 x 4 on
+     * a table screen ([gridSize]). Each pile lies at its cell as a stack (top card, a count), a row running right over
+     * the empty cells beside it, or a column running down. Piles beyond this grid go in a strip under it that
+     * scrolls sideways ([scroll] px). Your area (up to three rows) lies just above your hand, or beside the grid on
+     * a screen on its side; the others' sit small at their seats. Mirrors freePlay() in web/src/table.ts.
+     */
+    private fun freePlay(state: GameState, selected: Set<Int>, ccw: Boolean, places: Map<String, Int>, scroll: Float): Pair<Map<Int, Slot>, TableAreas> {
+        val fp = io.github.amruthwo.justcards.core.FreePlay
+        val slots = HashMap<Int, Slot>(state.cards.size * 2)
+        val seated = state.handOf(me) != null
+        val ring = !seated && w >= dp(600f) && h >= dp(440f) && state.players.isNotEmpty()
+        // On its side (not a table screen): the others sit in a column down the left (and the right, when watching),
+        // your area takes a column on the right, and your hand peeks up from the bottom edge between them.
+        val side = landscape && !ring
+        handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
+        // Your hand peeks up from the bottom edge (its lower index off screen; all of it a fifth off on its side).
+        handTop = if (!seated) h + handH * 0.2f else if (side) h - handH * 0.8f - pad * 0.5f else h - handH * 0.92f - pad * 0.5f
+        val handRect = Rect(0f, handTop - handH * 0.2f, w, h.coerceAtLeast(handTop - handH * 0.2f))
+        val others = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
+            .let { if (ccw) it.reversed() else it }
+        // Cards in the others' hands are only backs: small enough to leave the middle room, smaller still when the seats
+        // take two rows.
+        val crowded = !ring && !side && others.size > 1 && w / others.size < dp(100f)
+        val seatCard = minOf(handW * 0.82f, dp(104f), h * 0.16f / aspect) * if (crowded) 0.75f else 1f
+        cardW = seatCard
+        val small = min(seatCard * 0.42f, dp(44f))
+        val hasOwned = state.zones.any { fp.areaOf(it.id)?.first.let { o -> o != null && o != me } }
+        val ringText = if (ring) (2.2f * min(w, h) / 100f).coerceIn(dp(15f), dp(32f)) else 0f
+        val labelH = if (ring) ringText * 1.6f + dp(4f) else dp(24f)
+        // The others' areas overlap the bottom of their (face-down) hand a little.
+        val rowH0 = if (others.isEmpty()) 0f else seatCard * aspect * 0.62f + labelH + dp(4f) + if (hasOwned) small * aspect * 0.6f + dp(2f) else 0f
+        val seats = HashMap<String, Rect>()
+        val sideW = if (side && (others.isNotEmpty() || seated)) min(w * 0.22f, dp(200f)) else 0f
+        var leftCol = false; var rightCol = seated && side
+        var seatsH = 0f
+        var ringW = 0f
+        if (ring) {
+            ringW = max(dp(150f), min(w * (if (others.size <= 4) 0.22f else 0.17f), dp(340f)))
+            val placed = Seats.arrange(others.map { it.id }, places)
+            others.forEach { p -> seats[p.id] = ringSeat(placed.indexOf(p.id), others.size, ringW, rowH0) }
+        } else if (side) {
+            // Seated: everyone down the left. Watching: half down each side.
+            val left = if (seated) others else others.take((others.size + 1) / 2)
+            val right = others.drop(left.size)
+            for ((col, ps) in listOf(0 to left, 1 to right)) {
+                if (ps.isEmpty()) continue
+                if (col == 0) leftCol = true else rightCol = true
+                val rh = min(rowH0, (h - pad) / ps.size)
+                val x = if (col == 0) 0f else w - sideW
+                ps.forEachIndexed { i, p -> seats[p.id] = Rect(x, pad / 2 + i * rh, x + sideW, pad / 2 + (i + 1) * rh) }
+            }
+        } else {
+            // Along the top; two rows when crowded (seats narrower than 100dp). Mirrors the other layouts.
+            val rows = if (crowded) 2 else 1
+            val perRow = (others.size + rows - 1) / rows
+            val seatW = w / max(1, perRow)
+            others.forEachIndexed { i, p ->
+                val row = i / perRow; val col = i % perRow
+                val inRow = if (row == rows - 1) others.size - row * perRow else perRow
+                val left = (w - inRow * seatW) / 2 + col * seatW
+                seats[p.id] = Rect(left, row * rowH0, left + seatW, (row + 1) * rowH0)
+            }
+            seatsH = if (others.isEmpty()) 0f else rows * rowH0
+        }
+        // The others' hands: small fans of backs under their names.
+        for (p in others) {
+            val r = seats[p.id] ?: continue
+            val z = state.handOf(p.id) ?: continue
+            val ow = min(seatCard * 0.5f, r.width * 0.5f)
+            val n = z.cards.size
+            val step = if (n <= 1) 0f else min(ow * 0.32f, (r.width - pad * 2 - ow) / (n - 1))
+            val total = step * (n - 1) + ow
+            z.cards.forEachIndexed { k, c -> slots[c.id] = Slot(r.center.x - total / 2 + k * step, r.top + labelH, ow, 0f, 10f + k, z.id, k) }
+        }
+        if (side && seated) { spanL = if (leftCol) sideW else 0f; spanR = w - sideW }
+        state.handOf(me)?.let { z -> fan(z.id, z.cards.map { it.id }, handTop, selected, slots) }
+        val bottom = if (seated) handRect.top - pad else h - pad
+        val inner = when {
+            ring -> Rect(ringW + pad * 2, rowH0 + pad * 2, w - ringW - pad * 2, h - rowH0 - pad * 2)
+            side -> Rect((if (leftCol) sideW else 0f) + pad, pad, w - (if (rightCol) sideW else 0f) - pad, bottom)
+            else -> Rect(pad, seatsH + pad, w - pad, bottom)
+        }
+        val (cols, rows) = gridSize(seated, ring)
+        val onGrid = state.zones.filter { fp.onGrid(it) || (it.id == GameState.TABLE && it.cards.isNotEmpty()) }
+        // Where each pile lies; an old table's row (from a save before 0.6) takes the first free place.
+        val cells = LinkedHashMap<String, Pair<Int, Int>>()
+        for (z in onGrid) fp.cellOf(z)?.let { cells[z.id] = it }
+        onGrid.filter { it.id !in cells }.forEach { z ->
+            val used = cells.values.toSet()
+            (0 until fp.ROWS).flatMap { r -> (0 until fp.COLS).map { c -> c to r } }.firstOrNull { it !in used }?.let { cells[z.id] = it }
+        }
+        val inside = cells.filterValues { (c, r) -> c < cols && r < rows }
+        val outside = cells.filterValues { (c, r) -> c >= cols || r >= rows }.entries.sortedWith(compareBy({ it.value.second }, { it.value.first })).map { it.key }
+        val stripRows = if (outside.isEmpty()) 0 else 1
+        val myRows = state.zones.filter { fp.areaOf(it.id)?.first == me }.sortedBy { fp.areaOf(it.id)!!.second }
+        val freeRow = (0 until fp.AREA_ROWS).firstOrNull { r -> myRows.none { fp.areaOf(it.id)!!.second == r } }
+        // Rows shown in your area: yours, and an empty one to drop on while there is room for another.
+        val bandRows = if (!seated) 0 else myRows.size + if (freeRow != null) 1 else 0
+        val overlap = 0.45f // each row shows the top of the cards before it
+        val gapY = dp(6f)
+        val gridW = inner.width
+        val totalRows = rows + stripRows
+        val bandK = if (bandRows == 0 || side) 0f else 0.9f * (1 + overlap * (bandRows - 1))
+        val bandW = if (side) sideW - pad * 1.5f else inner.width
+        val maxW = if (seated) dp(104f) else if (ring) dp(160f) else dp(132f)
+        // A pile nearly fills its place (a small gap to the next): on an upright phone the six columns set the size.
+        val cw = minOf(gridW / cols - dp(5f), ((inner.height - totalRows * gapY - (if (bandK > 0f) pad else 0f)) / (totalRows + bandK)) / aspect, maxW)
+        cardW = cw
+        val ch = cw * aspect
+        val cellW = gridW / cols
+        val cellH = ch + gapY
+        // Room to spare (few seats): the grid sits in the middle of it rather than against the top.
+        val spare = inner.height - totalRows * cellH - (if (bandK > 0f) bandK * ch + pad else 0f)
+        val gridTop = inner.top + max(0f, spare) / 2
+        val grid = Grid(inner.left, gridTop, cellW, cellH, cols, rows, cw)
+        val chipH = dp(20f)
+        val chips = HashMap<String, Rect>()
+        val extra = HashMap<String, Rect>()
+
+        fun chipAt(x: Float, bottom: Float, zone: String) { chips[zone] = Rect(x - dp(24f), bottom - chipH - dp(3f), x + dp(24f), bottom - dp(3f)) }
+
+        // A pile at [at] (one card's place), with room to the right ([roomX]) or below ([roomY]) for a row or column.
+        fun pile(z: io.github.amruthwo.justcards.core.Zone, at: Rect, roomX: Float, roomY: Float, z0: Float) {
+            val n = z.cards.size
+            val look = fp.lookOf(z)
+            val ids = z.cards.map { it.id }
+            when {
+                look == fp.ROW && n > 1 -> {
+                    val step = min(cw * 0.55f, (roomX - cw) / (n - 1)).coerceAtLeast(0f)
+                    ids.forEachIndexed { i, id -> slots[id] = Slot(at.left + i * step, at.top - if (id in selected) ch * 0.12f else 0f, cw, 0f, z0 + i, z.id, i) }
+                    extra[z.id] = Rect(at.left, at.top, at.left + step * (n - 1) + cw, at.bottom)
+                    chipAt(at.center.x, at.bottom, z.id)
+                }
+                look == fp.COLUMN && n > 1 -> {
+                    val step = min(ch * 0.26f, (roomY - ch) / (n - 1)).coerceAtLeast(0f)
+                    ids.forEachIndexed { i, id -> slots[id] = Slot(at.left - if (id in selected) cw * 0.1f else 0f, at.top + i * step, cw, 0f, z0 + i, z.id, i) }
+                    extra[z.id] = Rect(at.left, at.top, at.right, at.top + step * (n - 1) + ch)
+                    chipAt(at.center.x, at.top + step * (n - 1) + ch, z.id)
+                }
+                else -> {
+                    val messy = z.id == GameState.DISCARD
+                    ids.forEachIndexed { i, id ->
+                        val nudge = min(i / 8, 4) * dp(0.8f)
+                        val rot = if (messy) ((id * 2654435761L) % 7 - 3).toFloat() else 0f
+                        slots[id] = Slot(at.left - nudge, at.top - nudge - if (id in selected && i == n - 1) ch * 0.08f else 0f, cw, rot, z0 + i, z.id, i, shown = n - 1 - i < 4)
+                    }
+                    extra[z.id] = at
+                    chipAt(at.center.x, at.bottom, z.id)
+                }
+            }
+        }
+
+        // The grid: a row runs right over empty cells, a column down, as many as it needs, as far as the grid goes.
+        // Piles claim cells in reading order, so a row and a column never run into the same cell.
+        val claimed = inside.values.toHashSet()
+        var deck = OFF
+        var discard = OFF
+        for ((zid, cell) in inside.entries.sortedWith(compareBy({ it.value.second }, { it.value.first }))) {
+            val z = state.zone(zid) ?: continue
+            val (c, r) = cell
+            val at = grid.card(c, r, aspect)
+            val n = z.cards.size
+            val look = fp.lookOf(z)
+            fun roomX(k: Int) = cellW * (k - 1) + cw + (cellW - cw) / 2
+            fun roomY(k: Int) = cellH * (k - 1) + ch
+            var right = 1
+            if (look == fp.ROW) while (c + right < cols && (c + right to r) !in claimed && roomX(right) < cw + (n - 1) * cw * 0.55f) { claimed += c + right to r; right++ }
+            var down = 1
+            if (look == fp.COLUMN) while (r + down < rows && (c to r + down) !in claimed && roomY(down) < ch + (n - 1) * ch * 0.26f) { claimed += c to r + down; down++ }
+            pile(z, at, roomX(right), roomY(down), 100f + (r * cols + c) * 2f)
+            if (zid == GameState.DECK) deck = at
+            if (zid == GameState.DISCARD) discard = at
+        }
+        // The strip: piles beyond this grid, one per cell, scrolled sideways.
+        var strip: Rect? = null
+        var stripMax = 0f
+        if (outside.isNotEmpty()) {
+            val top = gridTop + rows * cellH
+            strip = Rect(inner.left, top, inner.left + gridW, top + cellH)
+            stripMax = max(0f, outside.size * cellW - gridW)
+            val sx = scroll.coerceIn(0f, stripMax)
+            outside.forEachIndexed { i, zid ->
+                val z = state.zone(zid) ?: return@forEachIndexed
+                val x = inner.left + i * cellW + (cellW - cw) / 2 - sx
+                val at = Rect(x, top, x + cw, top + ch)
+                pile(z, at, cellW * 0.98f, ch, 900f + i * 2f)
+                // Out of the strip's view: not drawn, not a drop target.
+                if (at.right < strip.left || at.left > strip.right) {
+                    z.cards.forEach { c -> slots[c.id] = slots[c.id]!!.copy(shown = false) }
+                    extra.remove(zid); chips.remove(zid)
+                }
+                if (zid == GameState.DECK) deck = at
+                if (zid == GameState.DISCARD) discard = at
+            }
+        }
+
+        // Your area: rows of cards in front of you, each showing the tops of the cards of the row before.
+        var newRow: Pair<String, Rect>? = null
+        if (seated && bandRows > 0) {
+            val band = if (side) Rect(w - sideW + pad * 0.5f, pad, w - pad, h - pad)
+                else (inner.bottom - 0.9f * ch * (1 + overlap * (bandRows - 1))).let { top -> Rect(inner.left, top, inner.right, inner.bottom) }
+            val aw = if (side) minOf(band.width * 0.5f, band.height / (aspect * (1 + overlap * (bandRows - 1))), dp(104f)) else cw * 0.9f
+            val ah = aw * aspect
+            val stepY = ah * overlap
+            // On its side, the rows sit at the bottom of the column, nearest you.
+            val top = if (side) band.bottom - ah * (1 + overlap * (bandRows - 1)) else band.top
+            myRows.forEachIndexed { k, z ->
+                val y = top + k * stepY
+                val n = z.cards.size
+                val stack = fp.lookOf(z) == fp.STACK
+                val step = if (n <= 1 || stack) 0f else min(aw * 0.62f, (band.width - aw) / (n - 1))
+                z.cards.forEachIndexed { i, c ->
+                    val nudge = if (stack) min(i / 8, 4) * dp(0.8f) else 0f
+                    slots[c.id] = Slot(band.left + i * step - nudge, y - nudge - if (c.id in selected) ah * 0.1f else 0f, aw, 0f, 600f + k * 40 + i, z.id, i, shown = !stack || n - 1 - i < 4)
+                }
+                // Where a drop lands on this row: the part of it that shows.
+                extra[z.id] = Rect(band.left, y, band.right, y + if (k == bandRows - 1) ah else stepY)
+                // The handle at the end of the row's cards, on the part that shows (the top), not at the far edge.
+                val end = band.left + (n - 1).coerceAtLeast(0) * step + aw
+                val cx = if (end + dp(52f) <= band.right) end + dp(4f) else end - dp(50f)
+                chips[z.id] = Rect(cx, y + dp(2f), cx + dp(48f), y + dp(2f) + chipH)
+            }
+            if (freeRow != null) {
+                val y = top + myRows.size * stepY
+                newRow = fp.areaId(me, freeRow) to Rect(band.left, y, band.right, y + ah)
+            }
+        }
+
+        // The others' areas: small rows side by side under their hand, at their seat.
+        for ((pid, seat) in seats) {
+            if (pid == me) continue
+            var x = seat.left + dp(6f)
+            val y = seat.bottom - small * aspect - dp(2f)
+            for (z in state.zones.filter { fp.areaOf(it.id)?.first == pid }.sortedBy { it.id }) {
+                val n = z.cards.size
+                val zw = if (n <= 1) small else min(small + (n - 1) * small * 0.4f, seat.right - x - dp(6f)).coerceAtLeast(small)
+                val step = if (n <= 1) 0f else (zw - small) / (n - 1)
+                extra[z.id] = Rect(x, y, x + zw, y + small * aspect)
+                z.cards.forEachIndexed { i, c -> slots[c.id] = Slot(x + i * step, y, small, 0f, 300f + i, z.id, i) }
+                x += zw + dp(6f)
+            }
+        }
+        return slots to TableAreas(deck, discard, inner, handRect, seats, handW, cw, extra = extra, ringText = ringText,
+            chips = chips, grid = grid, newRow = newRow, strip = strip, stripMax = stripMax)
+    }
+
+    /** Free play's grid on this screen: 10 x 4 on a table screen (8 x 3 if it stands upright), 6 x 3 on a phone held upright, else 8 x 3. */
+    fun gridSize(seated: Boolean, ring: Boolean): Pair<Int, Int> = when {
+        ring -> if (w > h) 10 to 4 else 8 to 3
+        w < h && w < dp(600f) -> 6 to 3
+        else -> 8 to 3
     }
 
     /** Bridge: the dummy, once their hand is face up for everyone (vars "dummy"). */
@@ -554,10 +832,14 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     }
 
     /** Spacing of a fan of [n] cards: the step between cards and the left edge. */
+    /** The part of the width your hand fans across (free play on its side keeps it between the side columns). */
+    private var spanL = 0f
+    private var spanR = w
+
     private fun fanMetrics(n: Int): Pair<Float, Float> {
-        val room = w - pad * 2 - handW
+        val room = spanR - spanL - pad * 2 - handW
         val step = if (n <= 1) 0f else min(handW * 0.62f, room / (n - 1))
-        return step to (w - (step * (n - 1) + handW)) / 2
+        return step to spanL + (spanR - spanL - (step * (n - 1) + handW)) / 2
     }
 
     /** Where position [p] (0..n-1, fractional allowed) of a fan of [n] cards lies: x, y and rotation. */

@@ -119,7 +119,8 @@ class CustomGame(val pack: Pack) : Game {
         return if ((d.back["style"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "builtin" && d.back.size == 1) null else "pack/${p.key}/${d.id}"
     }
 
-    private fun deckCards(use: DeckUse, first: Int): List<Card> = when (use.deck) {
+    /** The cards of one deck entry, ids from [first] (free play uses it for a pack's deck). */
+    fun deckCards(use: DeckUse, first: Int): List<Card> = when (use.deck) {
         "builtin:standard" -> {
             val ranks = use.ranks?.toSet()
             val suits = use.suits?.toSet()

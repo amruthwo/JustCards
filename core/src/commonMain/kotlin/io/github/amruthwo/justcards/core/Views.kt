@@ -32,6 +32,8 @@ data class ZoneView(
     val visibility: Visibility,
     val owner: String? = null,
     val cards: List<CardView>,
+    /** The zone's own facts ([Zone.vars]): its place on the free-play grid, its look, how cards land on it. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val vars: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -105,7 +107,7 @@ object Views {
                     visibleIds += p.id
                     CardView(p.up, c.id, c.rank, c.suit, c.red, c.face)
                 } else CardView(p.up, back = state.cards[p.id]?.face?.let { io.github.amruthwo.justcards.core.pack.Packs.backOf(it) })
-            })
+            }, z.vars)
         }
         val filtered = last?.copy(cards = last.cards.filter { it in visibleIds })
         return PlayerView(state.seq, viewer, state.players, zones, filtered)

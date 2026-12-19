@@ -11,14 +11,16 @@ sealed interface Outcome {
 object Engine {
 
     /** Applies [raw] under [rules]: the state's own game unless given (freestyle for plain tables). */
-    fun apply(state: GameState, raw: Action, rules: Rules = Games.byId(state.game)): Outcome {
-        val action = when (val r = resolve(state, raw)) {
+    fun apply(given: GameState, raw: Action, rules: Rules = Games.byId(given.game)): Outcome {
+        val resolved = when (val r = resolve(given, raw)) {
             is Action -> r
             else -> return Outcome.Rejected(r as Reason)
         }
+        val game = rules as? Game
+        // Free play makes the pile an action puts cards on, if it isn't there yet.
+        val (state, action) = game?.prepare(given, resolved) ?: (given to resolved)
         validate(state, action)?.let { return Outcome.Rejected(it) }
         rules.check(state, action)?.let { return Outcome.Rejected(it) }
-        val game = rules as? Game
         val (next, summary) = if (action is Action.Choose) {
             game?.choose(state, action) ?: return Outcome.Rejected(GameRules.notInThisGame)
         } else perform(state, action)
@@ -74,12 +76,13 @@ object Engine {
             is Action.Join -> if (s.players.any { it.id == a.player.id }) Reasons.playerExists else null
             is Action.Leave -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
             is Action.Rename -> if (s.players.none { it.id == a.player }) Reasons.noPlayer else null
+            is Action.Pile -> FreePlay.validate(s, a)
             is Action.Choose -> null // the game checks its own choices
         }
     }
 
     /** Whether a card arriving in [zone] lies face up, unless the action says otherwise. */
-    private fun defaultUp(zone: Zone) = zone.kind == ZoneKind.TABLE || zone.kind == ZoneKind.DISCARD
+    private fun defaultUp(zone: Zone) = zone.vars["land"]?.let { it == "up" } ?: (zone.kind == ZoneKind.TABLE || zone.kind == ZoneKind.DISCARD)
 
     private fun perform(s: GameState, a: Action): Pair<GameState, Summary> = when (a) {
         is Action.Draw -> {
@@ -165,6 +168,7 @@ object Engine {
             }
             next to Summary("leave", a.by, from = hand?.id, to = GameState.DISCARD, count = hand?.cards?.size ?: 0)
         }
+        is Action.Pile -> FreePlay.perform(s, a)
         is Action.Choose -> error("handled by the game")
     }
 

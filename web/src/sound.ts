@@ -41,7 +41,7 @@ function baseCues(type: string | undefined, count: number, stagger: number): Cue
     case "deal": return Array.from({ length: Math.min(count, 12) }, (_, i) => c("draw", i * stagger, 0.6));
     case "draw": return Array.from({ length: Math.min(Math.max(count, 1), 6) }, (_, i) => c("draw", i * 80));
     case "move": case "flip": return count <= 1 ? [c("card")] : count === 2 ? [c("card"), c("card", 90)] : [c("riffle")];
-    case "gather": case "sort": return [c("riffle", 0, 0.7)];
+    case "gather": case "sort": case "turnover": return [c("riffle", 0, 0.7)];
     case "reorder": return [c("card", 0, 0.5)];
     case "shuffle": return [c("shuffle")];
     case "bet": return [c("bet")];

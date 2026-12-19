@@ -42,6 +42,9 @@ object Settings {
     val hostPlays: StateFlow<Boolean> = _hostPlays.asStateFlow()
     private val _rotation = MutableStateFlow(io.github.amruthwo.justcards.core.Rotation.STAY)
     val rotation: StateFlow<io.github.amruthwo.justcards.core.Rotation> = _rotation.asStateFlow()
+    private val _freeDeck = MutableStateFlow("standard")
+    /** The deck free play starts with ([io.github.amruthwo.justcards.core.FreePlay.choices]). */
+    val freeDeck: StateFlow<String> = _freeDeck.asStateFlow()
     private val _gameSort = MutableStateFlow("group")
     /** How the game list is ordered: "group", "name" or "players". */
     val gameSort: StateFlow<String> = _gameSort.asStateFlow()
@@ -92,6 +95,7 @@ object Settings {
         _rotation.value = runCatching { io.github.amruthwo.justcards.core.Rotation.valueOf(prefs.getString("rotation", "STAY")!!) }.getOrDefault(io.github.amruthwo.justcards.core.Rotation.STAY)
         _seatLimit.value = prefs.getInt("seatLimit", 0)
         _gameSort.value = prefs.getString("gameSort", "group") ?: "group"
+        _freeDeck.value = prefs.getString("freeDeck", "standard") ?: "standard"
         _adultPacks.value = prefs.getBoolean("adultPacks", false)
         _rememberPlayers.value = prefs.getBoolean("rememberPlayers", false)
         _turnAlert.value = prefs.getString("turnAlert", "click") ?: "click"
@@ -123,6 +127,7 @@ object Settings {
     fun setHostPlays(v: Boolean) { _hostPlays.value = v; prefs.edit().putBoolean("hostPlays", v).apply() }
     fun setRotation(v: io.github.amruthwo.justcards.core.Rotation) { _rotation.value = v; prefs.edit().putString("rotation", v.name).apply() }
     fun setAdultPacks(v: Boolean) { _adultPacks.value = v; prefs.edit().putBoolean("adultPacks", v).apply() }
+    fun setFreeDeck(v: String) { _freeDeck.value = v; prefs.edit().putString("freeDeck", v).apply() }
     fun setGameSort(v: String) { _gameSort.value = v; prefs.edit().putString("gameSort", v).apply() }
     fun setSeatLimit(v: Int) { _seatLimit.value = v; prefs.edit().putInt("seatLimit", v).apply() }
     /** How many seats the host chose for [game] with computer players (0 = the game's usual number). */

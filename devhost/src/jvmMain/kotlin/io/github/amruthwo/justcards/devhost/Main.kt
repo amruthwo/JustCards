@@ -62,7 +62,7 @@ object Host {
 
     private val sessions = ConcurrentHashMap<String, Session>()
     private val removed = ConcurrentHashMap.newKeySet<String>()
-    @Volatile var state = GameState.freestyle(System.nanoTime(), listOf(Player(HOST, "Desk", "🖥️", 6)))
+    @Volatile var state = io.github.amruthwo.justcards.core.FreePlay.table(System.nanoTime(), listOf(Player(HOST, "Desk", "🖥️", 6)))
     @Volatile var last: Summary? = null
     @Volatile var paused = false
     @Volatile var ccw = false
@@ -73,7 +73,7 @@ object Host {
 
     /** Starts [g] seating players by the shared rules (keep seats). */
     @Synchronized
-    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long, size: Int = g.fillTo) {
+    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long, size: Int = g.fillTo, deck: String? = null) {
         val host = state.players.firstOrNull { it.id == HOST } ?: Player(HOST, "Desk", "🖥️", 6)
         // The desk never moves on its own, so it stays out of games with computer players (they fill the seats).
         val seated = (if (g.computers) emptyList() else listOf(host)) + state.players.filter { it.id != HOST && it.id in roster }
@@ -81,7 +81,7 @@ object Host {
         val (players, rest) = io.github.amruthwo.justcards.core.Seating.next(seated, queue, g.players.last, io.github.amruthwo.justcards.core.Rotation.STAY, pinned = setOf(HOST))
         waiting = rest.map { it.id }
         val seats = io.github.amruthwo.justcards.core.Bots.fill(g, players, size)
-        state = if (g === Freestyle) GameState.freestyle(seed, seats) else g.setup(seed, seats)
+        state = if (g === Freestyle) io.github.amruthwo.justcards.core.FreePlay.table(seed, seats, deck) else g.setup(seed, seats)
         last = null
     }
 
@@ -227,7 +227,8 @@ private fun Application.module(webRoot: File) {
         post("/dev/ccw") { Host.ccw = call.receiveText().trim() == "1"; Host.broadcast(); call.respondText("ok") }
         post("/dev/pause") { Host.paused = call.receiveText().trim() == "1"; Host.broadcast(); call.respondText("ok") }
         post("/dev/remove") { Host.remove(call.receiveText().trim()); call.respondText("ok") }
-        post("/dev/new") { Host.state = GameState.freestyle(System.nanoTime(), Host.state.players); Host.last = null; Host.broadcast(); call.respondText("ok") }
+        // A new free-play table; body: a deck id (FreePlay.decks), or empty for the standard deck.
+        post("/dev/new") { Host.state = io.github.amruthwo.justcards.core.FreePlay.table(System.nanoTime(), Host.state.players, call.receiveText().trim().ifEmpty { null }); Host.last = null; Host.broadcast(); call.respondText("ok") }
         // Starts a game by id ("crazy-eights", "go-fish", "blackjack", "klondike", "freestyle"), seating everyone; body "id" or "id seed".
         post("/dev/game") {
             val parts = call.receiveText().trim().split(" ")

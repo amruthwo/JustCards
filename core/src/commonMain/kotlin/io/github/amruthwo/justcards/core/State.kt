@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+@file:OptIn(ExperimentalSerializationApi::class)
+
 package io.github.amruthwo.justcards.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -44,6 +48,11 @@ data class Zone(
     val layout: ZoneLayout,
     val owner: String? = null,
     val cards: List<Placed> = emptyList(),
+    /**
+     * Facts about the zone itself (protocol 4, free play): "cell" ("col,row" on the table's grid), "look" ("stack",
+     * "row" or "column") and "land" ("up" or "down": how cards put on it lie). Sent only when there are any.
+     */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val vars: Map<String, String> = emptyMap(),
 )
 
 @Serializable

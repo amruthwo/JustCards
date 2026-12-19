@@ -5,7 +5,7 @@ import { fitDialogs } from "./dialogs";
 import { avatarColor, SuitCode, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, PlayerView, TABLE, ZoneView } from "./protocol";
-import { Areas, layout, othersOf, Rect, Renderer, Slot, swapPlaces } from "./table";
+import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
 import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
@@ -73,6 +73,11 @@ fitDialogs();
 // ---------------------------------------------------------------- state
 let view: PlayerView | null = null;
 (globalThis as { jcView?: () => PlayerView | null }).jcView = () => view; // tools/webtest reads this
+// tools/webtest/freeplay.py measures the layout through this: the slots, and the areas with their maps as objects.
+(globalThis as { jcLayout?: () => unknown }).jcLayout = () => areas && {
+  slots, me, w: $("table").clientWidth, h: $("table").clientHeight,
+  areas: { ...areas, seats: Object.fromEntries(areas.seats), extra: Object.fromEntries(areas.extra), chips: Object.fromEntries(areas.chips ?? new Map()) },
+};
 (globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card, { dark: theme.dark }); // and this, to check card art
 // A card by its short name ("AS", "10H", "RJ", "tee/eagle"), as core Store.cover lists them: tools/make-store.py draws covers with it.
 (globalThis as { jcCardSvg?: (code: string) => string }).jcCardSvg = (code) => code === "back" ? backSvg(theme.card) : faceSvg(
@@ -82,6 +87,10 @@ let me = "";
 let selected = new Set<string>();
 let slots: Slot[] = [];
 let areas: Areas | null = null;
+/** Free play: how far the strip of piles beyond this screen's grid is scrolled. */
+let stripScroll = 0;
+/** Free play: on the table means a pile or a row of your own area (not another player's area). */
+const tableZone = (id: string) => view?.zones.find((z) => z.id === id)?.kind === "table" && (areaOf(id)?.[0] ?? me) === me;
 let theme: Theme = themeById(prefs.theme);
 const renderer = new Renderer($("cards"));
 onPacksLoaded(() => draw());
@@ -177,7 +186,9 @@ function describe(s: Slot): string {
     name = `${r} of ${suit}`;
   }
   if (s.zone === handId(me)) return `${name}, in your hand`;
-  if (s.zone === TABLE) return `${name}, on the table`;
+  if (s.zone === TABLE || s.zone.startsWith("spot:")) return `${name}, on the table`;
+  const ar = areaOf(s.zone);
+  if (ar) return ar[0] === me ? `${name}, in your area` : `${name}, in front of ${view?.players.find((p) => p.id === ar[0])?.name ?? "someone"}`;
   if (s.zone === DISCARD) return `${name}, discard pile`;
   if (s.zone === DECK) return `${name}, deck`;
   const zn = zoneName(s.zone);
@@ -193,7 +204,7 @@ function draw(last: PlayerView["last"] | null = null) {
   if (!view) return;
   const box = $("table");
   const w = box.clientWidth, h = box.clientHeight;
-  const out = layout(view, me, w, h, selected, prefs.places);
+  const out = layout(view, me, w, h, selected, prefs.places, stripScroll);
   slots = out.slots; areas = out.areas;
   renderer.maxW = areas.handW;
   const from = last ? zoneRect(last.from) : null;
@@ -264,13 +275,15 @@ async function openGuide() {
 
 function drawLabels() {
   if (!view || !areas) return;
+  $("chips").innerHTML = "";
   const z = (id: string) => view!.zones.find((x) => x.id === id);
   const place = (el: HTMLElement, r: Rect) => { el.style.transform = `translate(${r.x}px, ${r.y}px)`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`; };
   place($("deckOutline"), areas.deck);
   place($("discardOutline"), areas.discard);
   // Kings in the Corner: the pile below the deck covers its label; the status line gives the count.
-  $("deckLabel").textContent = view.game?.vars.layout === "tricks" ? (view.game.id === "oh-hell" ? "Trump" : "Kitty") : view.game?.vars.layout === "corners" ? "" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
-  $("discardLabel").textContent = `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
+  const free = !!areas.grid;
+  $("deckLabel").textContent = free ? "" : view.game?.vars.layout === "tricks" ? (view.game.id === "oh-hell" ? "Trump" : "Kitty") : view.game?.vars.layout === "corners" ? "" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
+  $("discardLabel").textContent = free ? "" : `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
   $("discardLabel").textContent = view.game?.id === "blackjack" ? `Used · ${z(DISCARD)?.cards.length ?? 0}` : $("discardLabel").textContent;
   const seats = $("seats");
   seats.innerHTML = "";
@@ -308,6 +321,8 @@ function drawLabels() {
       seats.append(o);
     }
   }
+  // Free play: the place for a new row of your area, and the strip of piles beyond this screen's grid.
+  else if (free) drawFree(seats);
   // A pack's own zones: their names above them (yours and the shared ones; others' are small at their seats).
   else for (const [id, r] of areas.extra) {
     const zv = z(id);
@@ -540,7 +555,7 @@ function drawBar() {
     return;
   }
   const hand = selectedIn(handId(me));
-  const table = selectedIn(TABLE);
+  const table = areas?.grid ? slots.filter((s) => tableZone(s.zone) && selected.has(s.key)).map((s) => s.key) : selectedIn(TABLE);
   const clear = () => { selected.clear(); draw(); };
   if (hand.length) {
     bar.append(
@@ -617,6 +632,8 @@ function draggable(s: Slot) {
   const z = view?.zones.find((x) => x.id === s.zone);
   if (!z) return false;
   if (s.zone === handId(me) || s.zone === TABLE) return true;
+  // Free play: any pile's cards, and those in your own area.
+  if (areas?.grid && tableZone(s.zone)) return true;
   // Golf: your grid cards take taps (a press starts there); dropped anywhere, they go back.
   if (golfGame() && s.zone === `grid:${me}`) return true;
   // A card the game lets you play from elsewhere (Bridge: the declarer plays dummy's cards).
@@ -665,7 +682,7 @@ $("cards").addEventListener("pointermove", (e) => {
 
 /** The other player whose seat a card from [s] would be given to if dropped with its center at (cx, cy). */
 function seatAt(s: Slot, cx: number, cy: number): string | undefined {
-  if (!areas || (s.zone !== handId(me) && s.zone !== TABLE)) return undefined;
+  if (!areas || (s.zone !== handId(me) && s.zone !== TABLE && !(areas.grid && tableZone(s.zone)))) return undefined;
   const m = areas.cardW * 0.18;
   for (const [pid, r] of areas.seats) if (pid !== me && near(cx, cy, r, m)) return pid;
   return undefined;
@@ -709,6 +726,7 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
     return { type: "move", by: me, cards: runOf(s).map((x) => x.card.id!), to };
   }
   if (golfGame()) return golfDrop(s, cx, cy);
+  if (areas.grid) return freeDrop(s, cx, cy);
   const hand = handId(me);
   const m = areas.cardW * 0.35;
   // A pack's zones first (not another player's private one), then another player's seat.
@@ -728,6 +746,184 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (s.zone === DECK && s.card.id === undefined) return to === DECK ? null : { type: "draw", by: me, from: DECK, to };
   return { type: "move", by: me, ...ref([s.key]), to, index };
 }
+
+/** Whether a free-play place is taken by a pile other than [except]. */
+function cellTaken(c: number, r: number, except?: string): boolean {
+  return !!view?.zones.some((z) => z.id !== except && onGrid(z) && cellOf(z)?.[0] === c && cellOf(z)?.[1] === r);
+}
+
+/**
+ * Free play: a card dropped with its center at (cx, cy) goes onto another player's seat (given face down), your hand,
+ * a pile or a row of your area (in place, for a row or a column), the place for a new row, or an empty place on the
+ * grid, where it starts a pile. Mirrors freeDrop() in TableView.kt.
+ */
+function freeDrop(s: Slot, cx: number, cy: number): Action | null {
+  if (!areas?.grid || !view) return null;
+  const hand = handId(me);
+  const card = ref([s.key]);
+  const give = seatAt(s, cx, cy);
+  if (give) return { type: "move", by: me, ...card, to: handId(give), up: false };
+  if (cy > areas.hand.y + areas.handW * 0.25) {
+    const others = slots.filter((x) => x.zone === hand && x.key !== s.key);
+    const index = others.filter((x) => x.x + x.w / 2 < cx).length;
+    if (s.zone === hand && index === s.index) return null;
+    if (s.zone === DECK && s.card.id === undefined) return { type: "draw", by: me, from: DECK, to: hand };
+    return { type: "move", by: me, ...card, to: hand, index };
+  }
+  const inside = (r: Rect, m = 0) => near(cx, cy, r, m);
+  let to: string | undefined, index: number | undefined;
+  if (areas.newRow && inside(areas.newRow.r)) to = areas.newRow.id;
+  else {
+    const hit = [...areas.extra].find(([id, r]) => inside(r, areas!.cardW * 0.15) && (areaOf(id)?.[0] ?? me) === me);
+    if (hit) {
+      to = hit[0];
+      const z = view.zones.find((q) => q.id === to)!;
+      const others = slots.filter((x) => x.zone === to && x.key !== s.key);
+      const look = lookOf(z);
+      index = look === "row" ? others.filter((x) => x.x + x.w / 2 < cx).length : look === "column" ? others.filter((x) => x.y + x.w * 0.7 < cy).length : undefined;
+      if (to === s.zone && (index === undefined || index === s.index)) return null;
+    } else {
+      const cell = cellAt(areas.grid, cx, cy);
+      if (!cell || cellTaken(cell[0], cell[1])) return null;
+      to = spotId(cell[0], cell[1]);
+    }
+  }
+  if (s.zone === DECK && s.card.id === undefined && index === undefined) return { type: "draw", by: me, from: DECK, to };
+  return { type: "move", by: me, ...card, to, index };
+}
+
+/** Free play: where pile [zone], whose first card's center was dragged to (cx, cy), goes. Mirrors pileDrop() in TableView.kt. */
+function pileDrop(zone: string, cx: number, cy: number): Action | null {
+  if (!areas?.grid) return null;
+  if (cy > areas.hand.y + areas.handW * 0.25) return { type: "pile", by: me, zone, to: handId(me) };
+  if (areas.newRow && near(cx, cy, areas.newRow.r, 0)) return { type: "pile", by: me, zone, to: areas.newRow.id };
+  const hit = [...areas.extra].find(([id, r]) => id !== zone && near(cx, cy, r, 0) && (areaOf(id)?.[0] ?? me) === me);
+  if (hit) return { type: "pile", by: me, zone, to: hit[0] };
+  const cell = cellAt(areas.grid, cx, cy);
+  if (!cell || cellTaken(cell[0], cell[1])) return null;
+  return { type: "pile", by: me, zone, to: spotId(cell[0], cell[1]) };
+}
+
+/** Free play's extras: the place for a new row of your area, the strip, and each pile's handle (in #chips). */
+function drawFree(layer: HTMLElement) {
+  if (!view || !areas) return;
+  const place = (el: HTMLElement, r: Rect) => { el.style.transform = `translate(${r.x}px, ${r.y}px)`; el.style.width = `${r.w}px`; el.style.height = `${r.h}px`; };
+  if (areas.newRow) {
+    const o = document.createElement("div");
+    o.className = "newRow";
+    o.textContent = view.zones.some((z) => areaOf(z.id)?.[0] === me) ? "New row" : "Your area: drop cards here";
+    place(o, areas.newRow.r);
+    layer.append(o);
+  }
+  if (areas.strip) {
+    const st = document.createElement("div");
+    st.className = "pileStrip";
+    st.setAttribute("aria-label", "More piles, beyond this screen. Drag sideways to see them.");
+    place(st, areas.strip);
+    st.onpointerdown = (e) => {
+      const x0 = e.clientX, s0 = stripScroll;
+      st.setPointerCapture(e.pointerId);
+      st.onpointermove = (m) => { stripScroll = Math.max(0, Math.min(s0 - (m.clientX - x0), areas?.stripMax ?? 0)); draw(); };
+      st.onpointerup = st.onpointercancel = () => { st.onpointermove = null; };
+    };
+    layer.append(st);
+  }
+  drawChips();
+}
+
+/** A pile being moved whole by its handle: which, and how far. */
+let pileMove: { zone: string; dx: number; dy: number; moved: boolean } | null = null;
+
+function drawChips() {
+  const layer = $("chips");
+  layer.innerHTML = "";
+  if (!view || !areas?.chips) return;
+  for (const [zid, r] of areas.chips) {
+    const z = view.zones.find((q) => q.id === zid);
+    if (!z) continue;
+    const b = document.createElement("button");
+    b.className = "pileChip";
+    const name = zid === DECK ? "Deck" : zid === DISCARD ? "Discard pile" : areaOf(zid) ? "Your area row" : "Pile";
+    b.setAttribute("aria-label", `${name}, ${z.cards.length} cards. Opens the pile menu`);
+    b.innerHTML = `<span class="grip" aria-hidden="true">⠿</span>`;
+    b.append(String(z.cards.length));
+    const mv = pileMove?.zone === zid && pileMove.moved ? pileMove : null;
+    b.style.transform = `translate(${r.x + (mv?.dx ?? 0)}px, ${r.y + (mv?.dy ?? 0)}px)`;
+    b.style.width = `${r.w}px`; b.style.height = `${r.h}px`;
+    if (mv) b.classList.add("moving");
+    b.onpointerdown = (e) => {
+      e.preventDefault();
+      const x0 = e.clientX, y0 = e.clientY;
+      b.setPointerCapture(e.pointerId);
+      pileMove = { zone: zid, dx: 0, dy: 0, moved: false };
+      const pile = slots.filter((s) => s.zone === zid).sort((a, b2) => a.index - b2.index);
+      b.onpointermove = (m) => {
+        if (!pileMove) return;
+        pileMove.dx = m.clientX - x0; pileMove.dy = m.clientY - y0;
+        if (!pileMove.moved && Math.hypot(pileMove.dx, pileMove.dy) < DRAG_START) return;
+        pileMove.moved = true;
+        pile.forEach((s, i) => renderer.drag(s.key, s.x + pileMove!.dx, s.y + pileMove!.dy, s.w, i));
+        b.classList.add("moving");
+        b.style.transform = `translate(${r.x + pileMove.dx}px, ${r.y + pileMove.dy}px)`;
+      };
+      b.onpointerup = b.onpointercancel = (u) => {
+        b.onpointermove = null; b.onpointerup = null; b.onpointercancel = null;
+        const pm = pileMove;
+        pileMove = null;
+        if (!pm) return;
+        if (!pm.moved) { if (u.type === "pointerup") openPileMenu(zid, b); return; }
+        const from = areas?.extra.get(zid);
+        const a = from && u.type === "pointerup" ? pileDrop(zid, from.x + Math.min(from.w, areas!.cardW) / 2 + pm.dx, from.y + Math.min(from.h, areas!.cardW * 1.4) / 2 + pm.dy) : null;
+        if (a) { tick(); act(a); }
+        draw();
+      };
+    };
+    layer.append(b);
+  }
+}
+
+/** The pile menu, under its handle: the pile's look, how new cards land, turning it over, shuffling, taking it. */
+function openPileMenu(zid: string, anchor: HTMLElement) {
+  const z = view?.zones.find((q) => q.id === zid);
+  const m = $("pileMenu");
+  if (!z) return;
+  tick();
+  m.innerHTML = "";
+  const item = (label: string, on: boolean | null, run: () => void) => {
+    const b = document.createElement("button");
+    b.setAttribute("role", on === null ? "menuitem" : "menuitemradio");
+    if (on !== null) b.setAttribute("aria-checked", String(on));
+    b.innerHTML = `<span class="tick" aria-hidden="true">${on ? "✓" : ""}</span>`;
+    b.append(label);
+    b.onclick = () => { tick(); m.hidden = true; run(); };
+    m.append(b);
+  };
+  const look = lookOf(z);
+  const looks: [string, string][] = areaOf(zid) ? [["row", "Row"], ["stack", "Stack"]] : [["stack", "Stack"], ["row", "Row"], ["column", "Column"]];
+  for (const [k, label] of looks) item(label, look === k, () => { if (look !== k) act({ type: "pile", by: me, zone: zid, look: k }); });
+  m.append(document.createElement("hr"));
+  const up = landsUp(z);
+  item("New cards face up", up, () => { if (!up) act({ type: "pile", by: me, zone: zid, up: true }); });
+  item("New cards face down", !up, () => { if (up) act({ type: "pile", by: me, zone: zid, up: false }); });
+  m.append(document.createElement("hr"));
+  if (z.cards.length) item("Turn the pile over", null, () => act({ type: "pile", by: me, zone: zid, turn: true }));
+  if (z.cards.length > 1) item("Shuffle", null, () => act({ type: "shuffle", by: me, zone: zid }));
+  if (z.cards.length) item("Take into your hand", null, () => act({ type: "pile", by: me, zone: zid, to: handId(me) }));
+  m.hidden = false;
+  // Under the handle, kept on the table.
+  const box = $("table").getBoundingClientRect(), a = anchor.getBoundingClientRect();
+  const mw = m.offsetWidth, mh = m.offsetHeight;
+  const x = Math.max(8, Math.min(a.left - box.left + a.width / 2 - mw / 2, box.width - mw - 8));
+  const below = a.bottom - box.top + 6;
+  const y = below + mh > box.height - 8 ? Math.max(8, a.top - box.top - mh - 6) : below;
+  m.style.left = `${x}px`; m.style.top = `${y}px`;
+  (m.querySelector("button") as HTMLElement | null)?.focus();
+}
+addEventListener("pointerdown", (e) => {
+  const m = $("pileMenu");
+  if (!m.hidden && !m.contains(e.target as Node) && !(e.target as HTMLElement).closest?.(".pileChip")) m.hidden = true;
+}, true);
+addEventListener("keydown", (e) => { if (e.key === "Escape") $("pileMenu").hidden = true; });
 
 const golfGame = () => view?.game?.vars.layout === "golf";
 

@@ -134,7 +134,10 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val game: GameView? = table.game
 
     // Forget selected cards that have left the hand or table.
-    val live = selected.filter { id -> state.zoneOf(id)?.let { it.id == GameState.handId(me) || it.id == GameState.TABLE } == true }.toSet()
+    // Free play: on the table means any pile or a row of your own area.
+    fun onTableZone(z: io.github.amruthwo.justcards.core.Zone) = z.kind == io.github.amruthwo.justcards.core.ZoneKind.TABLE &&
+        io.github.amruthwo.justcards.core.FreePlay.areaOf(z.id).let { it == null || it.first == me }
+    val live = selected.filter { id -> state.zoneOf(id)?.let { it.id == GameState.handId(me) || onTableZone(it) } == true }.toSet()
     if (live != selected) selected = live
 
     // Back (the ‹ button or the phone's back gesture). A host that is hosting has to stop first: while hosting, the
@@ -235,7 +238,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         }
     }
     val inHand = selected.filter { state.zoneOf(it)?.id == GameState.handId(me) }
-    val onTable = selected.filter { state.zoneOf(it)?.id == GameState.TABLE }
+    val onTable = selected.filter { state.zoneOf(it)?.let(::onTableZone) == true }
 
     JustCardsTheme(theme) {
         val onTableText = ButtonDefaults.textButtonColors(contentColor = hex(theme.ui.onTable))
@@ -819,6 +822,21 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
                                 trailingIcon = if (n == seats) ({ Text("✓") }) else null,
                             )
                         }
+                    }
+                } else if (g === Freestyle) Box {
+                    // Free play: which deck, remembered. "Deck: Standard, 52 cards ▾" opens the list.
+                    val deck by Settings.freeDeck.collectAsState()
+                    var deckMenu by remember { mutableStateOf(false) }
+                    val choices = remember { io.github.amruthwo.justcards.core.FreePlay.choices() }
+                    val now = choices.firstOrNull { it.id == deck } ?: choices.first()
+                    Text("Deck: ${now.name}, ${now.detail} ▾", style = MaterialTheme.typography.bodySmall, maxLines = 2, color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.clickable { deckMenu = true }.semantics { contentDescription = "Deck: ${now.name}, ${now.detail}. Change the deck"; role = Role.Button })
+                    androidx.compose.material3.DropdownMenu(deckMenu, { deckMenu = false }) {
+                        for (d in choices) androidx.compose.material3.DropdownMenuItem(
+                            text = { Column { Text(d.name); Text(d.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                            onClick = { Settings.setFreeDeck(d.id); deckMenu = false },
+                            trailingIcon = if (d.id == now.id) ({ Text("✓") }) else null,
+                        )
                     }
                 } else Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                     color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)

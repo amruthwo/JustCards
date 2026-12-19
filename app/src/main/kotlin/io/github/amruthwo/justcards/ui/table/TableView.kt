@@ -8,6 +8,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -156,10 +157,14 @@ fun TableView(
         var group by remember { mutableStateOf<Pair<Set<Int>, Offset>?>(null) }
         // Round a table screen: where people moved seats to match where they sit (kept on this device).
         val places by io.github.amruthwo.justcards.Settings.seatPlaces.collectAsState()
-        val (baseSlots, areas) = remember(state, selected, layout, game, ccw, places) { layout.layout(state, selected, game, ccw, places) }
+        // Free play: how far the strip of piles beyond this screen's grid is scrolled, and the pile being moved whole.
+        var stripScroll by remember { mutableStateOf(0f) }
+        var pileDrag by remember { mutableStateOf<Pair<String, Offset>?>(null) }
+        var pileMenu by remember { mutableStateOf<String?>(null) }
+        val (baseSlots, areas) = remember(state, selected, layout, game, ccw, places, stripScroll) { layout.layout(state, selected, game, ccw, places, stripScroll) }
         deckBox[0] = areas.deck
         val shown = remember(state, preview) { preview?.let { (Engine.apply(state, it) as? Outcome.Applied)?.state } ?: state }
-        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected, game, ccw, places).first }
+        val previewSlots = remember(shown, baseSlots) { if (shown === state) baseSlots else layout.layout(shown, selected, game, ccw, places, stripScroll).first }
         // A seat name being dragged to another seat (table screen only): whose, and how far.
         var seatDrag by remember { mutableStateOf<Pair<String, Offset>?>(null) }
         val turnOrder = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
@@ -190,7 +195,9 @@ fun TableView(
             // A pack's zones (yours and the shared ones): a dashed place where a card would go.
             val dash = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))
             if (golf && areas.hand.width > 0f) drawRoundRect(line, areas.hand.topLeft, areas.hand.size, r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
-            if (!golf) for ((zid, er) in areas.extra) {
+            // Free play: the place for a new row of your area.
+            areas.newRow?.let { (_, nr) -> drawRoundRect(line.copy(alpha = 0.6f), nr.topLeft, nr.size, r, style = Stroke(1.5.dp.toPx(), pathEffect = dash)) }
+            if (!golf && areas.grid == null) for ((zid, er) in areas.extra) {
                 val z = state.zone(zid) ?: continue
                 if (z.owner != null && z.owner != me) continue
                 // Kings in the Corner: a pile's area also covers its cascade; outline one card's place.
@@ -212,7 +219,7 @@ fun TableView(
         // Labels: pile counts and the other players.
         val deckCount = state.zone(GameState.DECK)?.cards?.size ?: 0
         val discardCount = state.zone(GameState.DISCARD)?.cards?.size ?: 0
-        if (!solitaire) {
+        if (!solitaire && areas.grid == null) {
             // Kings in the Corner: the pile below the deck covers its label; the status line gives the count.
             if (game?.vars?.get("layout") != "corners") Label(if (game?.vars?.get("layout") == "tricks") (if (game.id == "oh-hell") "Trump" else "Kitty") else "Deck · $deckCount", areas.deck, onTable)
             Label(if (game?.id == "blackjack") "Used · $discardCount" else "Discard · $discardCount", areas.discard, onTable)
@@ -220,7 +227,7 @@ fun TableView(
         // A pack's zones: their names above them (game vars "zones": "pile=Pile;tokens=Tokens").
         val zoneNames = game?.vars?.get("zones")?.split(";")?.mapNotNull { kv -> kv.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }?.toMap().orEmpty()
         if (golf && areas.hand.width > 0f) Label("Your card", areas.hand, onTable)
-        if (game?.vars?.get("layout") != "corners" && !golf) for ((zid, er) in areas.extra) {
+        if (game?.vars?.get("layout") != "corners" && !golf && areas.grid == null) for ((zid, er) in areas.extra) {
             val z = state.zone(zid) ?: continue
             if (z.owner != null && z.owner != me) continue
             val name = zoneNames[zid.substringBefore(":")] ?: zid.substringBefore(":")
@@ -282,6 +289,82 @@ fun TableView(
             }
         }
 
+        // Free play: the place for a new row of your area, named; the strip of piles beyond this screen's grid scrolls
+        // sideways; each pile has a handle with its count: tap it for the pile menu, drag it to move the whole pile.
+        areas.newRow?.let { (_, nr) ->
+            Box(
+                Modifier.offset { IntOffset(nr.left.roundToInt(), nr.top.roundToInt()) }
+                    .size(with(density) { nr.width.toDp() }, with(density) { min(nr.height, 40.dp.toPx()).toDp() }),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(if (state.zones.none { io.github.amruthwo.justcards.core.FreePlay.areaOf(it.id)?.first == me }) "Your area: drop cards here" else "New row",
+                    color = onTable.copy(alpha = 0.6f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+            }
+        }
+        areas.strip?.let { st ->
+            Box(
+                Modifier.offset { IntOffset(st.left.roundToInt(), st.top.roundToInt()) }
+                    .size(with(density) { st.width.toDp() }, with(density) { st.height.toDp() })
+                    .zIndex(50f)
+                    .background(onTable.copy(alpha = 0.06f), RoundedCornerShape(12.dp))
+                    .pointerInput(Unit) {
+                        detectHorizontalDragGestures { change, dx ->
+                            change.consume()
+                            stripScroll = (stripScroll - dx).coerceIn(0f, latestAreas.stripMax)
+                        }
+                    }
+                    .semantics { contentDescription = "More piles, beyond this screen. Drag sideways to see them." },
+            )
+        }
+        val fp = io.github.amruthwo.justcards.core.FreePlay
+        // (No early return@key in here: Kotlin 2.5 breaks D8 on it. See CLAUDE.md.)
+        for ((zid, cr) in areas.chips) key(zid) { state.zone(zid)?.let { z ->
+            val moved = pileDrag?.takeIf { it.first == zid }?.second ?: Offset.Zero
+            val area = fp.areaOf(zid) != null
+            val name = when { zid == GameState.DECK -> "Deck"; zid == GameState.DISCARD -> "Discard pile"; area -> "Your area row"; else -> "Pile" }
+            Box(
+                Modifier
+                    .offset { IntOffset((cr.left + moved.x).roundToInt(), (cr.top + moved.y).roundToInt()) }
+                    .zIndex(if (moved != Offset.Zero) 12_000f else 1_900f)
+                    .size(with(density) { cr.width.toDp() }, with(density) { cr.height.toDp() }),
+            ) {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.fillMaxSize()
+                        .pointerInput(zid) {
+                            detectDragGestures(
+                                onDragStart = { pileDrag = zid to Offset.Zero; group = latestState.zone(zid)?.cards?.map { it.id }?.toSet()?.let { it to Offset.Zero } },
+                                onDragCancel = { pileDrag = null; group = null },
+                                onDragEnd = {
+                                    val off = pileDrag?.second ?: Offset.Zero
+                                    val a = pileDrop(zid, off, latestState, latestAreas, me)
+                                    if (a != null) { haptics.performHapticFeedback(HapticFeedbackType.LongPress); latestActions.act(a) }
+                                    pileDrag = null; group = null
+                                },
+                            ) { change, amount ->
+                                change.consume()
+                                val next = (pileDrag?.second ?: Offset.Zero) + amount
+                                pileDrag = zid to next
+                                group = group?.copy(second = next)
+                            }
+                        }
+                        .semantics { contentDescription = "$name, ${z.cards.size} cards. Opens the pile menu"; role = Role.Button },
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.92f),
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    shadowElevation = if (moved != Offset.Zero) 6.dp else 1.dp,
+                    onClick = { pileMenu = zid },
+                ) {
+                    Row(Modifier.padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center) {
+                        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(io.github.amruthwo.justcards.R.drawable.ic_sym_drag_indicator), null, Modifier.size(14.dp))
+                        Text("${z.cards.size}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
+                }
+                androidx.compose.material3.DropdownMenu(pileMenu == zid, { pileMenu = null }) {
+                    PileMenu(z, area, me) { a -> pileMenu = null; latestActions.act(a) }
+                }
+            }
+        } }
+
         // Your own line, above your hand, in games that keep a score or a badge (Ladder Rummy's rung and points):
         // other players see it on your seat, and you had nowhere to see it.
         if (game != null && !solitaire && state.players.any { it.id == me } && areas.hand.width > 0f) {
@@ -329,7 +412,7 @@ fun TableView(
             val mine = zone.kind == ZoneKind.HAND && zone.owner == me
             val isTop = slot.index == zone.cards.lastIndex
             val draggable = if (patience != null) placed.up && patience.canLift(state, id)
-                else mine || (zone.kind == ZoneKind.TABLE && !golf) || (golf && zone.id == "grid:$me") || game?.options?.any { id in it.cards } == true || ((zone.id == GameState.DECK || zone.id == GameState.DISCARD) && isTop)
+                else mine || (zone.kind == ZoneKind.TABLE && !golf && io.github.amruthwo.justcards.core.FreePlay.areaOf(zone.id).let { it == null || it.first == me }) || (golf && zone.id == "grid:$me") || game?.options?.any { id in it.cards } == true || ((zone.id == GameState.DECK || zone.id == GameState.DISCARD) && isTop)
             val riding = group?.takeIf { id in it.first }?.second
             // When a riding card is let go, it carries on from where it was dragged instead of jumping back first.
             var rode by remember { mutableStateOf<Offset?>(null) }
@@ -547,6 +630,7 @@ private fun inHandArea(centre: Offset, a: TableAreas) = centre.y > a.hand.top + 
 
 /** Turns a drag that ended with the card's center at [centre] into an action, or null if nothing should happen. */
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
+    if (a.grid != null) return freeDrop(id, from, centre, s, slots, a, me)
     val hand = GameState.handId(me)
     val margin = a.cardWidth * 0.35f
     // Onto one of a pack's zones (not another player's private one).
@@ -589,3 +673,74 @@ private fun Label(text: String, r: Rect, color: androidx.compose.ui.graphics.Col
     )
 }
 
+
+/** Whether [me] may put cards on or take them from [zone] in free play: not another player's area. */
+private fun mayUse(zone: String, me: String) = io.github.amruthwo.justcards.core.FreePlay.areaOf(zone).let { it == null || it.first == me }
+
+/** Whether a free-play cell is taken by a pile other than [except]. */
+private fun cellTaken(s: GameState, cell: Pair<Int, Int>, except: String? = null) =
+    s.zones.any { it.id != except && io.github.amruthwo.justcards.core.FreePlay.onGrid(it) && io.github.amruthwo.justcards.core.FreePlay.cellOf(it) == cell }
+
+/**
+ * Free play: a card dropped with its center at [centre] goes onto another player's seat (given face down), a pile or
+ * a row of your area (in place, for a row or a column), the place for a new row, or an empty place on the grid,
+ * where it starts a pile. Mirrors freeDrop() in web/src/main.ts.
+ */
+private fun freeDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
+    val fp = io.github.amruthwo.justcards.core.FreePlay
+    val aspect = Design.tokens.layout.cardAspect
+    if (from.zone == GameState.handId(me) || s.zone(from.zone)?.kind == ZoneKind.TABLE) {
+        a.seats.entries.firstOrNull { (pid, r) -> pid != me && r.contains(centre) }?.let { (pid, _) ->
+            return Action.Move(me, listOf(id), GameState.handId(pid), up = false)
+        }
+    }
+    a.newRow?.let { (rid, r) -> if (r.contains(centre)) return Action.Move(me, listOf(id), rid) }
+    a.extra.entries.firstOrNull { (zid, r) -> r.inflate(a.cardWidth * 0.15f).contains(centre) && mayUse(zid, me) }?.let { (zid, _) ->
+        val z = s.zone(zid) ?: return null
+        val others = z.cards.mapNotNull { c -> slots[c.id]?.takeIf { c.id != id } }
+        val index = when (fp.lookOf(z)) {
+            fp.ROW -> TableLayout.indexAt(centre.x, others)
+            fp.COLUMN -> others.count { it.y + it.width * aspect / 2 < centre.y }
+            else -> null
+        }
+        if (zid == from.zone && (index == null || index == from.index)) return null
+        return Action.Move(me, listOf(id), zid, index)
+    }
+    val cell = a.grid?.cellAt(centre) ?: return null
+    if (cellTaken(s, cell)) return null
+    return Action.Move(me, listOf(id), fp.spotId(cell.first, cell.second))
+}
+
+/**
+ * Free play: where pile [zone], dragged by its handle [by] px, goes: into your hand, onto a new row of your area,
+ * onto another pile or row, or to an empty place. Mirrors pileDrop() in web/src/main.ts.
+ */
+private fun pileDrop(zone: String, by: Offset, s: GameState, a: TableAreas, me: String): Action? {
+    val fp = io.github.amruthwo.justcards.core.FreePlay
+    val from = a.extra[zone] ?: return null
+    val p = Offset(from.left + min(from.width, a.cardWidth) / 2, from.top + min(from.height, a.cardWidth * Design.tokens.layout.cardAspect) / 2) + by
+    if (inHandArea(p, a)) return Action.Pile(me, zone, to = GameState.handId(me))
+    a.newRow?.let { (rid, r) -> if (r.contains(p)) return Action.Pile(me, zone, to = rid) }
+    a.extra.entries.firstOrNull { (zid, r) -> zid != zone && r.contains(p) && mayUse(zid, me) }?.let { return Action.Pile(me, zone, to = it.key) }
+    val cell = a.grid?.cellAt(p) ?: return null
+    if (cellTaken(s, cell)) return null
+    return Action.Pile(me, zone, to = fp.spotId(cell.first, cell.second))
+}
+
+/** The pile menu: its look, how cards land on it, turning it over, shuffling it, taking it into your hand. */
+@Composable
+private fun PileMenu(z: io.github.amruthwo.justcards.core.Zone, area: Boolean, by: String, act: (Action) -> Unit) {
+    val fp = io.github.amruthwo.justcards.core.FreePlay
+    val look = fp.lookOf(z)
+    val looks = if (area) listOf(fp.ROW to "Row", fp.STACK to "Stack") else listOf(fp.STACK to "Stack", fp.ROW to "Row", fp.COLUMN to "Column")
+    val check: @Composable (Boolean) -> Unit = { on -> if (on) Text("✓") else Spacer(Modifier.width(12.dp)) }
+    for ((key, label) in looks) androidx.compose.material3.DropdownMenuItem(text = { Text(label) }, leadingIcon = { check(look == key) }, onClick = { if (look != key) act(Action.Pile(by, z.id, look = key)) })
+    androidx.compose.material3.HorizontalDivider()
+    val landsUp = z.vars["land"]?.let { it == "up" } ?: (z.kind == ZoneKind.TABLE || z.kind == ZoneKind.DISCARD)
+    androidx.compose.material3.DropdownMenuItem(text = { Text("New cards face up") }, leadingIcon = { check(landsUp) }, onClick = { if (!landsUp) act(Action.Pile(by, z.id, up = true)) })
+    androidx.compose.material3.DropdownMenuItem(text = { Text("New cards face down") }, leadingIcon = { check(!landsUp) }, onClick = { if (landsUp) act(Action.Pile(by, z.id, up = false)) })
+    androidx.compose.material3.HorizontalDivider()
+    if (z.cards.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text("Turn the pile over") }, leadingIcon = { Spacer(Modifier.width(12.dp)) }, onClick = { act(Action.Pile(by, z.id, turn = true)) })
+    if (z.cards.size > 1) androidx.compose.material3.DropdownMenuItem(text = { Text("Shuffle") }, leadingIcon = { Spacer(Modifier.width(12.dp)) }, onClick = { act(Action.Shuffle(by, z.id)) })
+    if (z.cards.isNotEmpty()) androidx.compose.material3.DropdownMenuItem(text = { Text("Take into your hand") }, leadingIcon = { Spacer(Modifier.width(12.dp)) }, onClick = { act(Action.Pile(by, z.id, to = GameState.handId(by))) })
+}

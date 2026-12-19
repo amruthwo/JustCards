@@ -27,25 +27,30 @@ object FreestyleRules : Rules {
             is Action.Sort -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Reorder -> if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Shuffle -> if (othersHand(action.zone)) Reasons.notYourHand else null
+            is Action.Pile -> if (state.game != Freestyle.id) GameRules.notInThisGame else if (othersHand(action.zone)) Reasons.notYourHand else null
             is Action.Deal, is Action.Gather, is Action.Join, is Action.Leave, is Action.Rename -> null
             is Action.Choose -> GameRules.notInThisGame
-        }
+        } ?: FreePlay.check(state, action)
     }
 }
 
 /** Free play as a [Game]: one deck, a discard pile, a table row, and nothing enforced but private hands. */
 object Freestyle : Game, Rules by FreestyleRules {
+    override fun prepare(state: GameState, action: Action) = FreePlay.prepare(state, action)
+    override fun after(state: GameState, action: Action, summary: Summary) = FreePlay.tidy(state, action)
     override val id = "freestyle"
     override val name = "Free play"
     override val group = Games.FREE
     override val players = 1..12
     override val blurb = "One deck and no rules: deal, draw, play and pass however you like."
     override val guide = listOf(
-        GuideSection("What it is", "A table with a deck, a discard pile and room to play cards, and nothing enforced. Use it for any game you know, or make one up."),
-        GuideSection("Moving cards", "Tap the deck to draw. Drag a card to the table, the discard pile, or another player's seat to give it to them face down. Tap cards to select them, then use the buttons."),
+        GuideSection("What it is", "A table with a deck, a discard pile and room to play cards, and nothing enforced. Use it for any game you know, or make one up. Choose the deck under Free play in Choose a game."),
+        GuideSection("Piles", "Drop cards on an empty place to start a pile there. Tap a pile's label to make it a stack, a row or a column, to choose whether cards put on it land face up or face down, or to turn it over. Drag the label to move the whole pile."),
+        GuideSection("Your area", "Drop cards just above your hand to lay them out in front of you, in up to three rows: everyone sees them, and only you can take them back."),
+        GuideSection("Moving cards", "Tap the deck to draw. Drag a card to another player's seat to give it to them face down. Tap cards to select them, then use the buttons."),
         GuideSection("Dealing", "Deal gives every player the same number of cards from the deck. Collect all gathers every card back into the deck and shuffles it."),
     )
-    override fun setup(seed: Long, players: List<Player>) = GameState.freestyle(seed, players)
+    override fun setup(seed: Long, players: List<Player>) = FreePlay.table(seed, players)
 }
 
 /** Every game the host can start. */

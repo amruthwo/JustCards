@@ -49,6 +49,8 @@ object Seating {
     fun renameIds(state: GameState, ids: Map<String, String>): GameState {
         fun id(x: String) = ids[x] ?: x
         fun key(k: String): String {
+            // A free-play area: "area:<player>:<row>".
+            if (k.startsWith("area:")) k.split(":").takeIf { it.size == 3 }?.let { return "area:${id(it[1])}:${it[2]}" }
             val i = k.lastIndexOf(':')
             return if (i >= 0 && k.substring(i + 1) in ids) k.substring(0, i + 1) + id(k.substring(i + 1)) else k
         }

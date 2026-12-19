@@ -43,7 +43,7 @@ class Masker {
                 } else {
                     val id = when {
                         // Arrivals in the zone hidden cards went to.
-                        last != null && z.id == last.to && before != null && i >= before.cards.size && carried.isNotEmpty() -> carried.removeFirst()
+                        last != null && z.id == last.to && i >= (before?.cards?.size ?: 0) && carried.isNotEmpty() -> carried.removeFirst()
                         // Same place, still hidden: keep the id.
                         before != null && i < before.cards.size && before.cards[i].id < 0 && before.cards[i].id !in carriedAll -> before.cards[i].id
                         else -> nextId--
@@ -53,7 +53,7 @@ class Masker {
                     Placed(id, c.up)
                 }
             }
-            Zone(z.id, z.kind, z.visibility, z.layout, z.owner, placed)
+            Zone(z.id, z.kind, z.visibility, z.layout, z.owner, placed, z.vars)
         }
         // An id may only be used once; fix any accidental repeat (a zone growing and shrinking at once).
         val seen = HashSet<Int>()

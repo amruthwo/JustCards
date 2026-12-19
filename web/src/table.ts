@@ -10,7 +10,54 @@ export interface Slot { key: string; x: number; y: number; w: number; rot: numbe
 /** Narrowest seat (CSS px) before the others' seats wrap onto a second row. The same in TableLayout.kt (dp). */
 const SEAT_MIN = 100;
 
-export interface Areas { deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect>; ring?: boolean }
+export interface Areas {
+  deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect>; ring?: boolean;
+  /** Free play: each pile's handle (its count: tap for the pile menu, drag to move the pile). */
+  chips?: Map<string, Rect>;
+  /** Free play: the grid of places, for dropping on an empty one. */
+  grid?: Grid;
+  /** Free play: where a drop starts a new row of your area, and that row's zone id. */
+  newRow?: { id: string; r: Rect };
+  /** Free play: the strip of piles beyond this screen's grid, and how far it can scroll. */
+  strip?: Rect; stripMax?: number;
+}
+
+/** Free play's grid: cols x rows cells of cellW x cellH from (left, top); a card cw wide lies at the top middle of its cell. Mirrors Grid in TableLayout.kt. */
+export interface Grid { left: number; top: number; cellW: number; cellH: number; cols: number; rows: number; cw: number }
+export function gridCard(g: Grid, c: number, r: number): Rect { return { x: g.left + c * g.cellW + (g.cellW - g.cw) / 2, y: g.top + r * g.cellH, w: g.cw, h: g.cw * ASPECT }; }
+export function cellAt(g: Grid, x: number, y: number): [number, number] | undefined {
+  const c = Math.floor((x - g.left) / g.cellW), r = Math.floor((y - g.top) / g.cellH);
+  return x >= g.left && y >= g.top && c < g.cols && r < g.rows ? [c, r] : undefined;
+}
+
+// Free play's zones (core FreePlay.kt).
+export const FP = { COLS: 10, ROWS: 4, AREA_ROWS: 3 };
+export const spotId = (c: number, r: number) => `spot:${c},${r}`;
+export const areaId = (p: string, row: number) => `area:${p}:${row}`;
+export const isSpot = (id: string) => id.startsWith("spot:");
+/** The owner and row of an area id. */
+export function areaOf(id: string): [string, number] | undefined {
+  if (!id.startsWith("area:")) return undefined;
+  const rest = id.slice(5), i = rest.lastIndexOf(":");
+  const row = Number(rest.slice(i + 1));
+  return i > 0 && row >= 0 && row < FP.AREA_ROWS ? [rest.slice(0, i), row] : undefined;
+}
+function parseCell(s?: string): [number, number] | undefined {
+  const p = (s ?? "").split(",");
+  if (p.length !== 2 || p[0] === "" || p[1] === "") return undefined;
+  const c = Number(p[0]), r = Number(p[1]);
+  return Number.isInteger(c) && Number.isInteger(r) && c >= 0 && c < FP.COLS && r >= 0 && r < FP.ROWS ? [c, r] : undefined;
+}
+export function cellOf(z: ZoneView): [number, number] | undefined {
+  return parseCell(z.vars?.cell) ?? (z.id === DECK ? [0, 0] : z.id === DISCARD ? [1, 0] : isSpot(z.id) ? parseCell(z.id.slice(5)) : undefined);
+}
+export const onGrid = (z: ZoneView) => z.id === DECK || z.id === DISCARD || isSpot(z.id);
+export function lookOf(z: ZoneView): string {
+  const l = z.vars?.look;
+  return l === "stack" || l === "row" || l === "column" ? l : areaOf(z.id) || z.id === TABLE ? "row" : "stack";
+}
+/** Whether cards put on [z] lie face up unless a move says otherwise (core Engine.defaultUp). */
+export function landsUp(z: ZoneView): boolean { return z.vars?.land ? z.vars.land === "up" : z.kind === "table" || z.kind === "discard"; }
 
 /** Zones other than the deck, the discard pile, the table and hands: a pack's own piles and rows, and tokens. */
 export function isExtra(z: ZoneView): boolean { return z.id !== DECK && z.id !== DISCARD && z.id !== TABLE && z.kind !== "hand"; }
@@ -50,9 +97,10 @@ export function othersOf(v: PlayerView, me: string): string[] {
   return v.ccw ? order.reverse() : order;
 }
 
-export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number> = {}): { slots: Slot[]; areas: Areas } {
+export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number> = {}, scroll = 0): { slots: Slot[]; areas: Areas } {
   if (v.game?.vars.layout === "solitaire") return solitaire(v, w, h);
   if (v.game?.vars.layout === "golf") return golf(v, me, w, h, places);
+  if (!v.game) return freePlay(v, me, w, h, selected, places, scroll);
   const landscape = w > h * 1.15;
   // Without a hand of your own (watching, or a shared table screen) the cards may grow much larger on big screens.
   const big = !v.zones.some((z) => z.id === handId(me)) ? 2 : 1;
@@ -237,6 +285,248 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
   return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring } };
+}
+
+/** Free play's grid on a screen: 10 x 4 on a table screen, 6 x 3 on a phone held upright, else 8 x 3. Mirrors TableLayout.gridSize. */
+export function gridSize(w: number, h: number, ring: boolean): [number, number] {
+  return ring ? (w > h ? [10, 4] : [8, 3]) : w < h && w < 600 ? [6, 3] : [8, 3];
+}
+
+/**
+ * Free play: the middle is a grid of places ([gridSize]). Each pile lies at its cell as a stack (top card, a count), a
+ * row running right over the empty cells beside it, or a column running down. Piles beyond this grid go in a strip
+ * under it that scrolls sideways. Your area (up to three rows) lies just above your hand; on a screen on its side the
+ * others sit in a column down the left (and the right, when watching), your area takes a column on the right and your
+ * hand peeks up from the bottom edge between them. A port of TableLayout.freePlay.
+ */
+function freePlay(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number>, scroll: number): { slots: Slot[]; areas: Areas } {
+  const pad = 12;
+  const slots: Slot[] = [];
+  const zone = (id: string) => v.zones.find((z) => z.id === id);
+  const mine = zone(handId(me));
+  const seated = !!mine;
+  const landscape = w > h * 1.15;
+  const ring = !seated && w >= 600 && h >= 440 && v.players.length > 0;
+  const side = landscape && !ring;
+  const handW = seated ? Math.min(w / 4.4, h / (landscape ? 3.7 : 4.2) / ASPECT, 132) : Math.min(w / 4.4, h / 2.4 / ASPECT, 264);
+  const handH = handW * ASPECT;
+  // Your hand peeks up from the bottom edge (its lower index off screen; a fifth of it on its side).
+  const handTop = !seated ? h + handH * 0.2 : side ? h - handH * 0.8 - pad * 0.5 : h - handH * 0.92 - pad * 0.5;
+  const handRect = { x: 0, y: handTop - handH * 0.2, w, h: Math.max(0, h - (handTop - handH * 0.2)) };
+  const others = othersOf(v, me).map((id) => v.players.find((p) => p.id === id)!);
+  // Cards in the others' hands are only backs: small enough to leave the middle room, smaller still in two rows.
+  const crowded = !ring && !side && others.length > 1 && w / others.length < SEAT_MIN;
+  const seatCard = Math.min(handW * 0.82, 104, h * 0.16 / ASPECT) * (crowded ? 0.75 : 1);
+  const small = Math.min(seatCard * 0.42, 44);
+  const hasOwned = v.zones.some((z) => { const o = areaOf(z.id)?.[0]; return o !== undefined && o !== me; });
+  const labelH = ring ? Math.max(15, Math.min(2.2 * Math.min(w, h) / 100, 32)) * 1.6 + 4 : 24;
+  // The others' areas overlap the bottom of their (face-down) hand a little.
+  const rowH0 = others.length ? seatCard * ASPECT * 0.62 + labelH + 4 + (hasOwned ? small * ASPECT * 0.6 + 2 : 0) : 0;
+  const seats = new Map<string, Rect>();
+  const sideW = side && (others.length || seated) ? Math.min(w * 0.22, 200) : 0;
+  let leftCol = false, rightCol = seated && side, seatsH = 0, ringW = 0;
+  if (ring) {
+    ringW = Math.max(150, Math.min(w * (others.length <= 4 ? 0.22 : 0.17), 340));
+    const placed = arrange(others.map((p) => p.id), places);
+    others.forEach((p) => seats.set(p.id, ringSeat(placed.indexOf(p.id), others.length, w, h, ringW, rowH0, pad)));
+  } else if (side) {
+    // Seated: everyone down the left. Watching: half down each side.
+    const left = seated ? others : others.slice(0, Math.ceil(others.length / 2));
+    const right = others.slice(left.length);
+    ([[0, left], [1, right]] as [number, typeof others][]).forEach(([col, ps]) => {
+      if (!ps.length) return;
+      if (col === 0) leftCol = true; else rightCol = true;
+      const rh = Math.min(rowH0, (h - pad) / ps.length);
+      const x = col === 0 ? 0 : w - sideW;
+      ps.forEach((p, i) => seats.set(p.id, { x, y: pad / 2 + i * rh, w: sideW, h: rh }));
+    });
+  } else {
+    // Along the top; two rows when crowded. Mirrors the other layouts.
+    const rows = crowded ? 2 : 1;
+    const perRow = Math.ceil(others.length / rows);
+    const seatW = w / Math.max(1, perRow);
+    others.forEach((p, i) => {
+      const row = Math.floor(i / perRow), col = i % perRow;
+      const inRow = row === rows - 1 ? others.length - row * perRow : perRow;
+      seats.set(p.id, { x: (w - inRow * seatW) / 2 + col * seatW, y: row * rowH0, w: seatW, h: rowH0 });
+    });
+    seatsH = others.length ? rows * rowH0 : 0;
+  }
+  // The others' hands: small fans of backs under their names.
+  for (const p of others) {
+    const r = seats.get(p.id), z = zone(handId(p.id));
+    if (!r || !z) continue;
+    const ow = Math.min(seatCard * 0.5, r.w * 0.5);
+    const n = z.cards.length;
+    const step = n <= 1 ? 0 : Math.min(ow * 0.32, (r.w - pad * 2 - ow) / (n - 1));
+    const total = step * (n - 1) + ow;
+    z.cards.forEach((c, k) => slots.push({ key: keyOf(z, k), card: c, zone: z.id, index: k, w: ow, shown: true, x: r.x + r.w / 2 - total / 2 + k * step, y: r.y + labelH, rot: 0, z: 10 + k }));
+  }
+  // Your hand, fanned between the side columns.
+  if (mine && mine.cards.length) {
+    const spanL = side && seated && leftCol ? sideW : 0, spanR = side && seated ? w - sideW : w;
+    const n = mine.cards.length;
+    const step = n === 1 ? 0 : Math.min(handW * 0.62, (spanR - spanL - pad * 2 - handW) / (n - 1));
+    const left = spanL + (spanR - spanL - (step * (n - 1) + handW)) / 2;
+    const lift = handH * tokens.layout.liftFraction;
+    const spread = Math.min(1, n / 10);
+    mine.cards.forEach((c, i) => {
+      const t = n === 1 ? 0 : (i - (n - 1) / 2) / ((n - 1) / 2);
+      const key = keyOf(mine, i);
+      slots.push({ key, card: c, zone: mine.id, index: i, w: handW, shown: true, x: left + i * step,
+        y: handTop + t * t * handH * 0.08 * spread - (selected.has(key) ? lift : 0), rot: t * tokens.layout.handMaxRotate * spread, z: 1000 + i });
+    });
+  }
+  const bottom = seated ? handRect.y - pad : h - pad;
+  const inner: Rect = ring ? { x: ringW + pad * 2, y: rowH0 + pad * 2, w: w - 2 * (ringW + pad * 2), h: h - 2 * (rowH0 + pad * 2) }
+    : side ? (() => { const x0 = (leftCol ? sideW : 0) + pad, x1 = w - (rightCol ? sideW : 0) - pad; return { x: x0, y: pad, w: x1 - x0, h: bottom - pad }; })()
+    : { x: pad, y: seatsH + pad, w: w - pad * 2, h: bottom - seatsH - pad };
+  const [cols, rows] = gridSize(w, h, ring);
+  const zones = v.zones.filter((z) => onGrid(z) || (z.id === TABLE && z.cards.length > 0));
+  // Where each pile lies; an old table's row (from a save before 0.6) takes the first free place.
+  const cells = new Map<string, [number, number]>();
+  for (const z of zones) { const c = cellOf(z); if (c) cells.set(z.id, c); }
+  for (const z of zones) {
+    if (cells.has(z.id)) continue;
+    const used = new Set([...cells.values()].map(([c, r]) => `${c},${r}`));
+    outer: for (let r = 0; r < FP.ROWS; r++) for (let c = 0; c < FP.COLS; c++) if (!used.has(`${c},${r}`)) { cells.set(z.id, [c, r]); break outer; }
+  }
+  const inside = [...cells].filter(([, [c, r]]) => c < cols && r < rows);
+  const outside = [...cells].filter(([, [c, r]]) => c >= cols || r >= rows).sort((a, b) => a[1][1] - b[1][1] || a[1][0] - b[1][0]).map(([id]) => id);
+  const stripRows = outside.length ? 1 : 0;
+  const myRows = v.zones.filter((z) => areaOf(z.id)?.[0] === me).sort((a, b) => areaOf(a.id)![1] - areaOf(b.id)![1]);
+  const freeRow = [0, 1, 2].find((r) => !myRows.some((z) => areaOf(z.id)![1] === r));
+  // Rows shown in your area: yours, and an empty one to drop on while there is room for another.
+  const bandRows = !seated ? 0 : myRows.length + (freeRow !== undefined ? 1 : 0);
+  const overlap = 0.45; // each row shows the top of the cards before it
+  const gapY = 6;
+  const gridW = inner.w;
+  const totalRows = rows + stripRows;
+  const bandK = bandRows === 0 || side ? 0 : 0.9 * (1 + overlap * (bandRows - 1));
+  const bandW = side ? sideW - pad * 1.5 : inner.w;
+  const maxW = seated ? 104 : ring ? 160 : 132;
+  const cw = Math.min(gridW / cols - 5, ((inner.h - totalRows * gapY - (bandK > 0 ? pad : 0)) / (totalRows + bandK)) / ASPECT, maxW);
+  const ch = cw * ASPECT;
+  const cellW = gridW / cols, cellH = ch + gapY;
+  const spare = inner.h - totalRows * cellH - (bandK > 0 ? bandK * ch + pad : 0);
+  const gridTop = inner.y + Math.max(0, spare) / 2;
+  const grid: Grid = { left: inner.x, top: gridTop, cellW, cellH, cols, rows, cw };
+  const chipH = 20;
+  const chips = new Map<string, Rect>();
+  const extra = new Map<string, Rect>();
+  const chipAt = (cx: number, bottom: number, zone: string) => chips.set(zone, { x: cx - 24, y: bottom - chipH - 3, w: 48, h: chipH });
+
+  // A pile at [at] (one card's place), with room to the right (roomX) or below (roomY) for a row or column.
+  const pile = (z: ZoneView, at: Rect, roomX: number, roomY: number, z0: number) => {
+    const n = z.cards.length, look = lookOf(z);
+    if (look === "row" && n > 1) {
+      const step = Math.max(0, Math.min(cw * 0.55, (roomX - cw) / (n - 1)));
+      z.cards.forEach((c, i) => { const key = keyOf(z, i); slots.push({ key, card: c, zone: z.id, index: i, w: cw, x: at.x + i * step, y: at.y - (selected.has(key) ? ch * 0.12 : 0), rot: 0, z: z0 + i, shown: true }); });
+      extra.set(z.id, { x: at.x, y: at.y, w: step * (n - 1) + cw, h: ch });
+      chipAt(at.x + cw / 2, at.y + ch, z.id);
+    } else if (look === "column" && n > 1) {
+      const step = Math.max(0, Math.min(ch * 0.26, (roomY - ch) / (n - 1)));
+      z.cards.forEach((c, i) => { const key = keyOf(z, i); slots.push({ key, card: c, zone: z.id, index: i, w: cw, x: at.x - (selected.has(key) ? cw * 0.1 : 0), y: at.y + i * step, rot: 0, z: z0 + i, shown: true }); });
+      extra.set(z.id, { x: at.x, y: at.y, w: cw, h: step * (n - 1) + ch });
+      chipAt(at.x + cw / 2, at.y + step * (n - 1) + ch, z.id);
+    } else {
+      const messy = z.id === DISCARD;
+      z.cards.forEach((c, i) => {
+        const key = keyOf(z, i);
+        const nudge = Math.min(Math.floor(i / 8), 4) * 0.8;
+        const rot = messy && c.id !== undefined ? ((c.id * 2654435761) % 7) - 3 : 0;
+        slots.push({ key, card: c, zone: z.id, index: i, w: cw, x: at.x - nudge, y: at.y - nudge - (selected.has(key) && i === n - 1 ? ch * 0.08 : 0), rot, z: z0 + i, shown: n - 1 - i < 4 });
+      });
+      extra.set(z.id, at);
+      chipAt(at.x + cw / 2, at.y + ch, z.id);
+    }
+  };
+
+  // The grid: a row runs right over empty cells, a column down, as many as it needs, as far as the grid goes.
+  // Piles claim cells in reading order, so a row and a column never run into the same cell.
+  const claimed = new Set(inside.map(([, [c, r]]) => `${c},${r}`));
+  let deck: Rect = OFF, discard: Rect = OFF;
+  for (const [zid, [c, r]] of [...inside].sort((a, b) => a[1][1] - b[1][1] || a[1][0] - b[1][0])) {
+    const z = v.zones.find((q) => q.id === zid);
+    if (!z) continue;
+    const at = gridCard(grid, c, r);
+    const n = z.cards.length, look = lookOf(z);
+    const roomX = (k: number) => cellW * (k - 1) + cw + (cellW - cw) / 2;
+    const roomY = (k: number) => cellH * (k - 1) + ch;
+    let right = 1;
+    if (look === "row") while (c + right < cols && !claimed.has(`${c + right},${r}`) && roomX(right) < cw + (n - 1) * cw * 0.55) { claimed.add(`${c + right},${r}`); right++; }
+    let down = 1;
+    if (look === "column") while (r + down < rows && !claimed.has(`${c},${r + down}`) && roomY(down) < ch + (n - 1) * ch * 0.26) { claimed.add(`${c},${r + down}`); down++; }
+    pile(z, at, roomX(right), roomY(down), 100 + (r * cols + c) * 2);
+    if (zid === DECK) deck = at;
+    if (zid === DISCARD) discard = at;
+  }
+  // The strip: piles beyond this grid, one per cell, scrolled sideways.
+  let strip: Rect | undefined, stripMax = 0;
+  if (outside.length) {
+    const top = gridTop + rows * cellH;
+    strip = { x: inner.x, y: top, w: gridW, h: cellH };
+    stripMax = Math.max(0, outside.length * cellW - gridW);
+    const sx = Math.max(0, Math.min(scroll, stripMax));
+    outside.forEach((zid, i) => {
+      const z = v.zones.find((q) => q.id === zid);
+      if (!z) return;
+      const px = inner.x + i * cellW + (cellW - cw) / 2 - sx;
+      const at = { x: px, y: top, w: cw, h: ch };
+      const before = slots.length;
+      pile(z, at, cellW * 0.98, ch, 900 + i * 2);
+      // Out of the strip's view: not drawn, not a drop target.
+      if (px + cw < strip!.x || px > strip!.x + strip!.w) {
+        for (let k = before; k < slots.length; k++) slots[k].shown = false;
+        extra.delete(zid); chips.delete(zid);
+      }
+      if (zid === DECK) deck = at;
+      if (zid === DISCARD) discard = at;
+    });
+  }
+
+  // Your area: rows of cards in front of you, each showing the tops of the cards of the row before.
+  let newRow: { id: string; r: Rect } | undefined;
+  if (seated && bandRows > 0) {
+    const band: Rect = side ? { x: w - sideW + pad * 0.5, y: pad, w: bandW, h: h - pad * 2 }
+      : (() => { const top = inner.y + inner.h - 0.9 * ch * (1 + overlap * (bandRows - 1)); return { x: inner.x, y: top, w: inner.w, h: inner.y + inner.h - top }; })();
+    const aw = side ? Math.min(band.w * 0.5, band.h / (ASPECT * (1 + overlap * (bandRows - 1))), 104) : cw * 0.9;
+    const ah = aw * ASPECT, stepY = ah * overlap;
+    // On its side, the rows sit at the bottom of the column, nearest you.
+    const top = side ? band.y + band.h - ah * (1 + overlap * (bandRows - 1)) : band.y;
+    myRows.forEach((z, k) => {
+      const y = top + k * stepY;
+      const n = z.cards.length, stack = lookOf(z) === "stack";
+      const step = n <= 1 || stack ? 0 : Math.min(aw * 0.62, (band.w - aw) / (n - 1));
+      z.cards.forEach((c, i) => {
+        const key = keyOf(z, i);
+        const nudge = stack ? Math.min(Math.floor(i / 8), 4) * 0.8 : 0;
+        slots.push({ key, card: c, zone: z.id, index: i, w: aw, x: band.x + i * step - nudge, y: y - nudge - (selected.has(key) ? ah * 0.1 : 0), rot: 0, z: 600 + k * 40 + i, shown: !stack || n - 1 - i < 4 });
+      });
+      // Where a drop lands on this row: the part of it that shows.
+      extra.set(z.id, { x: band.x, y, w: band.w, h: k === bandRows - 1 ? ah : stepY });
+      const end = band.x + Math.max(0, n - 1) * step + aw;
+      const cx = end + 52 <= band.x + band.w ? end + 4 : end - 50;
+      chips.set(z.id, { x: cx, y: y + 2, w: 48, h: chipH });
+    });
+    if (freeRow !== undefined) newRow = { id: areaId(me, freeRow), r: { x: band.x, y: top + myRows.length * stepY, w: band.w, h: ah } };
+  }
+
+  // The others' areas: small rows side by side under their hand, at their seat.
+  for (const [pid, seat] of seats) {
+    if (pid === me) continue;
+    let px = seat.x + 6;
+    const y = seat.y + seat.h - small * ASPECT - 2;
+    for (const z of v.zones.filter((q) => areaOf(q.id)?.[0] === pid).sort((a, b) => (a.id < b.id ? -1 : 1))) {
+      const n = z.cards.length;
+      const zw = n <= 1 ? small : Math.max(small, Math.min(small + (n - 1) * small * 0.4, seat.x + seat.w - px - 6));
+      const step = n <= 1 ? 0 : (zw - small) / (n - 1);
+      extra.set(z.id, { x: px, y, w: zw, h: small * ASPECT });
+      z.cards.forEach((c, i) => slots.push({ key: keyOf(z, i), card: c, zone: z.id, index: i, w: small, x: px + i * step, y, rot: 0, z: 300 + i, shown: true }));
+      px += zw + 6;
+    }
+  }
+  return { slots, areas: { deck, discard, table: inner, hand: handRect, seats, handW, cardW: cw, extra, ring, chips, grid, newRow, strip, stripMax } };
 }
 
 /** Bridge: the dummy, once their hand is face up for everyone (vars "dummy"). */

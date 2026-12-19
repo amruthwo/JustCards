@@ -2,7 +2,7 @@
 // Wire types. These mirror core/.../Protocol.kt, Views.kt and Actions.kt; ProtocolTest.jsonShapeIsStable pins the JSON.
 import type { SuitCode } from "./design";
 
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 export const CLOSE_REPLACED = 4000;
 export const CLOSE_REMOVED = 4001;
 /** The host stopped hosting and forgot the players: don't reconnect until the person asks to. */
@@ -13,7 +13,8 @@ export type ZoneKind = "deck" | "discard" | "hand" | "table";
 
 /** A card as you see it: no id, rank or suit when you aren't allowed to see its face. */
 export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean; face?: string; back?: string }
-export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[] }
+/** [vars] (protocol 4, free play): "cell" ("col,row" on the grid), "look" (stack, row, column), "land" (up, down). */
+export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[]; vars?: Record<string, string> }
 export interface Player { id: string; name: string; emoji: string; color: number }
 export interface Summary { type: string; by: string; from?: string; to?: string; cards: number[]; count: number }
 export interface PlayerView { seq: number; you?: string; players: Player[]; zones: ZoneView[]; last?: Summary; online?: string[]; paused?: boolean; game?: GameView; waiting?: Player[]; ccw?: boolean }
@@ -41,6 +42,8 @@ export type Action =
   | { type: "reorder"; by: string; zone: string; order: number[] }
   | { type: "deal"; by: string; from: string; to: string[]; count: number }
   | { type: "gather"; by: string; into?: string }
+  /** Free play: change a whole pile (look, how cards land, turn it over) or move it (to a free "spot:c,r" or onto a zone). */
+  | { type: "pile"; by: string; zone: string; look?: string; up?: boolean; turn?: boolean; to?: string }
   | { type: "choose"; by: string; choice: string; value?: string; target?: string };
 
 export type ClientMessage =

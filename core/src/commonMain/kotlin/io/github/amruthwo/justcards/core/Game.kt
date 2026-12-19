@@ -86,6 +86,9 @@ interface Game : Rules {
 
     fun setup(seed: Long, players: List<Player>): GameState
 
+    /** Before an action is checked: a chance to make what it needs (free play's new piles), or to point it elsewhere. */
+    fun prepare(state: GameState, action: Action): Pair<GameState, Action> = state to action
+
     /** Performs an [Action.Choose] (already checked); null if this game has no such choice. */
     fun choose(state: GameState, action: Action.Choose): Pair<GameState, Summary>? = null
 

@@ -1054,3 +1054,47 @@ Each of these is a .jcdx 1.2 and protocol change: write the spec and get approva
 - Many Decks documents no deck format and no license for published decks, and asks apps to get in touch before
   using its API. So: import a Many Decks file on one's own device only, never in the gallery; fetching by code
   needs their OK.
+
+## Free play redesign, part 1: spots, pile looks, own areas, choosing the deck (built 2026-12-19, not committed)
+
+User confirmed the plan as written (grids 6 x 3 / 8 x 3 / 10 x 4 with a strip, three parts, shared middle for all,
+own areas for their owner). Debug build installed on the S24, not yet looked at on the phone.
+
+- **Engine** (core `FreePlay.kt`, protocol 4): free play's middle is a grid. Zone ids `spot:<col>,<row>` (made on the
+  first drop, removed when empty) and `area:<player>:<row>` (rows 0..2, owner only takes from them, others see them;
+  face-down area cards only the owner sees). `Zone.vars` / `ZoneView.vars` (sent only when set): `cell`, `look`
+  (stack, row, column), `land` (up, down; the engine's default face honors it). New action `pile` (look, up, turn,
+  to: a free `spot:c,r` or onto another zone, faces kept). A move/draw/deal to `table` makes a pile at the first free
+  place (6 x 3 first), so Play and older buttons keep working. New tables have no `table` zone; an old save's table
+  row shows at the first free place. Deck and discard have cells (0,0)/(1,0) and can move. `Game.prepare` hook makes
+  zones before checking. Leaving puts your area on the discard pile; handover renames areas; other games refuse
+  `pile`. Summary types: `pile` (silent), `turnover` (riffle on both clients).
+- **Decks**: `FreePlay.decks` (standard, jokers, two decks, short 32, tarot, Switcheroo 104, Tee Time 106) plus every
+  pack deck on the device (`pack:<key>/<deck>`); state vars `deck`. Android: "Deck: ... ▾" under Free play in Choose
+  a game (`Settings.freeDeck`, remembered). devhost `/dev/new` takes a deck id.
+- **Layout** (`TableLayout.freePlay`, `table.ts freePlay`): grid by screen (`gridSize`: table screen 10 x 4, or 8 x 3
+  if it stands upright; phone upright 6 x 3; else 8 x 3). Stack = top cards and a count; row runs right and column
+  runs down over cells they claim in reading order. Each pile has a handle (count): tap for the pile menu (look, new
+  cards face up/down, turn over, shuffle, take into hand), drag to move the whole pile. Your area: rows above the hand
+  overlapping (tops show) plus a "New row" / "Your area" place. On its side (not a table screen): others in a column
+  on the left (both sides when watching), your area in the right column, hand peeks up (80%); upright the hand
+  peeks 92%. Crowded upright tables (two seat rows) use smaller seat fans.
+- **Measured**: `FreePlayLayoutTest` (Android, 7 sizes x seated/table x 4 and 7 players) and
+  `tools/webtest/freeplay.py` (web, 8 viewports, same checks, screenshots). Grid cards: S24 upright 56dp (47 with 7
+  players), on its side 41, S23 48 (40), tablet 83-86, table screen 103. Reported only, too cramped to promise: a
+  360 x 600 phone with 7 players (28dp Android; web 18px at 360 x 640 since the page bars leave 506px).
+- After the first look on the S24 (user: "not bad", wants to play a game to see what is missing): area row handles sit
+  at the end of the row's cards; piles nearly fill their place (5dp gap); the grid sits in the middle of spare height.
+- Interactions checked headlessly with real pointer events (drop to a place, menu, pile move, new row, face-down
+  landing, deck to a place).
+
+Checklist (S24, then a second device as guest, iPhone browser):
+- [ ] Choose a game: Free play shows "Deck: Standard, 52 cards ▾"; pick Two decks, Tarot, a pack deck; Play.
+- [ ] Drag a card onto an empty place: a pile starts there; several selected + Play makes a row.
+- [ ] Pile handle: tap opens the menu; Stack/Row/Column change it; face down then drop: lands face down; Turn over.
+- [ ] Drag a handle: the pile moves to an empty place, onto another pile, onto New row, into your hand.
+- [ ] Your area: drop above the hand; a second row; the guest sees it small at your seat and can't take from it.
+- [ ] Phone on its side: seats down the left, area on the right, hand peeking; piles readable.
+- [ ] Guest on a phone upright while the host is sideways: piles in columns 6-7 show in the strip; drag it sideways.
+- [ ] Table screen (tablet or laptop): 10 x 4 grid, areas at the seats.
+- [ ] An Android guest on 0.5.0 is told to update (protocol 4).
