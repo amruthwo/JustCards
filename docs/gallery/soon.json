@@ -2,13 +2,25 @@
  "format": 1,
  "_comment": "House of Cards: games on the way, written by hand. id = the game's id once it is built in; an app that has it leaves it out of Coming soon.",
  "soon": [
+  {"id": "palace", "name": "Palace", "group": "Family games", "players": {"min": 2, "max": 5},
+   "summary": "Three cards face down, three face up, the rest in hand. Play equal or higher, burn the pile with a ten, and don't be the last one holding cards."},
+  {"id": "fan-tan", "name": "Fan Tan", "group": "Family games", "players": {"min": 3, "max": 8},
+   "summary": "Build each suit out from the sevens, up and down. Can't play? Pass. First to empty their hand wins."},
+  {"id": "spite-and-malice", "name": "Spite and Malice", "group": "Family games", "players": {"min": 2, "max": 4},
+   "summary": "Race to clear your pay-off pile onto shared building piles from ace to queen, with kings wild."},
   {"id": "gin-rummy", "name": "Gin Rummy", "group": "Rummy", "players": {"min": 2, "max": 2},
    "summary": "Draw, discard and build sets and runs. Knock when your loose cards add up to ten or less, or go gin with none."},
-  {"id": "knockout-whist", "name": "Knockout Whist", "group": "Trick-taking", "players": {"min": 2, "max": 7},
-   "summary": "Seven cards each, then one fewer every hand. Take no tricks in a hand and you're out; the last one in wins."},
+  {"id": "canasta", "name": "Canasta", "group": "Rummy", "players": {"min": 2, "max": 4},
+   "summary": "Meld sets of a rank with two decks and wild cards, and close canastas of seven for big points. Partners at four."},
   {"id": "cribbage", "name": "Cribbage", "group": "Rummy", "players": {"min": 2, "max": 2},
    "summary": "Count fifteens, pairs and runs, and peg your way round the board. The crib and the pegging board drawn for you."},
+  {"id": "knockout-whist", "name": "Knockout Whist", "group": "Trick-taking", "players": {"min": 2, "max": 7},
+   "summary": "Seven cards each, then one fewer every hand. Take no tricks in a hand and you're out; the last one in wins."},
   {"id": "pyramid", "name": "Pyramid", "group": "Solitaire", "players": {"min": 1, "max": 1},
-   "summary": "Clear a pyramid of 28 cards by pairing any two that add up to thirteen. Kings go on their own."}
+   "summary": "Clear a pyramid of 28 cards by pairing any two that add up to thirteen. Kings go on their own."},
+  {"id": "yukon", "name": "Yukon", "group": "Solitaire", "players": {"min": 1, "max": 1},
+   "summary": "Like Klondike with every card dealt: move any face-up group, however mixed, onto a card one higher of the other color."},
+  {"id": "golf-solitaire", "name": "Golf solitaire", "group": "Solitaire", "players": {"min": 1, "max": 1},
+   "summary": "Clear seven columns onto one pile, a card one higher or lower each time, before the stock runs out."}
  ]
 }
