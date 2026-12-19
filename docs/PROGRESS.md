@@ -908,8 +908,11 @@ Bridge, each with tests, headless checks at phone/tablet/table-screen sizes, the
 Do alongside the games; all must be in the release that ships them.
 - Card drag feel: "the card floating on top / snap behind seems to have reverted, less smooth and instantaneous".
   No change to drag or animation code was found between 0.3.4 and 0.4.2 (only additions: the deck-hold watcher on
-  Android, which acts only on touches that start on the deck; places in the layout cache keys, stable). Ask the user
-  which device and which move (hand reorder, play to the pile, app or browser), then compare 0.4.0 and 0.4.2 there.
+  Android, which acts only on touches that start on the deck; places in the layout cache keys, stable). User: S24
+  app, reordering the hand. Code read 2026-12-19 (TableView drag, painter remember, host act path): still nothing.
+  Next: on the S24 (ask first), `dumpsys gfxinfo io.github.amruthwo.justcards reset`, reorder by adb swipe, read the
+  frame stats; install 0.4.0, repeat, compare. Also watch the drop: the card's z falls to its slot as soon as it is
+  let go (it lifts only for cards in `last`), so it slides in behind its neighbours.
 - Dialogs (Settings, Choose a game, the others): wider on a phone held upright; in landscape, less space under
   Done so more of the list shows. Both clients.
 - Choose a game: move "Card packs" to the top, more prominent, renamed "Get more" with an icon. The gallery becomes
