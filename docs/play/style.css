@@ -39,6 +39,24 @@ header button { background: transparent; color: var(--on-table); padding: 6px 10
    a table screen) can be tapped. Card presses still bubble up to #cards. */
 #cards { pointer-events: none; }
 #cards .card { pointer-events: auto; }
+/* Free play: pile handles over the cards (tap: the pile menu; drag: move the whole pile), the strip of piles beyond
+   this screen's grid, the place for a new row of your area. */
+#chips { position: absolute; inset: 0; pointer-events: none; z-index: 9000; }
+.pileChip { position: absolute; left: 0; top: 0; pointer-events: auto; touch-action: none; display: flex; align-items: center; justify-content: center; gap: 2px;
+  min-height: 0; padding: 0 6px; border: none; border-radius: 999px; font: 600 12px/1 inherit; font-family: inherit;
+  background: color-mix(in srgb, var(--surface-high, var(--surface)) 92%, transparent); color: var(--on-surface); box-shadow: 0 1px 2px rgba(0,0,0,.3); }
+.pileChip.moving { box-shadow: 0 6px 14px rgba(0,0,0,.35); }
+.pileChip .grip { font-size: 11px; opacity: .7; letter-spacing: -1px; }
+.newRow { position: absolute; left: 0; top: 0; border: 1.5px dashed var(--line); opacity: .75; border-radius: 10px; display: flex; align-items: flex-start; justify-content: center;
+  font-size: 12px; padding-top: 6px; color: var(--on-table); }
+.pileStrip { position: absolute; left: 0; top: 0; border-radius: 12px; background: color-mix(in srgb, var(--on-table) 6%, transparent); touch-action: none; }
+.pileMenu { position: absolute; z-index: 25000; display: flex; flex-direction: column; gap: 2px; padding: 8px; min-width: 200px;
+  background: var(--surface-high, var(--surface)); color: var(--on-surface); border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,.3); animation: pop-in .25s var(--spring); }
+.pileMenu[hidden] { display: none; }
+.pileMenu button { background: transparent !important; color: var(--on-surface) !important; text-align: left; border-radius: 12px; min-height: 40px; display: flex; gap: 10px; align-items: center; }
+.pileMenu button:hover { background: color-mix(in srgb, var(--on-surface) 8%, transparent) !important; }
+.pileMenu .tick { width: 14px; display: inline-block; }
+.pileMenu hr { border: none; border-top: 1px solid color-mix(in srgb, var(--on-surface) 14%, transparent); margin: 4px 0; width: 100%; }
 .outline { position: absolute; left: 0; top: 0; border: 1.5px solid var(--line); border-radius: 6.4%/4.6%; }
 .label { position: absolute; top: calc(100% + 6px); left: 0; font-size: 13px; opacity: .85; white-space: nowrap; }
 .seat { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -211,7 +229,7 @@ body.screen #dock { display: none; }
 dialog { border-radius: 32px; }
 dialog h2 { font-weight: 800; }
 dialog button { min-height: 44px; }
-@media (prefers-reduced-motion: reduce) { .badge, #hint, .chip.bounce, .more .menu.open, #tableMenu.open, #toast.pop.nope.show { animation: none; } button, #menuFab .icon { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .badge, #hint, .chip.bounce, .more .menu.open, #tableMenu.open, #toast.pop.nope.show, .pileMenu { animation: none; } button, #menuFab .icon { transition: none; } }
 
 /* Settings: one swipeable row each for colors and emoji, so the dialog fits without scrolling. */
 #colors { flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
@@ -410,3 +428,13 @@ table.sheet td { text-align: center; padding: 4px 2px; border-bottom: 1px solid 
 table.sheet td:first-child { text-align: left; opacity: .75; }
 table.sheet tr.total td { font-weight: 700; border-bottom: none; }
 table.sheet .avatar { margin: 0 auto; }
+/* Free play's score pad: every box is a button to write in; counters sit at the end of each player's row. */
+table.sheet.pad td { padding: 0; }
+table.sheet.pad button.box { width: 100%; min-height: 40px; background: none; border: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; border-radius: 8px; }
+table.sheet.pad button.box:hover, table.sheet.pad button.box:focus-visible { background: color-mix(in srgb, currentColor 10%, transparent); }
+table.sheet.pad button.box.blank { opacity: .5; }
+.player .counter { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+.player .counter button.round { width: 36px; height: 36px; min-width: 0; padding: 0; border-radius: 50%; font-size: 1.1rem; }
+.player .counter .count { min-width: 2.2em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
+.player .counter .count.none { opacity: .6; }
+#scoreDialog input { width: 100%; font-size: 1.2rem; padding: 10px 12px; box-sizing: border-box; }
