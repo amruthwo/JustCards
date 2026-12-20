@@ -16,7 +16,8 @@
     "KH"
    ],
    "solo": false,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "crazy-eights",
@@ -32,7 +33,8 @@
     "8S"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "switcheroo",
@@ -48,7 +50,8 @@
     "switch/teal-skip"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "ladder-rummy",
@@ -64,7 +67,8 @@
     "7D"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "go-fish",
@@ -80,7 +84,8 @@
     "4S"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "blackjack",
@@ -96,7 +101,8 @@
     "KH"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "holdem",
@@ -112,7 +118,8 @@
     "AS"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "draw",
@@ -128,7 +135,8 @@
     "QS"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "hearts",
@@ -144,7 +152,8 @@
     "AH"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "spades",
@@ -160,7 +169,8 @@
     "KS"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "euchre",
@@ -176,7 +186,8 @@
     "JD"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "bridge",
@@ -192,7 +203,8 @@
     "KC"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-19"
   },
   {
    "id": "oh-hell",
@@ -208,7 +220,8 @@
     "9S"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-13"
   },
   {
    "id": "king",
@@ -224,7 +237,8 @@
     "KS"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-13"
   },
   {
    "id": "cheat",
@@ -240,7 +254,8 @@
     "5S"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-13"
   },
   {
    "id": "president",
@@ -256,7 +271,8 @@
     "2H"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-13"
   },
   {
    "id": "old-maid",
@@ -272,7 +288,8 @@
     "QD"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-13"
   },
   {
    "id": "kings-corner",
@@ -288,7 +305,8 @@
     "QH"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-13"
   },
   {
    "id": "golf",
@@ -304,7 +322,8 @@
     "KC"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-19"
   },
   {
    "id": "tee-time",
@@ -320,7 +339,8 @@
     "tee/mulligan"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-19"
   },
   {
    "id": "klondike",
@@ -336,7 +356,8 @@
     "QS"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "freecell",
@@ -352,7 +373,8 @@
     "3C"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "spider",
@@ -368,7 +390,8 @@
     "JS"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "tarot-reading",
@@ -384,7 +407,8 @@
     "tarot/major-19"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   },
   {
    "id": "french-tarot",
@@ -400,7 +424,8 @@
     "tarot/cups-knight"
    ],
    "solo": true,
-   "addOn": false
+   "addOn": false,
+   "added": "2026-12-12"
   }
  ]
 }

@@ -22,9 +22,27 @@ class StoreTest {
     }
 
     @Test
-    fun newestAreTheGamesOfTheLatestVersion() {
-        assertEquals("0.5.0", Store.newestVersion)
-        assertEquals(listOf("bridge", "golf", "tee-time"), Store.newest().map { it.id }.sorted())
+    fun recentlyAddedIsNewestFirstWithPacksFirstOnADay() {
+        // Every version a game came in has a release date.
+        for (v in Store.since.values) assertTrue(v in Store.released, "no release date for $v")
+        assertEquals("2026-12-19", Store.addedOn("bridge"))
+        val built = Games.all.map { it.id to Store.addedOn(it.id) }
+        val packs = listOf("yukon" to "2026-12-20", "whist" to "2026-12-20", "say-what" to "2026-12-19", "old" to "2026-12-01")
+        val r = Store.recent(packs, built)
+        assertEquals(Store.RECENT, r.size)
+        assertEquals(listOf("yukon", "whist", "say-what"), r.take(3))
+        assertEquals(setOf("golf", "tee-time", "bridge"), r.drop(3).take(3).toSet())
+        assertTrue("old" !in r)
+    }
+
+    @Test
+    fun packsGoOnTheShelfOfTheirTemplate() {
+        assertEquals(Games.TRICKS, Store.packGroup("game", listOf("rules:tricks@1")))
+        assertEquals(Games.SOLITAIRE, Store.packGroup("game", listOf("rules:pairs@1")))
+        assertEquals(Games.PARTY, Store.packGroup("game", listOf("cards:text@1", "rules:blanks@1")))
+        assertEquals(Games.FAMILY, Store.packGroup("game", listOf("rules:shedding@1")))
+        assertEquals(null, Store.packGroup("game", emptyList()))
+        assertEquals(null, Store.packGroup("deck", listOf("cards:text@1")))
     }
 
     @Test

@@ -84,8 +84,9 @@ import io.github.amruthwo.justcards.ui.cards.PlayingCard
 import kotlinx.coroutines.launch
 
 /**
- * House of Cards: the free store. Shelves of the games built into the app (the newest first), card packs from the
- * gallery on the project's website, and games still to come (docs/gallery/soon.json). Nothing is sold. Getting a
+ * House of Cards: the free store. "Recently added" (the newest games, built in or from the gallery on the project's
+ * website), "Game updates" (new versions of packs, yours first), then a shelf for each kind of game holding both, the gallery's freestyle games and decks, and games still
+ * to come (docs/gallery/soon.json). Nothing is sold. Getting a
  * pack downloads it, checks it against the gallery's checksum, and then shows the same import dialog as a file
  * opened from another app. The website's store (docs/gallery/index.html) shows the same shelves.
  */
@@ -193,11 +194,19 @@ fun StoreScreen(onClose: () -> Unit) {
                 }
                 if (words.isEmpty() && kind.isEmpty()) {
                     // The shop window: shelves.
-                    shelf("new", "New in ${Store.newestVersion}", "Free with the app: Add puts them in your games.".takeUnless { short }, pad) {
-                        items(Store.newest(), key = { it.id }) { g -> Tile(Item.BuiltIn(g), if (short) tile else tile * 1.25f, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
-                    }
                     val packGames = packs.filter { it.kind == "game" }
                     val packDecks = packs.filter { it.kind == "deck" }
+                    // Recently added: the newest games, built in or from the gallery (Store.recent).
+                    val recent = Store.recent(packGames.map { Item.Pack(it) as Item to (it.added ?: "") }, Games.all.map { Item.BuiltIn(it) as Item to Store.addedOn(it.id) })
+                    shelf("new", "Recently added", "The newest games, built in or free to download.".takeUnless { short }, pad) {
+                        items(recent, key = { "new:" + it.key }) { item -> Tile(item, if (short) tile else tile * 1.25f, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
+                    }
+                    // Game updates: packs you have with a newer version first, then the latest new versions of games and decks.
+                    val outdated = packs.filter { p -> have(p).let { it != null && it < p.version } }
+                    val updates = (outdated + packs.filter { it.updated != null }.sortedByDescending { it.updated }).distinctBy { it.id }.take(Store.RECENT)
+                    if (updates.isNotEmpty()) shelf("upd", "Game updates", (if (outdated.isNotEmpty()) "New versions of games and decks. Tap Update on yours." else "New versions of games and decks.").takeUnless { short }, pad) {
+                        items(updates, key = { it.id }) { p -> Tile(Item.Pack(p), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
+                    }
                     when {
                         error != null -> item("err") {
                             Row(Modifier.padding(horizontal = pad), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -206,23 +215,23 @@ fun StoreScreen(onClose: () -> Unit) {
                             }
                         }
                         index == null -> item("wait") { Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
-                        else -> {
-                            if (packGames.isNotEmpty()) shelf("pg", "Games from players", "Card packs made with the deck builder.".takeUnless { short }, pad) {
-                                items(packGames, key = { it.id }) { p -> Tile(Item.Pack(p), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
-                            }
-                            if (packDecks.isNotEmpty()) shelf("pd", "Decks", "Card faces to play any game with.".takeUnless { short }, pad) {
-                                items(packDecks, key = { it.id }) { p -> Tile(Item.Pack(p), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
-                            }
+                    }
+                    // A shelf for each kind of game: the built-in games, then the gallery's games of that kind.
+                    for (group in Games.groups) {
+                        val games: List<Item> = Games.all.filter { it.group == group }.map { Item.BuiltIn(it) } + packGames.filter { it.shelf == group }.map { Item.Pack(it) }
+                        if (games.isNotEmpty()) shelf("g:$group", group, null, pad) {
+                            items(games, key = { it.key }) { item -> Tile(item, tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
                         }
+                    }
+                    val freestyle = packGames.filter { it.shelf == null }
+                    if (freestyle.isNotEmpty()) shelf("pg", "Games from players", "Card packs made with the deck builder.".takeUnless { short }, pad) {
+                        items(freestyle, key = { it.id }) { p -> Tile(Item.Pack(p), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
+                    }
+                    if (packDecks.isNotEmpty()) shelf("pd", "Decks", "Card faces to play any game with.".takeUnless { short }, pad) {
+                        items(packDecks, key = { it.id }) { p -> Tile(Item.Pack(p), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
                     }
                     if (soon.isNotEmpty()) shelf("soon", "Coming soon", "Games on the way, in a future update.".takeUnless { short }, pad) {
                         items(soon, key = { it.id }) { s -> Tile(Item.Soon(s), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
-                    }
-                    for (group in Games.groups) {
-                        val games = Games.all.filter { it.group == group }
-                        if (games.isNotEmpty()) shelf("g:$group", group, null, pad) {
-                            items(games, key = { it.id }) { g -> Tile(Item.BuiltIn(g), tile, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
-                        }
                     }
                 } else {
                     val shown = all.filter { item ->
@@ -267,6 +276,8 @@ private sealed class Item {
     class BuiltIn(val g: Game) : Item()
     class Pack(val p: Gallery.Entry) : Item()
     class Soon(val s: Gallery.Soon) : Item()
+    /** Unique on a shelf: a built-in game and a pack may share a name. */
+    val key: String get() = when (this) { is BuiltIn -> "g:${g.id}"; is Pack -> "p:${p.id}"; is Soon -> "s:${s.id}" }
 }
 
 /** A shelf: a heading, an optional line under it, and a row of tiles that scrolls sideways. */

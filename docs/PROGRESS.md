@@ -1316,3 +1316,18 @@ Checklist (Say What? as a download):
   Golf kings stopping the pile and the stock turning onto it; Pyramid taps, drags, stock pairs, three passes,
   win cascade; the pyramid upright and on its side on phone and tablet.
 - Also done 2026-12-20: join page note about the browser's "Not secure" label (ec812a2).
+
+### House of Cards shelves (2026-12-20, committed, not pushed; reaches phones in 0.6.4)
+- "Recently added" replaces "New in 0.5.0": the 10 newest games, built in or gallery packs (core Store.recent:
+  newest first, packs before built-ins on one day). Built-in games are dated by their version's release
+  (Store.released, Store.addedOn: add the date with each new version).
+- "Game updates": packs on version 2 or later, newest update first; in the app, packs you have with a newer version
+  come first.
+- A shelf per kind of game holds built-in games and gallery game packs (Store.packGroup from the pack's rules
+  template). "Games from players" keeps only freestyle packs. Order: Recently added, Game updates, the kinds (app
+  order), Games from players, Decks, Coming soon. Same on the website (docs/gallery/index.html).
+- Gallery index (devhost Gallery, tools/gallery.sh): new fields "group", "added" (when the id came in, UTC, kept
+  from the index; now for a new id) and "updated" (when the current version came in, from version 2). Backfilled
+  from git. games.json gains "added".
+- Checked: website headlessly (shelf contents); app compiles and unit tests pass. Not seen on a device yet: the
+  app reads the live index, which needs the push.

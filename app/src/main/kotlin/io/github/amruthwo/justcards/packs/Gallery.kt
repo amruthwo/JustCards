@@ -39,7 +39,16 @@ object Gallery {
         val summary: String? = null, val author: String = "", val players: Players? = null, val audience: String = "mixed",
         val tags: List<String> = emptyList(), val minutes: Int? = null, val requires: List<String> = emptyList(),
         val uses: List<String> = emptyList(), val file: String, val size: Long, val sha256: String, val thumbnail: String? = null,
+        /** The House of Cards shelf of a game pack (core Store.packGroup); worked out from [requires] when missing. */
+        val group: String? = null,
+        /** When the pack first came into the gallery (UTC), for "Recently added". */
+        val added: String? = null,
+        /** When this version came in (UTC), from version 2 on, for "Game updates". */
+        val updated: String? = null,
     ) {
+        /** Its shelf: a category, or null for a freestyle game ("Games from players") or a deck. */
+        val shelf: String? get() = group ?: io.github.amruthwo.justcards.core.Store.packGroup(kind, requires)
+
         /** Pack ids of the deck packs this game uses ("pack:owner.name/deck" -> "owner.name"). */
         fun needs(): List<String> = uses.map { it.removePrefix("pack:").substringBefore('/') }.distinct()
     }

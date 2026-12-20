@@ -27,6 +27,11 @@ import java.io.File
  * check: it fails on any refused pack, a file not named <id>-<version>.jcdx, a pack over 10 MB, two files for one
  * version, a game needing a deck the gallery doesn't have, or (with a base index) an update that doesn't raise its
  * version. Licenses aren't judged: the report lists each picture's credit for the reviewer.
+ *
+ * Each game pack's "group" (its House of Cards shelf, core Store.packGroup) comes from its rules template. "added" is
+ * when a pack id first came into the gallery (UTC, to the second): kept from the index as it stands, now for a new id, so
+ * the index stays the same from run to run and "Recently added" can sort by it. "updated" (version 2 and later) is
+ * when the current version came in, kept the same way, for the "Game updates" shelf.
  */
 object Gallery {
     private const val MAX = 10 * 1024 * 1024
@@ -75,6 +80,20 @@ object Gallery {
             }
         }
 
+        // The day each id came in, as the index already says; new ids are added today.
+        val indexFile = File(dir, "index.json")
+        val before = indexFile.takeIf { it.exists() }?.let { f ->
+            (Json.parseToJsonElement(f.readText()).jsonObject["packs"] as? JsonArray).orEmpty().map { it.jsonObject }.associateBy { it["id"]!!.jsonPrimitive.content }
+        }.orEmpty()
+        val addedBefore = before.mapNotNull { (id, o) -> o["added"]?.jsonPrimitive?.content?.let { id to it } }.toMap()
+        /** When [id]'s [version] came in: as the index says if it already lists that version, else now. */
+        fun updatedAt(id: String, version: Int, now: String): String? {
+            if (version < 2) return null
+            val o = before[id] ?: return now
+            return o["updated"]?.jsonPrimitive?.content?.takeIf { o["version"]?.jsonPrimitive?.int == version } ?: now
+        }
+        val today = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
+
         val thumbs = File(dir, "thumbs")
         val thumbBytes = mutableMapOf<String, ByteArray>()
         val index = buildJsonObject {
@@ -86,6 +105,9 @@ object Gallery {
                     add(buildJsonObject {
                         put("id", m.id); put("version", m.version); m.versionName?.let { put("versionName", it) }
                         put("kind", m.kind); put("name", m.name.get(lang, lang)); m.summary?.let { put("summary", it.get(lang, lang)) }
+                        io.github.amruthwo.justcards.core.Store.packGroup(m.kind, m.requires)?.let { put("group", it) }
+                        put("added", addedBefore[m.id] ?: today)
+                        updatedAt(m.id, m.version, today)?.let { put("updated", it) }
                         put("language", lang); put("author", m.author.name)
                         m.players?.let { putJsonObject("players") { put("min", it.min); put("max", it.max) } }
                         put("audience", m.audience); putJsonArray("tags") { m.tags.forEach { add(it) } }
@@ -122,7 +144,6 @@ object Gallery {
             problems.forEach { System.err.println("- $it") }
             return 1
         }
-        val indexFile = File(dir, "index.json")
         val stale = indexFile.takeIf { it.exists() }?.readText() != text ||
             thumbBytes.any { (n, b) -> File(thumbs, n).takeIf { it.exists() }?.readBytes()?.contentEquals(b) != true } ||
             thumbs.listFiles().orEmpty().any { it.name !in thumbBytes }

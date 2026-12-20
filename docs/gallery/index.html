@@ -107,10 +107,13 @@
   const [packIndex, gameIndex, soonIndex] = await Promise.all([load("index.json"), load("games.json"), load("soon.json")]);
   const packs = packIndex?.packs ?? [];
   const games = gameIndex?.games ?? [];
-  const newest = gameIndex?.newest;
   const soon = (soonIndex?.soon ?? []).filter((s) => !games.some((g) => g.id === s.id));
   const names = Object.fromEntries(packs.map((p) => [p.id, p.name]));
-  const groups = [...new Set(games.map((g) => g.group))];
+  // A shelf for each kind of game (in the app's order), holding built-in games and the
+  // gallery's games of that kind (index.json "group", from the pack's rules template).
+  const ORDER = ["Free play", "Family games", "Party games", "Casino and poker", "Trick-taking", "Solitaire", "Tarot", "Custom games"]; // core Games.groups
+  const rank = (g) => (ORDER.indexOf(g) < 0 ? ORDER.length : ORDER.indexOf(g));
+  const groups = [...new Set([...games.map((g) => g.group), ...packs.filter((p) => p.kind === "game" && p.group).map((p) => p.group)])].sort((a, b) => rank(a) - rank(b));
   if (!games.length && !packs.length) { list.innerHTML = '<p class="bad">House of Cards couldn\'t be loaded.</p>'; return; }
 
   // Every tile is one of: a built-in game, a pack, a game still to come.
@@ -141,16 +144,25 @@
   // Games after 0.5.0 are add-ons: added here for Play solo on this browser (web/src/local.ts reads jcAdded).
   function added() { try { return new Set(JSON.parse(localStorage.getItem("jcAdded") || "[]")); } catch { return new Set(); } }
 
+  // Recently added: the ten newest games, newest first; on one day, gallery packs before built-in games
+  // (core Store.recent: built-in games carry their version's release date, packs the time they came in).
+  function recent(shown) {
+    const dated = [...shown.filter((it) => it.type === "pack" && it.p.kind === "game").map((it) => [it, it.p.added || ""]),
+      ...shown.filter((it) => it.type === "game").map((it) => [it, it.g.added || ""])];
+    return dated.map((d, i) => [...d, i]).sort((a, b) => (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : a[2] - b[2])).slice(0, 10).map((d) => d[0]);
+  }
+
   function draw() {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length && !kind) {
       const shown = items.filter(visible);
       list.innerHTML = [
-        shelf(`New in ${newest}`, "Free with the app: Add puts them in your games.", shown.filter((it) => it.type === "game" && it.g.since === newest), true),
-        shelf("Games from players", "Card packs made with the deck builder.", shown.filter((it) => it.type === "pack" && it.p.kind === "game")),
+        shelf("Recently added", "The newest games, built in or free to download.", recent(shown), true),
+        shelf("Game updates", "New versions of games and decks.", shown.filter((it) => it.type === "pack" && it.p.updated).sort((a, b) => (a.p.updated < b.p.updated ? 1 : -1)).slice(0, 10)),
+        ...groups.map((gr) => shelf(gr, "", shown.filter((it) => (it.type === "game" && it.g.group === gr) || (it.type === "pack" && it.p.kind === "game" && it.p.group === gr)))),
+        shelf("Games from players", "Card packs made with the deck builder.", shown.filter((it) => it.type === "pack" && it.p.kind === "game" && !it.p.group)),
         shelf("Decks", "Card faces to play any game with.", shown.filter((it) => it.type === "pack" && it.p.kind === "deck")),
         shelf("Coming soon", "Games on the way, in a future update.", shown.filter((it) => it.type === "soon")),
-        ...groups.map((gr) => shelf(gr, "", shown.filter((it) => it.type === "game" && it.g.group === gr))),
       ].join("");
       return;
     }

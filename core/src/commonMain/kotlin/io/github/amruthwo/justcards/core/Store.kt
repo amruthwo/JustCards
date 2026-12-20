@@ -75,11 +75,41 @@ object Store {
         return Card(id, Rank.SPECIAL, face = face, text = entry.substringAfter(":"))
     }
 
-    /** The newest version any built-in game came in. */
-    val newestVersion: String get() = since.values.maxWith(compareBy<String>({ part(it, 0) }, { part(it, 1) }, { part(it, 2) }))
+    /** The day each version was released (its tag's date), so built-in games can stand with gallery packs in [recent]. */
+    val released: Map<String, String> = mapOf(
+        "0.1.0" to "2026-12-12", "0.1.1" to "2026-12-12", "0.1.2" to "2026-12-12", "0.2.0" to "2026-12-12",
+        "0.4.0" to "2026-12-13", "0.5.0" to "2026-12-19",
+    )
 
-    /** The games that came in [newestVersion], in [Games.all]'s order. */
-    fun newest(): List<Game> = Games.all.filter { since[it.id] == newestVersion }
+    /** The day built-in game [id] came out: its version's release date. Add the date with the version for a new game. */
+    fun addedOn(id: String): String = released[since[id] ?: "0.1.0"] ?: "2026-12-12"
+
+    /** How many games "Recently added" shows. */
+    const val RECENT = 10
+
+    /**
+     * "Recently added" in House of Cards: built-in games (with [addedOn]) and gallery game packs (with the date the
+     * gallery index gives), newest first; on the same day, packs (in the order given) come before built-in games.
+     * The website's store (docs/gallery/index.html) uses the same rule.
+     */
+    fun <T> recent(packs: List<Pair<T, String>>, builtIn: List<Pair<T, String>>): List<T> =
+        (packs + builtIn).sortedByDescending { it.second }.take(RECENT).map { it.first }
+
+    /**
+     * The shelf a gallery game pack goes on, by its rules template (the `rules:` feature it requires), or null for a
+     * freestyle game (shown as "Games from players") or a deck. The gallery index writes it as "group".
+     */
+    fun packGroup(kind: String, requires: List<String>): String? {
+        if (kind != "game") return null
+        val t = requires.firstOrNull { it.startsWith("rules:") }?.removePrefix("rules:")?.substringBefore("@") ?: return null
+        return when (t) {
+            "shedding" -> Games.FAMILY
+            "blanks" -> Games.PARTY
+            "tricks" -> Games.TRICKS
+            "patience", "pairs" -> Games.SOLITAIRE
+            else -> null
+        }
+    }
 
     private fun part(v: String, i: Int) = v.split('.').getOrNull(i)?.toIntOrNull() ?: 0
 
@@ -92,10 +122,12 @@ object Store {
         val solo: Boolean = false,
         /** Listed only once added from House of Cards ([addOn]). */
         val addOn: Boolean = false,
+        /** The day it came out ([addedOn]), for "Recently added". */
+        val added: String = "2026-12-12",
     )
 
     fun entries(solo: Set<String> = emptySet()): List<Entry> = Games.all.map { g ->
-        Entry(g.id, g.name, g.blurb, g.group, g.players.first, g.players.last, since[g.id] ?: "0.1.0", cover(g.id), g.id in solo, addOn(g.id))
+        Entry(g.id, g.name, g.blurb, g.group, g.players.first, g.players.last, since[g.id] ?: "0.1.0", cover(g.id), g.id in solo, addOn(g.id), addedOn(g.id))
     }
 
     fun entriesJson(solo: Set<String> = emptySet()): String =
