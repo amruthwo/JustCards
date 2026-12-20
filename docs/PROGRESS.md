@@ -1317,7 +1317,7 @@ Checklist (Say What? as a download):
   win cascade; the pyramid upright and on its side on phone and tablet.
 - Also done 2026-12-20: join page note about the browser's "Not secure" label (ec812a2).
 
-### House of Cards shelves (2026-12-20, committed, not pushed; reaches phones in 0.6.4)
+### House of Cards shelves (2026-12-20, pushed; reaches phones in 0.6.4)
 - "Recently added" replaces "New in 0.5.0": the 10 newest games, built in or gallery packs (core Store.recent:
   newest first, packs before built-ins on one day). Built-in games are dated by their version's release
   (Store.released, Store.addedOn: add the date with each new version).
@@ -1331,3 +1331,8 @@ Checklist (Say What? as a download):
   from git. games.json gains "added".
 - Checked: website headlessly (shelf contents); app compiles and unit tests pass. Not seen on a device yet: the
   app reads the live index, which needs the push.
+
+### Next: Palace and Fan Tan (approved 2026-12-20, build in a fresh session)
+- Plan: docs/next-games-draft.md, all six recommendations accepted. `beating@1` (Palace: 2 resets, 10 burns, four of
+  a kind burns, last one holding cards loses) and `sevens@1` (Fan Tan with chips, the 7 of diamonds starts) with a new
+  "sevens" layout in both clients and table cards in front of each seat. Format 1.5. Then rummy@1 (Gin, Canasta).

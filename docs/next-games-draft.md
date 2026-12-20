@@ -1,6 +1,8 @@
 # The next games: Palace and Fan Tan (`beating@1`, `sevens@1`): draft for review
 
-Status: **draft, 2026-12-20.** Waiting for answers to section 5. Once approved it goes into
+Status: **approved 2026-12-20, all six recommendations (Palace and Fan Tan first; 2 resets, 10 burns, four of a
+kind burns; last one holding cards loses; Fan Tan with chips; the 7 of diamonds starts; build in a fresh session).**
+Not built yet. Once approved it goes into
 [jcdx-format.md](jcdx-format.md) as format 1.5, sections 13.12 and 13.13.
 
 ## 1. The batch
