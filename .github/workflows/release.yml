@@ -52,9 +52,13 @@ jobs:
         run: ./gradlew --no-configuration-cache :app:assembleRelease
       - name: Signed with the release key
         run: |
+          ls -la app/build/outputs/apk/release/
           apk=app/build/outputs/apk/release/app-release.apk
           signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
-          cert=$("$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          # The certificate lines are public (they're in every APK); printed so a failure shows why.
+          out=$("$signer" verify --print-certs "$apk" 2>&1 | grep -v "^WARNING" || true)
+          echo "$out"
+          cert=$(echo "$out" | grep -i "SHA-256 digest" | head -1 | sed 's/.*: *//' | tr -d ' ')
           [ "$cert" = "$CERT_SHA256" ] || { echo "The APK is signed by $cert, not the release certificate."; exit 1; }
           cp "$apk" "JustCards-$VERSION.apk"
           sha256sum "JustCards-$VERSION.apk" | tee "$RUNNER_TEMP/sha256.txt"
