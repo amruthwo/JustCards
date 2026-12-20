@@ -201,7 +201,9 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
       dz.cards.forEach((c, i) => slots.push({ key: keyOf(dz, i), card: c, zone: dz.id, index: i, w: dw, x: left + i * step, y: inner.y - (selected.has(keyOf(dz, i)) ? dw * 0.15 : 0), rot: 0, z: 700 + i, shown: true }));
       table = { x: inner.x, y: inner.y + dw * ASPECT + pad, w: inner.w, h: inner.h - dw * ASPECT - pad };
     }
-    const kitty = zone(DECK);
+    // A pack's trick game (tricks@1) shows the deck only for a turned-up trump, not the cards left over from the deal.
+    const deckZone = zone(DECK);
+    const kitty = deckZone && (!v.game?.id.startsWith("pack:") || deckZone.cards[deckZone.cards.length - 1]?.up) ? deckZone : undefined;
     const cx = table.x + table.w / 2, cy = table.y + table.h / 2;
     deck = kitty && kitty.cards.length ? { x: cx - cardW / 2, y: cy - cardH / 2, w: cardW, h: cardH } : OFF;
     discard = OFF;

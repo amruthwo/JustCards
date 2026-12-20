@@ -1,0 +1,29 @@
+{
+ "format": "1.3",
+ "kind": "game",
+ "id": "justcards.black-lady",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Black Lady",
+ "summary": "Hearts without the passing: dodge every heart and, above all, the queen of spades. Lowest score wins.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "tricks",
+  "family"
+ ],
+ "requires": [
+  "rules:tricks@1"
+ ],
+ "players": {
+  "min": 3,
+  "max": 7
+ },
+ "minutes": 30,
+ "thumbnail": "thumb.webp"
+}

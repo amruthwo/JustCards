@@ -45,6 +45,7 @@ object Packs {
         if (missing(p).isNotEmpty()) return null
         val g: Game = when {
             p.game?.mode == "rules" && p.game.template == io.github.amruthwo.justcards.core.Blanks.TEMPLATE -> blanksGame(p)
+            p.game?.mode == "rules" && p.game.template == Tricks.TEMPLATE -> PackTrickGame(p)
             p.game?.mode == "rules" -> SheddingGame(p)
             else -> CustomGame(p)
         }

@@ -289,7 +289,7 @@ function drawLabels() {
   place($("discardOutline"), areas.discard);
   // Kings in the Corner: the pile below the deck covers its label; the status line gives the count.
   const free = !!areas.grid;
-  $("deckLabel").textContent = free ? "" : view.game?.vars.layout === "tricks" ? (view.game.id === "oh-hell" ? "Trump" : "Kitty") : view.game?.vars.layout === "corners" ? "" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
+  $("deckLabel").textContent = free ? "" : view.game?.vars.layout === "tricks" ? (view.game.id === "oh-hell" ? "Trump" : view.game.id.startsWith("pack:") ? ((z(DECK)?.cards ?? []).slice(-1)[0]?.up ? "Trump" : "Not dealt") : "Kitty") : view.game?.vars.layout === "corners" ? "" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
   $("discardLabel").textContent = free ? "" : `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
   $("discardLabel").textContent = view.game?.id === "blackjack" ? `Used · ${z(DISCARD)?.cards.length ?? 0}` : $("discardLabel").textContent;
   const seats = $("seats");

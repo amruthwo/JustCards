@@ -1275,3 +1275,15 @@ Checklist (Say What? as a download):
   JustCards-<version>.apk and the notes (or replaces the APK if the release exists). Run workflow rebuilds a tag.
 - Needs repository secrets JUSTCARDS_KEYSTORE_BASE64, JUSTCARDS_KEYSTORE_PASSWORD, JUSTCARDS_KEY_ALIAS,
   JUSTCARDS_KEY_PASSWORD (none set as of 2026-12-20; the user adds them). 0.6.1 and earlier were built on the laptop.
+
+### Trick-taking packs: `tricks@1`, format 1.3 (2026-12-20, not committed)
+- Approved: docs/tricks-draft.md (all six recommendations), folded into jcdx-format.md 13.9.
+- core pack/TrickTemplate.kt (Tricks parts/problems/guide, PackTrickGame on TrickGame). TrickGame gained `dealtTo`
+  and `markLastDealt` (var lastDealt). Choices `trump` and `bid`. Knockout keeps no scores (clients hide them).
+- Clients: a pack trick game's deck shows only for a turned-up trump ("Trump"), never leftovers; label "Not dealt"
+  otherwise (both clients).
+- Packs: tools/make-trick-packs.py -> examples/packs/{knockout-whist,whist,black-lady} (CC0, kids), thumbs drawn with
+  --thumbs; gallery has 17 packs; Knockout Whist left soon.json (9 left).
+- Tests: TricksTemplateTest (Oh Hell! parity over 5,000+ moves, knockout, Whist teams, Black Lady penalties and
+  breaks, refusals). Web checked headlessly with devhost: Knockout Whist with three computers, trump buttons by tap.
+- To check on devices: the three packs (import or Get more), trump choice, a knocked-out player, Whist partners.

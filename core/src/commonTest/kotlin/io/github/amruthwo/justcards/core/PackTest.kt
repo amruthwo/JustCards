@@ -72,7 +72,7 @@ class PackTest {
         refused(good.map { if (it.name == "rules/en.md") PackEntry(it.name, "changed".encodeToByteArray(), false) else it }, "rules/en.md")
         refused(good + PackEntry("../evil", ByteArray(1), false), "name that isn't allowed")
         refused(good + PackEntry("rules/en.md", ByteArray(1), false), "twice")
-        refused(pack(requires = listOf("rules:tricks@1")), "newer Just Cards")
+        refused(pack(requires = listOf("rules:rummy@1")), "newer Just Cards")
         refused(pack(face = """{"style":"big","colour":"#000000","extra":"{nope}"}""", styleText = "{nope2}"), "{nope2}")
         refused(pack(extraFiles = mapOf("img/fake.webp" to "not a picture".encodeToByteArray())), "isn't a PNG")
         refused(pack(extraFiles = mapOf("img/big.webp" to webp(3000, 100))), "2048")

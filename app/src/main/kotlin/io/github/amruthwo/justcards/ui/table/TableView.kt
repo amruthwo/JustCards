@@ -226,7 +226,12 @@ fun TableView(
         val discardCount = state.zone(GameState.DISCARD)?.cards?.size ?: 0
         if (!solitaire && areas.grid == null) {
             // Kings in the Corner: the pile below the deck covers its label; the status line gives the count.
-            if (game?.vars?.get("layout") != "corners") Label(if (game?.vars?.get("layout") == "tricks") (if (game.id == "oh-hell") "Trump" else "Kitty") else "Deck · $deckCount", areas.deck, onTable)
+            if (game?.vars?.get("layout") != "corners") Label(if (game?.vars?.get("layout") == "tricks") (when {
+                game.id == "oh-hell" -> "Trump"
+                // A pack's trick game (tricks@1): the turned-up trump card, or the cards left over from the deal.
+                game.id.startsWith("pack:") -> if (state.zone(GameState.DECK)?.cards?.lastOrNull()?.up == true) "Trump" else "Not dealt"
+                else -> "Kitty"
+            }) else "Deck · $deckCount", areas.deck, onTable)
             Label(if (game?.id == "blackjack") "Used · $discardCount" else "Discard · $discardCount", areas.discard, onTable)
         }
         // A pack's zones: their names above them (game vars "zones": "pile=Pile;tokens=Tokens").

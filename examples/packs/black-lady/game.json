@@ -1,0 +1,41 @@
+{
+ "mode": "rules",
+ "template": "tricks@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "trump": {
+   "kind": "none"
+  },
+  "lead": {
+   "first": {
+    "suit": "C",
+    "rank": "2"
+   },
+   "breaks": "H"
+  },
+  "score": {
+   "kind": "penalty",
+   "cards": [
+    {
+     "cards": {
+      "suit": "H"
+     },
+     "points": 1
+    },
+    {
+     "cards": {
+      "suit": "S",
+      "rank": "Q"
+     },
+     "points": 13
+    }
+   ],
+   "moon": true,
+   "goal": 100
+  }
+ }
+}

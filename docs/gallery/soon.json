@@ -14,8 +14,6 @@
    "summary": "Meld sets of a rank with two decks and wild cards, and close canastas of seven for big points. Partners at four."},
   {"id": "cribbage", "name": "Cribbage", "group": "Rummy", "players": {"min": 2, "max": 2},
    "summary": "Count fifteens, pairs and runs, and peg your way round the board. The crib and the pegging board drawn for you."},
-  {"id": "knockout-whist", "name": "Knockout Whist", "group": "Trick-taking", "players": {"min": 2, "max": 7},
-   "summary": "Seven cards each, then one fewer every hand. Take no tricks in a hand and you're out; the last one in wins."},
   {"id": "pyramid", "name": "Pyramid", "group": "Solitaire", "players": {"min": 1, "max": 1},
    "summary": "Clear a pyramid of 28 cards by pairing any two that add up to thirteen. Kings go on their own."},
   {"id": "yukon", "name": "Yukon", "group": "Solitaire", "players": {"min": 1, "max": 1},

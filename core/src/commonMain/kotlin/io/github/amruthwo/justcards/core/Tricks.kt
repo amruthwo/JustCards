@@ -48,6 +48,7 @@ abstract class TrickGame : Game {
         const val RESULT = "result"
         /** Everyone's seat, in order, so a computer player can take the seat of someone who leaves. */
         const val SEATS = "seats"
+        const val LAST_DEALT = "lastDealt"
         fun took(p: String) = "took:$p"
         fun wonId(p: String) = "won:$p"
         /** Ace high. */
@@ -101,6 +102,10 @@ abstract class TrickGame : Game {
     open fun followRule(s: GameState, p: String, follow: List<Card>): List<Card> = follow
     /** Why [c] can't be played when [p] can follow suit but the game asks for more (King: head the trick). */
     open fun followReason(s: GameState, p: String, c: Card): Reason? = null
+    /** Whether [p] is dealt cards this hand (a pack's knockout game leaves out players who are out). */
+    open fun dealtTo(s: GameState, p: String): Boolean = true
+    /** Keep the id of the last card dealt (to the dealer) in "lastDealt", for a trump turned up from the dealer's hand. */
+    open val markLastDealt = false
 
     // ------------------------------------------------------------------ helpers
 
@@ -190,8 +195,9 @@ abstract class TrickGame : Game {
         val n = state.players.size
         val first = (seat(state, dealer(state)) + 1) % n
         val hands = List(n) { mutableListOf<Int>() }
+        val to = (0 until n).map { (first + it) % n }.filter { dealtTo(state, state.players[it].id) }
         var k = 0
-        repeat(cardsFor(state)) { repeat(n) { i -> hands[(first + i) % n] += all[k++] } }
+        repeat(cardsFor(state)) { for (i in to) hands[i] += all[k++] }
         val rest = all.drop(k)
         var s = state.copy(rng = rng.state, zones = state.zones.map { z ->
             when {
@@ -204,6 +210,7 @@ abstract class TrickGame : Game {
             }
         })
         s = s.copy(vars = s.vars.filterKeys { it == DEALER || it == ROUND || it == LAYOUT || it == SEATS || keeps(it) })
+        if (markLastDealt && k > 0) s = s.withVar(LAST_DEALT, all[k - 1].toString())
         return startHand(s)
     }
 

@@ -1,0 +1,26 @@
+{
+ "mode": "rules",
+ "template": "tricks@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "hands": {
+   "cards": 7,
+   "then": "one-less"
+  },
+  "trump": {
+   "kind": "chosen",
+   "by": "most-tricks",
+   "first": "turn-up"
+  },
+  "lead": {
+   "first": "trump-chooser"
+  },
+  "score": {
+   "kind": "knockout"
+  }
+ }
+}

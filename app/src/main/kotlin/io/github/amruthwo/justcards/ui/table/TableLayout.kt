@@ -167,7 +167,8 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
                 dz.cards.forEachIndexed { i, c -> slots[c.id] = Slot(left + i * step, inner.top - if (c.id in selected) dw * 0.15f else 0f, dw, 0f, 700f + i, dz.id, i) }
                 t = Rect(inner.left, inner.top + dw * aspect + pad, inner.right, inner.bottom)
             }
-            val kitty = state.zone(GameState.DECK)?.takeIf { it.cards.isNotEmpty() }
+            // A pack's trick game (tricks@1) shows the deck only for a turned-up trump, not the cards left over from the deal.
+            val kitty = state.zone(GameState.DECK)?.takeIf { it.cards.isNotEmpty() && (game?.id?.startsWith("pack:") != true || it.cards.last().up) }
             val deck = if (kitty != null) Rect(t.center.x - cardW / 2, t.center.y - cardH / 2, t.center.x + cardW / 2, t.center.y + cardH / 2) else OFF
             kitty?.let { stack(it.id, it.cards.map { c -> c.id }, deck, false, slots) }
             trick(state, game, t, seats, slots, ring)

@@ -1,0 +1,30 @@
+{
+ "format": "1.3",
+ "kind": "game",
+ "id": "justcards.whist",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Whist",
+ "summary": "The classic partnership trick game. The dealer's last card sets trump; score a point for every trick over six.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "tricks",
+  "partners",
+  "classic"
+ ],
+ "requires": [
+  "rules:tricks@1"
+ ],
+ "players": {
+  "min": 4,
+  "max": 4
+ },
+ "minutes": 30,
+ "thumbnail": "thumb.webp"
+}

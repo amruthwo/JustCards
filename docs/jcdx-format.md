@@ -1,9 +1,10 @@
 # The `.jcdx` format
 
-Status: **version 1.2, approved 2026-12-19** (as part of the Say What? plan, docs/say-what-draft.md). Version 1.0 was
+Status: **version 1.3, approved 2026-12-20** (the trick-taking template, docs/tricks-draft.md). Version 1.0 was
 approved 2026-12-12; 1.1 (2026-12-13) adds rule templates (section 13, starting with `shedding@1`), deal counts by
 players (section 6), and American spellings for the three words 1.0 spelled the British way (section 10); 1.2 adds text
-cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8). None of them changes what an older file
+cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8), approved 2026-12-19; 1.3 adds the
+trick-taking template `tricks@1` (section 13.9). None of them changes what an older file
 means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
@@ -432,6 +433,7 @@ Feature names defined so far:
 | `rules:shedding@1` | 1.1. The shedding template, version 1 (section 13.4). Every rules game lists its template here. |
 | `cards:text@1` | 1.2. Text decks and text cards (section 13.7). |
 | `rules:blanks@1` | 1.2. The fill-in-the-blank template, version 1 (section 13.8). |
+| `rules:tricks@1` | 1.3. The trick-taking template, version 1 (section 13.9). |
 | `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
@@ -562,7 +564,9 @@ Jokers in the standard deck have the rank `joker` and no suit.
 | Template | Status | Games like |
 |---|---|---|
 | `shedding@1` | 1.1 | Crazy Eights, Switcheroo, and other family games where you match the pile and the first out wins. |
-| trick-taking, collecting, rummy | planned | Hearts, Spades and Euchre; Go Fish; Ladder Rummy. Each gets its own review first. |
+| `blanks@1` | 1.2 | Say What? and other fill-in-the-blank party games (13.8). |
+| `tricks@1` | 1.3 | Knockout Whist, Whist, Black Lady, Oh Hell! and other trick games (13.9). |
+| collecting, rummy, patience | planned | Go Fish; Gin Rummy; Yukon, Pyramid. Each gets its own review first. |
 
 Games that don't fit a template stay freestyle, with the turn and score helpers.
 
@@ -721,6 +725,46 @@ The player who played it scores a point. The judge goes round the table.
   the template's own sections.
 - Say What? is a gallery pack on `blanks@1` (`justcards.say-what`, written from design/say-what.txt by
   tools/make-say-what.py) with `"mix": true`. The app draws text cards with "Say What?" at the foot.
+
+### 13.9 The trick-taking template (`tricks@1`) (1.3)
+
+Trick games on the app's own trick engine (the one Hearts, Spades, Oh Hell! and King run on). A pack says
+`"format": "1.3"` and lists `rules:tricks@1` in `requires`. Aces are high; follow suit if you can; the highest trump,
+or else the highest card of the suit led, takes the trick; the winner leads next. These never change in version 1.
+
+```json
+{ "mode": "rules", "template": "tricks@1", "decks": [{ "deck": "builtin:standard" }],
+  "parts": { "hands": { "cards": 7, "then": "one-less" },
+             "trump": { "kind": "chosen", "by": "most-tricks", "first": "turn-up" },
+             "lead":  { "first": "trump-chooser" },
+             "score": { "kind": "knockout" } } }
+```
+
+That is Knockout Whist. `decks` is exactly one `builtin:standard` (no jokers, ranks or suits: use `remove`); `deal`,
+`zones` and `tokens` are refused, the template deals. `players` (in the manifest) 2 to 7, exactly 4 with partners.
+
+| Part | Settings | Default |
+|---|---|---|
+| `remove` | Selectors (13.2, suit and rank only) of cards taken out before dealing. | none |
+| `hands` | `cards`: a number, `"all"` (the deck dealt out evenly, leftovers stay in the deck), or a count by players (`{"3": 17, "4+": 13}`). `then`: `"same"`, `"one-less"` (down to 1, then the game ends) or `"down-up"` (down to 1 and back up). Never more than the deck allows. | `"all"`, `"same"` |
+| `trump` | `kind`: `"none"`; `"suit"` with `suit` (`S H D C`); `"turn-up"` (the next card of the deck is turned up; when every card was dealt, the dealer's last card sets trump and stays in their hand); `"rotate"` (hearts, diamonds, clubs, spades, no trump, hand after hand); `"chosen"` with `by` `"dealer"` or `"most-tricks"` (of the last hand; a tie goes to the tied player nearest the dealer's left) and `first` (`"turn-up"` or `"none"`) for the first hand. | `"none"` |
+| `lead` | `first`: `"left-of-dealer"`, `"trump-chooser"` (with `"chosen"`; left of the dealer while trump is turned up), or a selector (whoever holds it leads it to the first trick). `breaks`: a suit that can't be led until one has been played, unless the leader holds nothing else. | `"left-of-dealer"` |
+| `partners` | `true`: seats 1 and 3 against 2 and 4; tricks and scores go to the team. | `false` |
+| `bid` | `{ "kind": "exact", "hook": true }`: after the deal (and trump), each player from the dealer's left says how many tricks they'll take; with `hook` the dealer may not make the bids add up to the hand size. Only with `"score": {"kind": "bid"}`, not with partners. | none |
+| `score` | `kind` below; `goal` (points that end the game) or `rounds` (hands), not both. With neither, the game ends when the hands run out, or after one hand with `"same"`. | `"tricks"` |
+
+| `kind` | What scores | Who wins |
+|---|---|---|
+| `"tricks"` | `per` (default 1) for each trick over `over` (default 0). | Highest |
+| `"bid"` | Exactly your bid: `made` (default 10) plus `perTrick` (default 1) times the bid. Missed: 0, or with `"missed": "minus"` minus `perTrick` per trick off. | Highest |
+| `"penalty"` | `cards`: `[{ "cards": selector, "points": n }]`, the first that matches counts. `moon`: taking every penalty card scores 0 for you and the total for everyone else. | Lowest |
+| `"knockout"` | Take no tricks in a hand and you're out. Needs `"then": "one-less"`; no `goal`, `rounds` or partners; no scores are kept. | Last left, or the taker of the one-card hand's trick |
+
+**For free:** the trick layout, badges ("took 3", "bid 2 · took 1", "out"), status lines, How to play sections written
+from the parts after the pack's rule sheet, computer players (play to win tricks, or to dodge penalty cards; bid as
+Oh Hell!'s do; choose the suit they hold most of), hints, sounds and the score sheet. Choices on the wire: `trump`
+(value `S H D C`) and `bid` (a number). Oh Hell! written as parts plays exactly as the built-in game
+(TricksTemplateTest). Not in version 1: passing cards, a stock to draw from, honors, bidding for trump or in partners.
 
 ## 14. Examples
 

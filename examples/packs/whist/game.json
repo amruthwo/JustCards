@@ -1,0 +1,23 @@
+{
+ "mode": "rules",
+ "template": "tricks@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "hands": {
+   "cards": "all"
+  },
+  "trump": {
+   "kind": "turn-up"
+  },
+  "partners": true,
+  "score": {
+   "kind": "tricks",
+   "over": 6,
+   "goal": 5
+  }
+ }
+}

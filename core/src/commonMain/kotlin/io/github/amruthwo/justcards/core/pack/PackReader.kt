@@ -36,7 +36,7 @@ object PackReader {
     const val MAX_ZONES = 12
     const val MAX_TOKENS = 8
     /** Features this app knows (section 10). Format 1.0 needs none. */
-    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE)
+    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE, Tricks.FEATURE)
     /** Text cards (format 1.2). */
     const val TEXT_FEATURE = "cards:text@1"
     const val MAX_TEXT_DECK_CARDS = 1000
@@ -276,6 +276,7 @@ object PackReader {
         val minor = m.format.substringAfter(".").toIntOrNull() ?: 0
         if (g.mode != "freestyle" && g.mode != "rules") fail("game.json: mode must be \"freestyle\" or \"rules\".")
         if (g.mode == "rules" && g.template == io.github.amruthwo.justcards.core.Blanks.TEMPLATE) return checkBlanks(g, decks, m, minor)
+        if (g.mode == "rules" && g.template == Tricks.TEMPLATE) return checkTricks(g, m, minor)
         if (g.mode == "rules" && g.decks.any { u -> decks[u.deck]?.text == true }) fail("game.json: ${Shedding.TEMPLATE} can't play with text decks.")
         if (g.mode == "rules") {
             if (minor < 1) fail("A game with rules needs \"format\": \"1.1\" in the manifest.")
@@ -358,6 +359,18 @@ object PackReader {
             t.image?.let { if (it !in images) fail("game.json: token \"${t.id}\" uses \"$it\", which isn't a picture in the pack.") }
             t.name.all.forEach { if (it.isBlank() || it.length > 30) fail("game.json: token names are 1 to 30 characters.") }
         }
+    }
+
+    /** A trick-taking game (format 1.3): the standard deck, dealt by the template. */
+    private fun checkTricks(g: GameDef, m: Manifest, minor: Int) {
+        if (minor < 3) fail("A ${Tricks.TEMPLATE} game needs \"format\": \"1.3\" in the manifest.")
+        if (Tricks.FEATURE !in m.requires) fail("The manifest must list \"${Tricks.FEATURE}\" in requires.")
+        val d = g.decks.singleOrNull()
+        if (d == null || d.deck != "builtin:standard" || d.copies != 1 || d.jokers != 0 || d.ranks != null || d.suits != null)
+            fail("game.json: a ${Tricks.TEMPLATE} game plays with one standard deck, {\"deck\": \"builtin:standard\"} (take cards out with parts.remove).")
+        if (g.zones.isNotEmpty() || g.deal.isNotEmpty() || g.tokens.isNotEmpty()) fail("game.json: a ${Tricks.TEMPLATE} game has no zones, deal or tokens: the template deals.")
+        val parts = try { Tricks.parts(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
+        Tricks.problems(parts, m.players?.let { it.min..it.max } ?: 2..7).firstOrNull()?.let { fail("game.json: $it") }
     }
 
     /** A fill-in-the-blank game (format 1.2): its parts name the text decks for prompts and answers. */
