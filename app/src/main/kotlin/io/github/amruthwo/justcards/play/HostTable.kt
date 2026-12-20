@@ -13,6 +13,7 @@ import io.github.amruthwo.justcards.core.Engine
 import io.github.amruthwo.justcards.core.Freestyle
 import io.github.amruthwo.justcards.core.FreePlay
 import io.github.amruthwo.justcards.core.Timeline
+import io.github.amruthwo.justcards.core.Layouts
 import io.github.amruthwo.justcards.core.Game
 import io.github.amruthwo.justcards.core.GameState
 import io.github.amruthwo.justcards.core.Games
@@ -113,7 +114,9 @@ object HostTable {
         sitOut.clear()
         // Empty seats in games that need them all go to computer players.
         val seats = Bots.fill(game, ordered, Settings.tableSize(game))
-        start = if (game === Freestyle) FreePlay.table(seed, seats, Settings.freeDeck.value) else game.setup(seed, seats)
+        // Free play: a saved layout if one is chosen, else an empty table with the chosen deck.
+        start = if (game === Freestyle) Settings.chosenLayout()?.let { Layouts.start(seed, seats, it.copy(deck = Settings.freeDeck.value)) }
+            ?: FreePlay.table(seed, seats, Settings.freeDeck.value) else game.setup(seed, seats)
         actions.clear()
         _table.value = Table(start)
         save()

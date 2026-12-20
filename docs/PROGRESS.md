@@ -1123,3 +1123,22 @@ Checklist:
 - [ ] Score pad and counters: + and − on each player; write a score in New; edit and blank a box; Clear asks first; Undo brings it back.
 - [ ] A guest (Android and browser) sees the same pad and counters and can change them.
 - [ ] Seven players: the pad's columns still fit on an upright phone.
+
+## Free play redesign, part 3: saved layouts (2026-12-19, committed; checked on the S24)
+
+- core `Layouts.kt`: `SavedLayout` (name, deck, deal per player, deck and discard places, discard count, piles with
+  place, look, landing face, count and face up/down) and `LayoutPile`; `Layouts.capture` (hand size most players
+  hold; piles on the grid; areas left out), `Layouts.start` (pure setup: fresh shuffle, deal, piles in reading order,
+  discard; a short deck gives what it has; bad places skipped), `describe` ("3 piles, 7 cards each, Two decks"),
+  JSON encode/decode. Tests: `LayoutsTest` (5).
+- Android only (layouts live on the host's phone; no protocol change): `Settings.layouts` / `freeLayout` (prefs
+  "layouts", "freeLayout"; up to 50, a same-name save replaces), table menu "Save this layout" (host, free play;
+  dialog with name and what it keeps), Choose a game > Free play shows "Layout: None ▾" once one is saved (with
+  delete buttons); choosing a layout picks its deck; the deck line stays and another deck can be chosen (the layout is dealt from the chosen deck). Play / Start over set the layout out again.
+  Icons `ic_sym_bookmark_add`, `ic_sym_delete`.
+- Later (from the plan): turn a layout into a pack game in the deck builder.
+
+Checklist:
+- [ ] Set out some piles (a row, a face-down column), deal 5 each, Save this layout; the dialog says "2 piles, 5 cards each, ...".
+- [ ] Choose a game > Free play: Layout ▾ lists it; pick it, Play: hands and piles come back with a new shuffle.
+- [ ] Start over keeps the layout; Layout: None gives an empty table and the deck line again; delete asks first.

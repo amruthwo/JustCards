@@ -127,6 +127,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     var showPlayers by remember { mutableStateOf(false) }
     // "restart" or "end" while the host is confirming one.
     var confirmEnd by remember { mutableStateOf<String?>(null) }
+    var saveLayout by remember { mutableStateOf(false) }
     var showGuide by remember { mutableStateOf<String?>(null) }
     val hints by Settings.hints.collectAsState()
     val me = source.me
@@ -360,6 +361,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             }
             if (source.isHost) add(MenuEntry("Games", R.drawable.ic_sym_playing_cards, newGroup = true) { showGames = true })
             else add(MenuEntry("Settings", R.drawable.ic_sym_settings, newGroup = true) { showSettings = true })
+            if (source.isHost && game == null) add(MenuEntry("Save this layout", R.drawable.ic_sym_bookmark_add) { saveLayout = true })
             if (source.isHost) add(MenuEntry(restartWord, R.drawable.ic_sym_restart_alt) { confirmEnd = "restart" })
             if (source.isHost && game != null) add(MenuEntry("End game", R.drawable.ic_sym_stop_circle) { confirmEnd = "end" })
             if (source.isHost) add(MenuEntry("Settings", R.drawable.ic_sym_settings) { showSettings = true })
@@ -517,7 +519,9 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 onDismissRequest = { confirmEnd = null },
                 title = { Text(if (what == "end") "End $name?" else "$restartWord?") },
                 text = {
+                    val layout = if (game == null) Settings.chosenLayout() else null
                     Text(if (what == "end") "Everyone's cards go back and the table returns to free play. You can pick another game from Games."
+                        else if (layout != null) "Shuffle a fresh deck and set out \u201c${layout.name}\u201d again. Everyone's cards go back."
                         else "Shuffle a fresh deck and start $name again from the beginning. Everyone's cards go back.")
                 },
                 confirmButton = {
@@ -528,6 +532,12 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 },
                 dismissButton = { TextButton(onClick = { confirmEnd = null }) { Text("Keep playing") } },
             )
+        }
+        if (saveLayout) SaveLayoutDialog(state, onDismiss = { saveLayout = false }) { name ->
+            val l = io.github.amruthwo.justcards.core.Layouts.capture(state, java.util.UUID.randomUUID().toString(), name)
+            Settings.addLayout(l)
+            saveLayout = false
+            pops.show("Saved \u201c${l.name}\u201d. Pick it under Free play in Games.", PopKind.INFO)
         }
         if (showSettings) SettingsDialog(source, onDismiss = { showSettings = false }, onNewTable = { HostTable.newTable(); showSettings = false })
         // Play, from a game in the store.
@@ -829,8 +839,11 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
                             )
                         }
                     }
-                } else if (g === Freestyle) Box {
-                    // Free play: which deck, remembered. "Deck: Standard, 52 cards ▾" opens the list.
+                } else if (g === Freestyle) Column {
+                    FreeLayoutChoice()
+                    // Free play: which deck, remembered. "Deck: Standard, 52 cards ▾" opens the list. Choosing a layout picks
+                    // the deck it was saved with; another deck can still be chosen, and the layout is dealt from that.
+                    Box {
                     val deck by Settings.freeDeck.collectAsState()
                     var deckMenu by remember { mutableStateOf(false) }
                     val choices = remember { io.github.amruthwo.justcards.core.FreePlay.choices() }
@@ -843,6 +856,7 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
                             onClick = { Settings.setFreeDeck(d.id); deckMenu = false },
                             trailingIcon = if (d.id == now.id) ({ Text("✓") }) else null,
                         )
+                    }
                     }
                 } else Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
                     color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1057,5 +1071,70 @@ private fun ReadingPanel(text: String, color: androidx.compose.ui.graphics.Color
                 } else Text(line, color = color.copy(alpha = 0.75f), style = MaterialTheme.typography.labelMedium)
             }
         }
+    }
+}
+
+/** Names the table's layout before saving it: what it keeps, and a name (the same name replaces the older one). */
+@Composable
+private fun SaveLayoutDialog(state: GameState, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+    val preview = remember(state) { io.github.amruthwo.justcards.core.Layouts.capture(state, "", "") }
+    val taken = Settings.layouts.collectAsState().value
+    var name by remember { mutableStateOf("Layout ${taken.size + 1}") }
+    val clash = taken.any { it.name.equals(name.trim(), ignoreCase = true) }
+    JcDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Save this layout") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Keeps the deck, the cards dealt to each player and the piles on the table, with their looks. Next time it deals a fresh shuffle the same way.",
+                    style = MaterialTheme.typography.bodyMedium)
+                Text(io.github.amruthwo.justcards.core.Layouts.describe(preview), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                androidx.compose.material3.OutlinedTextField(name, { name = it.take(io.github.amruthwo.justcards.core.Layouts.NAME_MAX) }, singleLine = true,
+                    label = { Text("Name") }, modifier = Modifier.fillMaxWidth(),
+                    supportingText = if (clash) ({ Text("Replaces the layout with this name.") }) else null)
+            }
+        },
+        confirmButton = { Button(onClick = { onSave(name) }, enabled = name.isNotBlank()) { Text("Save") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+/** Under Free play in Choose a game: "Layout: None ▾", a list of the layouts saved on this phone, each with a delete button. */
+@Composable
+private fun FreeLayoutChoice() {
+    val layouts by Settings.layouts.collectAsState()
+    val chosen by Settings.freeLayout.collectAsState()
+    if (layouts.isEmpty()) return
+    var open by remember { mutableStateOf(false) }
+    var deleting by remember { mutableStateOf<io.github.amruthwo.justcards.core.SavedLayout?>(null) }
+    val now = layouts.firstOrNull { it.id == chosen }
+    Box {
+        Text("Layout: ${now?.name ?: "None"} ▾", style = MaterialTheme.typography.bodySmall, maxLines = 2, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { open = true }.semantics { contentDescription = "Layout: ${now?.name ?: "none"}. Change the layout"; role = Role.Button })
+        androidx.compose.material3.DropdownMenu(open, { open = false }) {
+            androidx.compose.material3.DropdownMenuItem(
+                text = { Column { Text("None"); Text("An empty table", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                onClick = { Settings.setFreeLayout(null); open = false },
+                trailingIcon = if (now == null) ({ Text("✓") }) else null,
+            )
+            for (l in layouts) androidx.compose.material3.DropdownMenuItem(
+                text = { Column { Text((if (l.id == now?.id) "✓ " else "") + l.name); Text(io.github.amruthwo.justcards.core.Layouts.describe(l), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) } },
+                onClick = { Settings.setFreeLayout(l.id); Settings.setFreeDeck(l.deck); open = false },
+                trailingIcon = {
+                    androidx.compose.material3.IconButton(onClick = { open = false; deleting = l }) {
+                        androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_sym_delete), contentDescription = "Delete ${l.name}")
+                    }
+                },
+            )
+        }
+    }
+    deleting?.let { l ->
+        JcDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text("Delete \u201c${l.name}\u201d?") },
+            text = { Text("It's only on this phone, so it can't be brought back.") },
+            confirmButton = { Button(onClick = { Settings.deleteLayout(l.id); deleting = null }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text("Keep it") } },
+        )
     }
 }
