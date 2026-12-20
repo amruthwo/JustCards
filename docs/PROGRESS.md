@@ -1142,3 +1142,10 @@ Checklist:
 - [ ] Set out some piles (a row, a face-down column), deal 5 each, Save this layout; the dialog says "2 piles, 5 cards each, ...".
 - [ ] Choose a game > Free play: Layout ▾ lists it; pick it, Play: hands and piles come back with a new shuffle.
 - [ ] Start over keeps the layout; Layout: None gives an empty table and the deck line again; delete asks first.
+
+## Party games: Say What? (approved 2026-12-19, not built)
+
+User chose fill-in-the-blank first, Add/Remove library now, the name Say What? (not "Massive Decks": another
+project's name, AGPL code we don't copy), and an original family deck written by me for the user to edit.
+Spec draft: `docs/say-what-draft.md` (game, look, .jcdx 1.2 text cards, blanks@1, protocol 5, library model, six
+questions in section 8). User accepted all six recommendations. Next: build part 1 in a fresh session.
