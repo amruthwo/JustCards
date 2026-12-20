@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.amruthwo.justcards.core
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -45,7 +47,12 @@ enum class Rank(val value: Int, val label: String) {
  * A joker has no suit; [suit] is null and [red] tells the two jokers apart. [face], when set, names the card in a
  * deck file (design/decks/<deck>.json): "tarot/major-13", "tarot/cups-knight", "switch/teal-7". Clients draw such
  * cards from that file; a [Rank.SPECIAL] card has nothing else to go on.
+ *
+ * A text card (protocol 5, Say What?) is a [Rank.SPECIAL] card with face "text/prompt" or "text/answer" and its
+ * words in [text]; clients draw it from the words. A prompt marks each blank with three or more underscores;
+ * [pick] is how many answers it takes when that isn't its number of blanks (a prompt with no blank takes one).
  */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 data class Card(
     val id: Int,
@@ -53,7 +60,12 @@ data class Card(
     val suit: Suit? = null,
     val red: Boolean = suit?.red ?: false,
     val face: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val text: String? = null,
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pick: Int? = null,
 ) {
+    /** "prompt" or "answer" for a text card, else null. */
+    val kind: String? get() = face?.takeIf { it.startsWith(TextCards.PREFIX) }?.removePrefix(TextCards.PREFIX)
+
     init {
         require((rank == Rank.JOKER || rank == Rank.SPECIAL) == (suit == null)) { "only jokers and special cards have no suit" }
         require(rank != Rank.SPECIAL || face != null) { "a special card needs a face" }
@@ -94,6 +106,7 @@ object Decks {
         face.startsWith("tarot/") -> TarotDeck.name(face)
         face.startsWith("switch/") -> SwitchDeck.name(face)
         face.startsWith("tee/") -> TeeDeck.name(face)
+        face.startsWith(TextCards.PREFIX) -> "card"
         face.startsWith("pack/") -> io.github.amruthwo.justcards.core.pack.Packs.cardName(face) ?: "card"
         else -> face.substringAfterLast("/")
     }

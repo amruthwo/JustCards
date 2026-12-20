@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Lays out and draws the table. A port of app/.../ui/table/TableLayout.kt: keep the two in step.
-import { backSvg, faceSvg } from "./cards";
+import { backSvg, clearTextCards, faceSvg } from "./cards";
+
+/** Bumped once the brand font has loaded, so text cards measured with a stand-in font are drawn again. */
+let textFonts = 0;
+document.fonts?.load("700 20px 'JC Flex'").then(() => { clearTextCards(); textFonts++; }).catch(() => {});
 import { packBackSvg, packsVersion } from "./packs";
 import { springEasing, Theme, tokens } from "./design";
 import { CardView, DECK, DISCARD, handId, PlayerView, TABLE, ZoneView } from "./protocol";
@@ -100,6 +104,7 @@ export function othersOf(v: PlayerView, me: string): string[] {
 export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number> = {}, scroll = 0): { slots: Slot[]; areas: Areas } {
   if (v.game?.vars.layout === "solitaire") return solitaire(v, w, h);
   if (v.game?.vars.layout === "golf") return golf(v, me, w, h, places);
+  if (v.game?.vars.layout === "blanks") return blanks(v, me, w, h, selected);
   if (!v.game) return freePlay(v, me, w, h, selected, places, scroll);
   const landscape = w > h * 1.15;
   // Without a hand of your own (watching, or a shared table screen) the cards may grow much larger on big screens.
@@ -646,6 +651,155 @@ function golf(v: PlayerView, me: string, w: number, h: number, places: Record<st
   return { slots, areas: { deck, discard, table: OFF, hand, seats, handW: gw || cardW, cardW, extra, ring } };
 }
 
+/** The best grid for [n] cards of aspect ASPECT in a w x h box: columns, rows and card width (gap = share of a card's width). */
+export function bestGrid(n: number, w: number, h: number, gap: number, maxRows = 3): { cols: number; rows: number; cw: number } {
+  let best = { cols: Math.max(1, n), rows: 1, cw: 0 };
+  for (let rows = 1; rows <= Math.max(1, Math.min(maxRows, n)); rows++) {
+    const cols = Math.ceil(n / rows);
+    const cw = Math.min(w / (cols + gap * (cols - 1)), h / (ASPECT * rows + ASPECT * gap * (rows - 1)));
+    if (cw > best.cw) best = { cols, rows, cw };
+  }
+  return best;
+}
+
+/**
+ * [n] units of [k] cards side by side (0.06 of a card between them) fitted to a w x h box, each with a label [label]
+ * px tall above it; 0.16 of a card between units. Mirrors bestUnits in TableLayout.kt.
+ */
+export function bestUnits(n: number, k: number, w: number, h: number, label = 0): { cols: number; rows: number; cw: number } {
+  let best = { cols: 1, rows: Math.max(1, n), cw: 0 };
+  for (let cols = 1; cols <= Math.max(1, n); cols++) {
+    const rows = Math.ceil(Math.max(1, n) / cols);
+    const unitW = k + 0.06 * (k - 1);
+    const cw = Math.min(w / (cols * unitW + 0.16 * (cols - 1)), (h - rows * label) / (rows * ASPECT + 0.1 * (rows - 1)));
+    if (cw > best.cw) best = { cols, rows, cw };
+  }
+  return best;
+}
+
+/**
+ * Say What? and other blanks@1 games: seat names along the top, the prompt and the answers in the middle, and your
+ * answer cards in a grid you can read (two rows of five on a phone held upright, beside the middle on its side).
+ * While the judge chooses, your hand shrinks to a row so the answers get the room. Mirrors TableLayout.blanks.
+ */
+function blanks(v: PlayerView, me: string, w: number, h: number, selected: Set<string>): { slots: Slot[]; areas: Areas } {
+  const g = v.game!;
+  const zone = (id: string) => v.zones.find((z) => z.id === id);
+  const slots: Slot[] = [];
+  const extra = new Map<string, Rect>();
+  const seats = new Map<string, Rect>();
+  const pad = 12;
+  const phase = g.vars.phase ?? "play";
+  const judging = phase !== "play";
+  const mine = zone(handId(me));
+  const landscape = w > h * 1.15;
+
+  // Seats: a row of names along the top (two rows when crowded).
+  const others = othersOf(v, me).map((id) => v.players.find((p) => p.id === id)!);
+  const n = others.length;
+  const rows = n > 1 && w / n < SEAT_MIN ? 2 : 1;
+  const perRow = Math.ceil(n / rows);
+  const rowH = 30;
+  const seatW = n ? w / perRow : w;
+  others.forEach((p, i) => {
+    const row = Math.floor(i / perRow), col = i % perRow;
+    const inRow = row === rows - 1 ? n - row * perRow : perRow;
+    seats.set(p.id, { x: (w - inRow * seatW) / 2 + col * seatW, y: row * rowH, w: seatW, h: rowH });
+  });
+  const top = (n ? rows * rowH : 0) + pad / 2;
+
+  // Your hand: a grid while you choose; a row of small cards while the judge does.
+  let hand: Rect = OFF, handW = 0;
+  let mid: Rect = { x: pad, y: top, w: w - pad * 2, h: h - top - pad };
+  const cards = mine?.cards ?? [];
+  const gap = 0.06;
+  if (mine && !judging && landscape) {
+    const hw = w * 0.46;
+    const fit = bestGrid(Math.max(cards.length, 10), hw - pad, h - top - pad * 2, gap, 3);
+    handW = Math.min(fit.cw, 150);
+    const gw = fit.cols * handW + (fit.cols - 1) * handW * gap, gh = fit.rows * handW * ASPECT + (fit.rows - 1) * handW * ASPECT * gap;
+    hand = { x: w - pad - gw, y: top + (h - top - pad - gh) / 2, w: gw, h: gh };
+    layGrid(fit.cols);
+    mid = { x: pad, y: top, w: hand.x - pad * 3, h: h - top - pad };
+  } else if (mine && !judging) {
+    const fit = bestGrid(Math.max(cards.length, 10), w - pad * 2, h * 0.5, gap, 3);
+    handW = Math.min(fit.cw, 150);
+    const gw = fit.cols * handW + (fit.cols - 1) * handW * gap, gh = fit.rows * handW * ASPECT + (fit.rows - 1) * handW * ASPECT * gap;
+    hand = { x: (w - gw) / 2, y: h - pad - gh, w: gw, h: gh };
+    layGrid(fit.cols);
+    mid = { x: pad, y: top, w: w - pad * 2, h: hand.y - top - pad };
+  } else if (mine) {
+    // Judging: one overlapping row, peeking up from the bottom.
+    handW = Math.min((w - pad * 2) / 6, h * 0.14 / ASPECT, 100);
+    const k = cards.length;
+    const step = k <= 1 ? 0 : Math.min(handW * 1.04, (w - pad * 2 - handW) / (k - 1));
+    const rw = step * (k - 1) + handW;
+    const y = h - handW * ASPECT * 0.5;
+    hand = { x: (w - rw) / 2, y, w: rw, h: h - y };
+    cards.forEach((c, i) => slots.push({ key: keyOf(mine, i), card: c, zone: mine.id, index: i, w: handW, x: hand.x + i * step, y: y - (selected.has(keyOf(mine, i)) ? handW * 0.3 : 0), rot: 0, z: 1000 + i, shown: true }));
+    mid = { x: pad, y: top, w: w - pad * 2, h: y - top - pad };
+  }
+  function layGrid(cols: number) {
+    cards.forEach((c, i) => {
+      const key = keyOf(mine!, i);
+      const col = i % cols, row = Math.floor(i / cols);
+      slots.push({ key, card: c, zone: mine!.id, index: i, w: handW, rot: 0, z: 1000 + i, shown: true,
+        x: hand.x + col * handW * (1 + gap), y: hand.y + row * handW * ASPECT * (1 + gap) - (selected.has(key) ? handW * ASPECT * 0.1 : 0) });
+    });
+  }
+
+  // The middle: the prompt, and beside it (or under it) the answers: face down by player while they come in,
+  // then in numbered groups once turned over.
+  const prompt = zone("prompt");
+  const picks = Math.max(1, Math.min(3, prompt?.cards[0]?.pick ?? (prompt?.cards[0]?.text?.match(/_{3,}/g)?.length || 1)));
+  const groups = Number(g.vars.groups ?? 0);
+  const answerers = v.players.filter((p) => p.id !== g.vars.judge).map((p) => p.id);
+  const units = judging ? groups : answerers.length;
+  const k = judging ? Math.max(1, ...Array.from({ length: groups }, (_, i) => zone(`group:${i + 1}`)?.cards.length ?? 0)) : picks;
+  // Try the prompt on the left and on top; keep whichever gives the answers bigger cards.
+  // While the judge chooses the prompt has been read: it gets less room and the answers more.
+  const maxP = 220, cap = judging ? 170 : 90, label = 20;
+  const tries = [false, true].map((onTop) => {
+    const pw = Math.min(onTop ? mid.h * (judging ? 0.26 : 0.42) / ASPECT : mid.w * (judging ? 0.26 : 0.4), onTop ? mid.w * 0.5 : mid.h / ASPECT, maxP);
+    const r: Rect = onTop ? { x: mid.x, y: mid.y + pw * ASPECT + pad, w: mid.w, h: mid.h - pw * ASPECT - pad } : { x: mid.x + pw + pad * 1.5, y: mid.y, w: mid.w - pw - pad * 1.5, h: mid.h };
+    const fit = bestUnits(Math.max(units, 1), k, r.w, r.h, label);
+    return { onTop, pw, r, fit, cw: Math.min(fit.cw, cap) };
+  });
+  // Judging: whichever gives the answers bigger cards. Answers coming in: whichever gives the prompt more room.
+  // (Judging, a prompt under about 0.7 of an answer card is too small to read again.)
+  const t = tries.sort((a, b) => judging ? Math.min(b.cw, b.pw / 0.7) - Math.min(a.cw, a.pw / 0.7) : Math.min(b.pw, b.cw * 2.5) - Math.min(a.pw, a.cw * 2.5))[0];
+  const pw = t.pw;
+  const pRect: Rect = t.onTop ? { x: mid.x + (mid.w - pw) / 2, y: mid.y, w: pw, h: pw * ASPECT } : { x: mid.x, y: mid.y + (mid.h - pw * ASPECT) / 2, w: pw, h: pw * ASPECT };
+  extra.set("prompt", pRect);
+  prompt?.cards.forEach((c, i) => slots.push({ key: keyOf(prompt, i), card: c, zone: prompt.id, index: i, w: pw, x: pRect.x, y: pRect.y, rot: 0, z: 200 + i, shown: true }));
+  const cw = t.cw, fit = t.fit;
+  const unitW = cw * (k + 0.06 * (k - 1)), unitH = cw * ASPECT;
+  const rowStep = unitH + label + cw * 0.1;
+  const gw = fit.cols * unitW + (fit.cols - 1) * cw * 0.16, gh = fit.rows * rowStep - cw * 0.1;
+  const ox = t.r.x + (t.r.w - gw) / 2, oy = t.r.y + (t.r.h - gh) / 2;
+  const unitAt = (u: number): Rect => {
+    const col = u % fit.cols, row = Math.floor(u / fit.cols);
+    // The last row is centered when it isn't full.
+    const inRow = row === fit.rows - 1 ? Math.max(1, units) - row * fit.cols : fit.cols;
+    const x0 = ox + (gw - (inRow * unitW + (inRow - 1) * cw * 0.16)) / 2;
+    return { x: x0 + col * (unitW + cw * 0.16), y: oy + label + row * rowStep, w: unitW, h: unitH };
+  };
+  const lay = (z: ZoneView | undefined, r: Rect, z0: number) => z?.cards.forEach((c, i) =>
+    slots.push({ key: keyOf(z, i), card: c, zone: z.id, index: i, w: cw, x: r.x + i * cw * 1.06, y: r.y - (selected.has(keyOf(z, i)) ? cw * 0.12 : 0), rot: 0, z: z0 + i, shown: true }));
+  if (judging) for (let u = 0; u < groups; u++) {
+    const r = unitAt(u);
+    extra.set(`group:${u + 1}`, r);
+    lay(zone(`group:${u + 1}`), r, 300 + u * 4);
+  } else answerers.forEach((p, u) => {
+    const r = unitAt(u);
+    extra.set(`played:${p}`, r);
+    lay(zone(`played:${p}`), r, 300 + u * 4);
+  });
+  // Dropping a card anywhere in the middle plays it.
+  if (mine && !judging && g.vars.judge !== me) extra.set("drop", { x: mid.x, y: mid.y, w: mid.w, h: mid.h });
+  return { slots, areas: { deck: OFF, discard: OFF, table: mid, hand, seats, handW: Math.max(handW, cw, pw), cardW: cw, extra, ring: false } };
+}
+
 /**
  * Solitaire (Klondike, FreeCell, Spider): the game's top row (stock, waste, foundations, cells) and its columns below,
  * each cascading down (face-down cards closer together), squeezed when a column grows too long. The game describes
@@ -961,6 +1115,12 @@ function owned(v: PlayerView, me: string, r: Rect, cardW: number, seats: Map<str
   }
 }
 
+/** A text prompt's colors: the theme's primary container, which stands out from the felt and from the answers' paper. */
+export function promptColors(theme: Theme): { fill: string; ink: string } {
+  const u = theme.ui as Theme["ui"] & { primaryContainer?: string; onPrimaryContainer?: string };
+  return { fill: u.primaryContainer ?? u.primary, ink: u.onPrimaryContainer ?? u.onPrimary };
+}
+
 /** Draws slots into a container, animating cards that moved. Elements are reused by key. */
 export class Renderer {
   private els = new Map<string, HTMLDivElement>();
@@ -1009,9 +1169,9 @@ export class Renderer {
       el.style.height = `${this.maxW * ASPECT}px`;
       const c = s.card;
       const back = backFor(c.back);
-      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${theme.id}|${opts.fourColor}|${!!opts.large}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}`;
+      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${c.text ?? ""}|${theme.id}|${opts.fourColor}|${!!opts.large}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}|${textFonts}`;
       if (this.faces.get(s.key) !== faceKey) {
-        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face }, theme.card, { fourColor: opts.fourColor, dark: theme.dark, large: opts.large }) : back;
+        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face, text: c.text, kind: c.kind, pick: c.pick }, theme.card, { fourColor: opts.fourColor, dark: theme.dark, large: opts.large, prompt: promptColors(theme) }) : back;
         (el.querySelector(".back") as HTMLElement).innerHTML = back;
         this.faces.set(s.key, faceKey);
       }

@@ -89,6 +89,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         Solitaire.of(state.game)?.let { return solitaire(state, it) }
         if (game == null && state.game == io.github.amruthwo.justcards.core.Freestyle.id) return freePlay(state, selected, ccw, places, scroll)
         if (game?.vars?.get("layout") == "golf" || state.vars["layout"] == "golf") return golf(state, game?.vars ?: state.vars, ccw, places)
+        if (game?.vars?.get("layout") == "blanks") return blanks(state, game, selected, ccw)
         val seated = state.handOf(me) != null
         handW = if (seated) seatedHandW else min(min(w / 4.4f, (h / 2.4f) / aspect), dp(264f))
         // Round the table: nobody's hand at the bottom (a table screen, or watching) on a screen big enough, so the
@@ -500,6 +501,148 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
      * row above it; the others' sit small at their seats, along the top or round the edge of a table screen. Grids go
      * in [TableAreas.extra], your card's place in [TableAreas.hand]. Mirrors golf() in web/src/table.ts.
      */
+    /** Columns, rows and card width of the best grid for [n] cards in a [bw] x [bh] box (gap = share of a card). Mirrors bestGrid in table.ts. */
+    data class Fit(val cols: Int, val rows: Int, val cw: Float)
+
+    fun bestGrid(n: Int, bw: Float, bh: Float, gap: Float, maxRows: Int = 3): Fit {
+        var best = Fit(max(1, n), 1, 0f)
+        for (rows in 1..max(1, min(maxRows, n))) {
+            val cols = (n + rows - 1) / rows
+            val cw = min(bw / (cols + gap * (cols - 1)), bh / (aspect * rows + aspect * gap * (rows - 1)))
+            if (cw > best.cw) best = Fit(cols, rows, cw)
+        }
+        return best
+    }
+
+    /** [n] units of [k] cards side by side, each with a [label] px tall above it. Mirrors bestUnits in table.ts. */
+    fun bestUnits(n: Int, k: Int, bw: Float, bh: Float, label: Float = 0f): Fit {
+        var best = Fit(1, max(1, n), 0f)
+        for (cols in 1..max(1, n)) {
+            val rows = (max(1, n) + cols - 1) / cols
+            val unitW = k + 0.06f * (k - 1)
+            val cw = min(bw / (cols * unitW + 0.16f * (cols - 1)), (bh - rows * label) / (rows * aspect + 0.1f * (rows - 1)))
+            if (cw > best.cw) best = Fit(cols, rows, cw)
+        }
+        return best
+    }
+
+    /**
+     * Say What? and other blanks@1 games: seat names along the top, the prompt and the answers in the middle, and your
+     * answer cards in a grid you can read (beside the middle on a screen on its side). While the judge chooses, your
+     * hand shrinks to a row peeking up from the bottom so the answers get the room. Mirrors blanks() in table.ts.
+     * The middle's zones go in [TableAreas.extra]: "prompt", "played:<id>" while answers come in, "group:<n>" once
+     * turned over, and "drop" (the whole middle, where a card from your hand is played).
+     */
+    private fun blanks(state: GameState, game: GameView, selected: Set<Int>, ccw: Boolean): Pair<Map<Int, Slot>, TableAreas> {
+        val slots = HashMap<Int, Slot>(state.cards.size)
+        val extra = HashMap<String, Rect>()
+        val seats = HashMap<String, Rect>()
+        val pad = dp(12f)
+        val judging = (game.vars["phase"] ?: "play") != "play"
+        val mine = state.handOf(me)
+        val landscape = w > h * 1.15f
+
+        // Seats: a row of names along the top (two rows when crowded).
+        val others = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
+            .let { if (ccw) it.reversed() else it }
+        val n = others.size
+        val rows = if (n > 1 && w / n < dp(100f)) 2 else 1
+        val perRow = (n + rows - 1) / rows
+        val rowH = dp(30f)
+        val seatW = if (n > 0) w / perRow else w
+        others.forEachIndexed { i, p ->
+            val row = i / perRow; val col = i % perRow
+            val inRow = if (row == rows - 1) n - row * perRow else perRow
+            val left = (w - inRow * seatW) / 2 + col * seatW
+            seats[p.id] = Rect(left, row * rowH, left + seatW, row * rowH + rowH)
+        }
+        val top = (if (n > 0) rows * rowH else 0f) + pad / 2
+
+        // Your hand: a grid while you choose; a row of small cards while the judge does.
+        var hand = OFF
+        var hw = 0f
+        var mid = Rect(pad, top, w - pad, h - pad)
+        val cards = mine?.cards.orEmpty()
+        val gap = 0.06f
+        fun layGrid(cols: Int) = cards.forEachIndexed { i, c ->
+            val col = i % cols; val row = i / cols
+            slots[c.id] = Slot(hand.left + col * hw * (1 + gap), hand.top + row * hw * aspect * (1 + gap) - if (c.id in selected) hw * aspect * 0.1f else 0f, hw, 0f, 1000f + i, mine!!.id, i)
+        }
+        if (mine != null && !judging) {
+            val fit = if (landscape) bestGrid(max(cards.size, 10), w * 0.46f - pad, h - top - pad * 2, gap) else bestGrid(max(cards.size, 10), w - pad * 2, h * 0.5f, gap)
+            hw = min(fit.cw, dp(150f))
+            val gw = fit.cols * hw + (fit.cols - 1) * hw * gap
+            val gh = fit.rows * hw * aspect + (fit.rows - 1) * hw * aspect * gap
+            if (landscape) {
+                val y = top + (h - top - pad - gh) / 2
+                hand = Rect(w - pad - gw, y, w - pad, y + gh)
+                mid = Rect(pad, top, hand.left - pad * 2, h - pad)
+            } else {
+                hand = Rect((w - gw) / 2, h - pad - gh, (w + gw) / 2, h - pad)
+                mid = Rect(pad, top, w - pad, hand.top - pad)
+            }
+            layGrid(fit.cols)
+        } else if (mine != null) {
+            // Judging: one overlapping row, peeking up from the bottom.
+            hw = minOf((w - pad * 2) / 6f, h * 0.14f / aspect, dp(100f))
+            val k = cards.size
+            val step = if (k <= 1) 0f else min(hw * 1.04f, (w - pad * 2 - hw) / (k - 1))
+            val rw = step * (k - 1) + hw
+            val y = h - hw * aspect * 0.5f
+            hand = Rect((w - rw) / 2, y, (w + rw) / 2, h)
+            cards.forEachIndexed { i, c -> slots[c.id] = Slot(hand.left + i * step, y - if (c.id in selected) hw * 0.3f else 0f, hw, 0f, 1000f + i, mine.id, i) }
+            mid = Rect(pad, top, w - pad, y - pad)
+        }
+
+        // The middle: the prompt, and beside it (or under it) the answers: face down by player while they come in,
+        // then in numbered groups once turned over.
+        val promptZone = state.zone("prompt")
+        val promptCard = promptZone?.cards?.firstOrNull()?.let { state.cards[it.id] }
+        val picks = (promptCard?.pick ?: Regex("_{3,}").findAll(promptCard?.text.orEmpty()).count().coerceAtLeast(1)).coerceIn(1, 3)
+        val groups = game.vars["groups"]?.toIntOrNull() ?: 0
+        val answerers = state.players.map { it.id }.filter { it != game.vars["judge"] }
+        val units = if (judging) groups else answerers.size
+        val k = if (judging) max(1, (1..groups).maxOfOrNull { state.zone("group:$it")?.cards?.size ?: 0 } ?: 1) else picks
+        // While the judge chooses the prompt has been read: it gets less room and the answers more.
+        val maxP = dp(220f); val cap = dp(if (judging) 170f else 90f); val label = dp(20f)
+        data class Try(val onTop: Boolean, val pw: Float, val r: Rect, val fit: Fit, val cw: Float)
+        val tries = listOf(false, true).map { onTop ->
+            val pw = minOf(if (onTop) mid.height * (if (judging) 0.26f else 0.42f) / aspect else mid.width * (if (judging) 0.26f else 0.4f), if (onTop) mid.width * 0.5f else mid.height / aspect, maxP)
+            val r = if (onTop) Rect(mid.left, mid.top + pw * aspect + pad, mid.right, mid.bottom) else Rect(mid.left + pw + pad * 1.5f, mid.top, mid.right, mid.bottom)
+            val fit = bestUnits(max(units, 1), k, r.width, r.height, label)
+            Try(onTop, pw, r, fit, min(fit.cw, cap))
+        }
+        // Judging: whichever gives the answers bigger cards. Answers coming in: whichever gives the prompt more room.
+        // (Judging, a prompt under about 0.7 of an answer card is too small to read again.)
+        val t = tries.maxBy { if (judging) min(it.cw, it.pw / 0.7f) else min(it.pw, it.cw * 2.5f) }
+        val pw = t.pw
+        val pRect = if (t.onTop) Rect(mid.left + (mid.width - pw) / 2, mid.top, mid.left + (mid.width + pw) / 2, mid.top + pw * aspect)
+            else Rect(mid.left, mid.top + (mid.height - pw * aspect) / 2, mid.left + pw, mid.top + (mid.height + pw * aspect) / 2)
+        extra["prompt"] = pRect
+        promptZone?.cards?.forEachIndexed { i, c -> slots[c.id] = Slot(pRect.left, pRect.top, pw, 0f, 200f + i, promptZone.id, i) }
+        val cw = t.cw; val fit = t.fit
+        val unitW = cw * (k + 0.06f * (k - 1)); val unitH = cw * aspect
+        val rowStep = unitH + label + cw * 0.1f
+        val gw = fit.cols * unitW + (fit.cols - 1) * cw * 0.16f
+        val gh = fit.rows * rowStep - cw * 0.1f
+        val ox = t.r.left + (t.r.width - gw) / 2; val oy = t.r.top + (t.r.height - gh) / 2
+        fun unitAt(u: Int): Rect {
+            val col = u % fit.cols; val row = u / fit.cols
+            val inRow = if (row == fit.rows - 1) max(1, units) - row * fit.cols else fit.cols
+            val x0 = ox + (gw - (inRow * unitW + (inRow - 1) * cw * 0.16f)) / 2
+            val x = x0 + col * (unitW + cw * 0.16f); val y = oy + label + row * rowStep
+            return Rect(x, y, x + unitW, y + unitH)
+        }
+        fun lay(zid: String, r: Rect, z0: Float) = state.zone(zid)?.cards?.forEachIndexed { i, c ->
+            slots[c.id] = Slot(r.left + i * cw * 1.06f, r.top - if (c.id in selected) cw * 0.12f else 0f, cw, 0f, z0 + i, zid, i)
+        }
+        if (judging) for (u in 0 until groups) { val r = unitAt(u); extra["group:${u + 1}"] = r; lay("group:${u + 1}", r, 300f + u * 4) }
+        else answerers.forEachIndexed { u, p -> val r = unitAt(u); extra["played:$p"] = r; lay("played:$p", r, 300f + u * 4) }
+        // Dropping a card anywhere in the middle plays it.
+        if (mine != null && !judging && game.vars["judge"] != me) extra["drop"] = mid
+        return slots to TableAreas(OFF, OFF, mid, hand, seats, maxOf(hw, cw, pw), cw, extra = extra)
+    }
+
     private fun golf(state: GameState, vars: Map<String, String>, ccw: Boolean, places: Map<String, Int>): Pair<Map<Int, Slot>, TableAreas> {
         val cols = vars["cols"]?.toIntOrNull() ?: 3
         val rows0 = vars["rows"]?.toIntOrNull() ?: 2

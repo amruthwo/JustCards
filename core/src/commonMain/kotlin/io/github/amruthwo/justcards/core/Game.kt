@@ -134,7 +134,12 @@ object GameRules {
 
     fun suitName(s: Suit) = when (s) { Suit.SPADES -> "spades"; Suit.HEARTS -> "hearts"; Suit.CLUBS -> "clubs"; Suit.DIAMONDS -> "diamonds" }
     fun suitSymbol(s: Suit) = when (s) { Suit.SPADES -> "♠"; Suit.HEARTS -> "♥"; Suit.CLUBS -> "♣"; Suit.DIAMONDS -> "♦" }
-    fun cardName(c: Card) = when (c.rank) {
+    fun cardName(c: Card) = when {
+        c.text != null -> "\u201c${c.text}\u201d"
+        else -> plainName(c)
+    }
+
+    private fun plainName(c: Card) = when (c.rank) {
         Rank.JOKER -> "joker"
         Rank.SPECIAL -> Decks.name(c.face)
         else -> "${c.rank.label}${suitSymbol(c.suit!!)}"

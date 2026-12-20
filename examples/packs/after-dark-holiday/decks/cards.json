@@ -1,0 +1,128 @@
+{
+ "id": "cards",
+ "name": "After Dark: Holiday pack",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "p1",
+   "text": "After blacking out during New Year's Eve, I was awoken by ____."
+  },
+  {
+   "id": "p2",
+   "text": "This holiday season, Tim Allen must overcome his fear of ____ to save Christmas."
+  },
+  {
+   "id": "p3",
+   "text": "What keeps me warm during the cold, cold winter?",
+   "pick": 1
+  },
+  {
+   "id": "p4",
+   "text": "Every Christmas, my uncle gets drunk and tells the story about ____."
+  },
+  {
+   "id": "p5",
+   "text": "On the third day of Christmas, my true love gave to me: three French hens, two turtle doves and ____."
+  },
+  {
+   "id": "p6",
+   "text": "Jesus is ____."
+  },
+  {
+   "id": "p7",
+   "text": "Wake up, America. Christmas is under attack by secular liberals and their ____."
+  },
+  {
+   "id": "a1",
+   "text": "Elf cum."
+  },
+  {
+   "id": "a2",
+   "text": "Gift-wrapping a live hamster."
+  },
+  {
+   "id": "a3",
+   "text": "A Hungry-Man Frozen Christmas Dinner for One."
+  },
+  {
+   "id": "a4",
+   "text": "Several intertwining love stories featuring Hugh Grant."
+  },
+  {
+   "id": "a5",
+   "text": "Mall Santa."
+  },
+  {
+   "id": "a6",
+   "text": "Whatever Kwanzaa is supposed to be about."
+  },
+  {
+   "id": "a7",
+   "text": "Clearing a bloody path through Walmart with a scimitar."
+  },
+  {
+   "id": "a8",
+   "text": "Santa's heavy sack."
+  },
+  {
+   "id": "a9",
+   "text": "Krampus, the Austrian Christmas monster."
+  },
+  {
+   "id": "a10",
+   "text": "Another shitty year."
+  },
+  {
+   "id": "a11",
+   "text": "My hot cousin."
+  },
+  {
+   "id": "a12",
+   "text": "A Christmas stocking full of coleslaw."
+  },
+  {
+   "id": "a13",
+   "text": "A visually arresting turtleneck."
+  },
+  {
+   "id": "a14",
+   "text": "Fucking up \"Silent Night\" in front of 300 parents."
+  },
+  {
+   "id": "a15",
+   "text": "Space Jam on VHS."
+  },
+  {
+   "id": "a16",
+   "text": "A toxic family environment."
+  },
+  {
+   "id": "a17",
+   "text": "Taking down Santa with a surface-to-air missile."
+  },
+  {
+   "id": "a18",
+   "text": "Immaculate conception."
+  },
+  {
+   "id": "a19",
+   "text": "Socks."
+  },
+  {
+   "id": "a20",
+   "text": "The tiny, calloused hands of the Chinese children that made this card."
+  },
+  {
+   "id": "a21",
+   "text": "The Star Wars Holiday Special."
+  },
+  {
+   "id": "a22",
+   "text": "Pretending to be happy."
+  },
+  {
+   "id": "a23",
+   "text": "Eating an entire snowman."
+  }
+ ]
+}

@@ -1,0 +1,45 @@
+# Canadian expansion (After Dark decks for Say What?, adults only).
+# Text from Cards Against Humanity (CC BY-NC-SA 2.0, cardsagainsthumanity.com), as listed at
+# https://mdsc.info/dropbox/cah/. Not endorsed by Cards Against Humanity, LLC.
+# One card per line. Blanks are 3+ underscores; '(pick N)' after a prompt asks for N answers.
+# tools/make-text-packs.py builds the gallery pack from this file.
+
+== Prompts ==
+In an attempt to reach a wider audience, the Royal Ontario Museum has opened an interactive exhibit on ____.
+What's the Canadian government using to inspire rural students to succeed?
+In the next Bob and Doug McKenzie adventure, they have to find ____ to uncover a sinister plot involving ____ and ____.
+Air Canada guidelines now prohibit ____ on airplanes.
+CTV presents ____, the story of ____.
+In Vancouver it is now legal to ____.
+O Canada, we stand on guard for ____.
+If ____ came in two-fours Canada would be more ____?
+After unifying the GST and PST the Government can now afford to provide ____ for ____.
+
+== Answers ==
+Snotsicles.
+Naked News.
+Don Cherry's wardrobe.
+Syrupy sex with a maple tree.
+Terry Fox's prosthetic leg.
+Canada: America's hat.
+Homo milk.
+Mr. Dressup.
+The Front de Libération du Québec.
+Heritage minutes.
+The Royal Canadian Mounted Police.
+Stephen Harper.
+Burning down the White House.
+Being Canadian.
+The Famous Five.
+A Molson muscle.
+An icy hand job from an Edmonton hooker.
+Poutine.
+Schmirler the Curler.
+The Offical Languages Act. La Loi sur les langues officielles.
+Newfies.
+The CBC.
+Graham Greene playing the same First Nations character on every TV show.
+Killing a Moose with your bare hands.
+Tim Hortons.
+Quintland.
+Karla Homolka.

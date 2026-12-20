@@ -1143,9 +1143,127 @@ Checklist:
 - [ ] Choose a game > Free play: Layout ▾ lists it; pick it, Play: hands and piles come back with a new shuffle.
 - [ ] Start over keeps the layout; Layout: None gives an empty table and the deck line again; delete asks first.
 
-## Party games: Say What? (approved 2026-12-19, not built)
+## Party games: Say What? (approved 2026-12-19; part 1 built 2026-12-19, not committed)
 
 User chose fill-in-the-blank first, Add/Remove library now, the name Say What? (not "Massive Decks": another
 project's name, AGPL code we don't copy), and an original family deck written by me for the user to edit.
 Spec draft: `docs/say-what-draft.md` (game, look, .jcdx 1.2 text cards, blanks@1, protocol 5, library model, six
 questions in section 8). User accepted all six recommendations. Next: build part 1 in a fresh session.
+
+### Say What? part 1 (built 2026-12-19, not committed, waiting for the user to look on the S24)
+
+- **Library model**: core `Store.LIBRARY_AFTER` = "0.5.0", `Store.addOn(id)`, `Store.listed(games, added)`; Store
+  entries carry `addOn`. Android `Settings.added` (pref "added"), Choose a game lists add-ons only once added; House of
+  Cards tiles show Add / Remove for add-ons, details have Add, Add and play, Remove, Play. Web: Play solo lists add-ons
+  only if in localStorage `jcAdded`; the website store (docs/gallery) has Add / Remove for solo add-ons (none yet: Say
+  What? needs three people). Say What? is the first add-on (Store.since 0.6.1).
+- **Text cards**: core `TextCards.kt` (prompt/answer cards with face `text/prompt`/`text/answer`, `text`, `pick`;
+  blanks are 3+ underscores; `fill` reads answers into a prompt; parser for the plain text deck file). Card and CardView
+  gained optional `text`, `kind`, `pick`; Masker rebuilds them. PROTOCOL_VERSION 5. Format 1.2 in docs/jcdx-format.md
+  13.7 (`cards:text@1`, deck `kind: "text"`, `color` read but not drawn yet), PackReader checks.
+- **blanks@1** (`core/Blanks.kt`: `BlanksParts`, `Blanks`, `BlanksGame`, `SayWhat`): judge rotates, others play face
+  down to `played:<id>`, judge taps Turn them over (shuffled numbered groups `group:<n>`; whose is whose stays in a
+  secret var until the pick), Pick this one, anyone taps Next round. Pick 2/3, take back, Go on without someone, swap
+  hand once, players joining/leaving (judge leaving passes the role). Goal chosen in Choose a game ("Play to 7 points
+  ▾": 5/7/10/keep playing), `Settings.sayWhatGoal`. Packs: `Packs.blanksGame`; decks named in `parts.prompts` and
+  `parts.answers` (a change from the draft's `decks` object: see 13.8). Tests: `BlanksTest` (14), Store/Protocol tests.
+- **Family deck**: `design/say-what.txt` (100 prompts, 10 of them Pick 2; 306 answers), built into core by the
+  Gradle task `genSayWhat`. Edit the file and rebuild; `BlanksTest` checks counts, no repeats, blank counts.
+- **Look**: text cards drawn by both clients (`textCardSvg` in web/src/cards.ts, `drawText` in CardPainter.kt, same
+  `TEXT` numbers): prompts on the theme's primaryContainer, answers on the card paper, JC Flex, blanks as rounded
+  slots, speech-bubble mark, "Say What?" or "PICK 2" at the foot; words shrink to fit, then long words break.
+  Layout "blanks" in both clients (seats row, prompt + answers in the middle, hand as a readable grid, hand peeking
+  while the judge chooses; numbered groups with names after the pick, ★ for the winner). Tapping an answer group
+  picks out the whole group and shows the filled-in sentence in the hint bubble, to read aloud.
+- **Measured**: Android `BlanksLayoutTest` (7 screens x seated/table x 5 and 9 players x play/judge/scored) and
+  `tools/webtest/blanks.py` (8 viewports, devhost). Smallest words: about 10 dp on an S24 hand, 8.5 on the smallest
+  phones; while judging nine players' Pick 2 answers on a phone, 8.4 to 8.6 (6.6 on a 360x640 browser): tap one to read
+  it in the hint bubble. Tablets and table screens 10 to 23.
+- devhost: `/dev/game "<game> <seed> all"` seats everyone in the roster.
+
+Checklist (part 1):
+- [ ] House of Cards: New in 0.6.1 shows Say What? with Add; Add puts it in Choose a game; Remove takes it off.
+- [ ] Choose a game > Say What?: "Play to 7 points ▾" changes; Play with three or more people (computers can't play).
+- [ ] The prompt is the theme's light container color, readable; answers are paper colored; Pick 2 says PICK 2.
+- [ ] Drag or select + Play an answer; Take back; a Pick 2 prompt takes two in order.
+- [ ] Judge: Turn them over (waits for two answers); tap a group: the sentence shows in the hint bubble; Pick this one.
+- [ ] Names appear on the groups after the pick, ★ on the winner, +1 on the seat; Next round moves the judge.
+- [ ] Swap my hand once; someone leaving mid-round; the judge leaving.
+- [ ] Browser guest (iPhone): same look; an Android guest on 0.6.0 is told to update (protocol 5).
+- [ ] Read and edit `design/say-what.txt`.
+
+Part 2 (later): the deck builder's text deck editor and Say What? packs in House of Cards.
+
+
+### Next session: community decks for Say What? (user decided 2026-12-19)
+
+User: Just Cards is free (not sold), so build the Cards Against Humanity community cards in as credited decks, like
+printing them to play with as intended; separate decks so one can be removed if anyone complains. Include the official
+expansions. Wants adult/spicy decks, not only family ones. Source: https://mdsc.info/dropbox/cah/ (PDFs, plus a zip of
+.ods card lists): convert the contents into text decks. Credit CAH (CC BY-NC-SA 2.0) and the source; don't use their
+name or look as the deck's title or style. Adult decks hidden until adult content is allowed (as packs are now).
+Decide in that session: built-in add-on decks vs gallery packs (user said "build them into a deck").
+Next release is 0.6.1 (not 0.7.0); Store.since says 0.6.1.
+
+Decided 2026-12-19 (later): the community decks are downloads (gallery packs), not built in. Say What? itself should be
+a download too, and all future games and decks will be downloads. Plan for next session: keep the blanks@1 template and
+text-card drawing in the app (code), move Say What? out of Games.all into a gallery pack (game.json blanks@1 + the family
+deck from design/say-what.txt as text decks; tools/make-example-packs.py or a new tool builds it), so "builtin:say-what"
+and the Add/Remove add-on entry go away or stay only for older add-ons. Games that need new rules code still need an app
+update for their template; the pack is what's downloaded (packs never carry code). Talk this through with the user first.
+
+User test 2026-12-19 (a few rounds of Say What?): on the laptop, in the web client, the "Pick this one" button gets cut
+off. Fix next session (check the web action dock with one "Pick this one" per group while judging; measure, don't eyeball).
+
+### Say What? as a download (2026-12-20, not committed)
+
+User chose (2026-12-20): a Say What? game pack plus separate text-deck packs the host mixes in; keep the Add/Remove
+add-on machinery for built-in games (no built-in game is an add-on now).
+- Fixed: "Pick this one" was cut off (web and Android drew Choose "pick" as Old Maid's number chip). The choice is now
+  `winner`; checked at 1440x900 as the judge (full button, the sentence in the hint bubble).
+- Say What? left Games.all and Store; core keeps blanks@1 (`BlanksGame`, `Blanks.guide`) and text cards. No family deck
+  in the app: `SayWhatDeck`/genSayWhat are test-only. `BlanksParts.mix`, `BlanksGame.setup(seed, players, extra)`,
+  `Packs.textDecks()` / `Packs.mix(keys, game)`, `textCards(decks)`. Free play's deck list leaves text decks out.
+  `Views.of(..., game =)` for tests.
+- Android: Choose a game shows, for any blanks pack game, "Play to 7 points ▾" and "Decks: Say What? + 2 more ▾"
+  (dialog of installed text decks with checkboxes; adult decks only when adult packs are allowed). Settings
+  `goal:<game>` and `mix:<game>`; HostTable mixes them in at setup.
+- Pack: tools/make-say-what.py -> examples/packs/say-what (also run by make-example-packs.py) -> build with PackTool ->
+  docs/gallery/packs/justcards.say-what-1.jcdx (23 KB); thumbnail examples/thumbs/say-what.webp. Raise VERSION in the
+  tool when the deck changes. Gallery index rebuilt (7 packs).
+- Tests: BlanksTest (pack game, mixing), StoreTest, app BlanksLayoutTest (reads design/say-what.txt); blanks.py loads
+  the pack into devhost. All pass.
+- It reaches House of Cards on phones once pushed to Pages; before that, open the .jcdx file on the phone.
+
+- After Dark decks (2026-12-20, not committed): seven adult text deck packs in the gallery, each its own pack so any one
+  can be taken down alone: base set (114 prompts, 540 answers), second and third expansions, Canadian, Holiday, PAX 2013
+  (from the PDFs: pdftotext -layout, three columns), fan cards (BoardGameGeek lists, 237/476). Source: the .ods card
+  lists in mdsc.info/dropbox/cah/cah-cardlists.zip. Editable text in design/text-decks/*.txt (same format as
+  say-what.txt); tools/make-text-packs.py writes examples/packs/after-dark-* (--thumbs draws examples/thumbs/), PackTool
+  builds them into docs/gallery/packs/justcards.after-dark-*-1.jcdx. License CC-BY-NC-SA-2.0, audience adults
+  (hidden until adult packs are allowed), credit line in each pack's rule sheet; named "After Dark", not after CAH.
+  Prompts without a blank carry "pick": 1 (else a text card without a blank reads as an answer). Text-only deck packs
+  are not listed as games (Packs.games); they show in Say What?'s Decks list. Gallery index: 14 packs.
+
+Checklist (Say What? as a download):
+- [ ] Open docs/gallery/packs/justcards.say-what-1.jcdx on the phone (or House of Cards once Pages is pushed): it imports;
+      Say What? appears in Choose a game (Custom games) with "Play to 7 points ▾"; it is gone from the built-in list.
+- [ ] Settings: allow adult packs; get an After Dark deck; Say What?'s "Decks: Say What? only ▾" lists it; tick it, Play:
+      its cards come up. The deck pack is not in Choose a game by itself.
+- [ ] Judge on the laptop browser: "Pick this one" fits.
+
+
+### Fixes 2026-12-20 (not committed)
+- 0.6.0 crashed at start on Android 10 and 11 (SM-P200, Android 11): Feel.init used VibratorManager (Android 12+).
+  Now the old Vibrator service below 31. Lint (`:app:lintDebug`) also found InputStream.readNBytes(int) (Android 13+)
+  in Gallery, PackArt and PackStore: replaced by `packs/Streams.kt` readUpTo. Run lint before releases.
+- The manifest never asked for VIBRATE, so Feel.buzz (turn alert buzz, refusals) did nothing anywhere. Added.
+- Settings: "Adult packs" toggle (also on My packs).
+- The debug build runs on the SM-P200; the 0.6.0 release there still crashes until 0.6.1.
+- Fill-in-the-blank games (blanks@1 packs) are in a new "Party games" group (Games.PARTY, after Family games).
+- Choose a game: an options button (tune icon, `ic_sym_tune`) beside ? and Play on games with choices opens
+  GameOptionsDialog: how many play (chips), points to win, decks to mix in (checkboxes; a note when there are none or
+  adult packs are off), free play's deck (radio list) and layout. The ▾ lines under the name stay as a summary.
+- Web solo page (docs/play): games with a choice of table size have an options button (sliders, icons.ts "tune") beside
+  them. The game button starts at once with the remembered size (jcSeats:<id>, default the usual number); the options
+  page picks the size (saved) with Back and "Play with N". Checked headlessly at 360x740 and 1440x900 with real taps.

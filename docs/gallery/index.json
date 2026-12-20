@@ -2,6 +2,188 @@
  "format": 1,
  "packs": [
   {
+   "id": "justcards.after-dark-base",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: Base set",
+   "summary": "The base set of the party game everyone knows: crude, rude and adults only. 114 prompts and 540 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-base-1.jcdx",
+   "size": 23229,
+   "sha256": "033f2794946cfe07a78dedd1066e0b0e55abbc96b7ba9237039010a49b8771f6",
+   "thumbnail": "thumbs/justcards.after-dark-base.webp"
+  },
+  {
+   "id": "justcards.after-dark-canada",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: Canadian expansion",
+   "summary": "The Canadian expansion, eh. Adults only. 9 prompts and 27 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-canada-1.jcdx",
+   "size": 14398,
+   "sha256": "ef94647394f9e3b2754cc7b94fca584f9f3cc623d4f81ba605dc88a32cf5934a",
+   "thumbnail": "thumbs/justcards.after-dark-canada.webp"
+  },
+  {
+   "id": "justcards.after-dark-expansion-2",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: Second expansion",
+   "summary": "The second official expansion. Adults only. 25 prompts and 75 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-expansion-2-1.jcdx",
+   "size": 17123,
+   "sha256": "dce402896d6f100c0fbb29050b1428a2e77a1ec4a2973bbbe3f275c633909584",
+   "thumbnail": "thumbs/justcards.after-dark-expansion-2.webp"
+  },
+  {
+   "id": "justcards.after-dark-expansion-3",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: Third expansion",
+   "summary": "The third official expansion. Adults only. 25 prompts and 75 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-expansion-3-1.jcdx",
+   "size": 18540,
+   "sha256": "a9632e500a1cdde3ac001bf516d4bdd628cff4538358669f9b1c9021363182e1",
+   "thumbnail": "thumbs/justcards.after-dark-expansion-3.webp"
+  },
+  {
+   "id": "justcards.after-dark-fan-cards",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: Fan cards",
+   "summary": "Extra cards written by fans (BoardGameGeek lists). Adults only. 237 prompts and 476 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-fan-cards-1.jcdx",
+   "size": 26850,
+   "sha256": "6414bf785f4b05b95fd191042a7eba283db802f9de46c1c3dd6b3813bd6c2ed0",
+   "thumbnail": "thumbs/justcards.after-dark-fan-cards.webp"
+  },
+  {
+   "id": "justcards.after-dark-holiday",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: Holiday pack",
+   "summary": "The holiday pack. Adults only. 7 prompts and 23 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-holiday-1.jcdx",
+   "size": 14339,
+   "sha256": "4d8fa082e473d46572ea0e040ac411b6bc3db81dacb7e2b729f90c50f3903edb",
+   "thumbnail": "thumbs/justcards.after-dark-holiday.webp"
+  },
+  {
+   "id": "justcards.after-dark-pax-2013",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "deck",
+   "name": "After Dark: PAX 2013 packs",
+   "summary": "The gamer cards from PAX East and PAX Prime 2013. Adults only. 13 prompts and 61 answers to mix into Say What?.",
+   "language": "en",
+   "author": "Just Cards",
+   "audience": "adults",
+   "tags": [
+    "party",
+    "words",
+    "say-what"
+   ],
+   "requires": [
+    "cards:text@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC-BY-NC-SA-2.0",
+   "file": "packs/justcards.after-dark-pax-2013-1.jcdx",
+   "size": 18562,
+   "sha256": "99eef88bef16753c44d53fdaf5c955969b76793da3368e2ff65487169e14c70c",
+   "thumbnail": "thumbs/justcards.after-dark-pax-2013.webp"
+  },
+  {
    "id": "justcards.crazy-eights-rules",
    "version": 1,
    "versionName": "1.0",
@@ -84,6 +266,38 @@
    "size": 22376,
    "sha256": "7f6f85916d92b57f2e4169f4d22fcecb12f33f214f0939188f6d5cd39c41956d",
    "thumbnail": "thumbs/justcards.number-climb.webp"
+  },
+  {
+   "id": "justcards.say-what",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Say What?",
+   "summary": "Fill in the blanks with the funniest answer in your hand; the judge picks the winner. A family deck of 100 prompts and 306 answers, and room to mix in more decks.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 3,
+    "max": 12
+   },
+   "audience": "kids",
+   "tags": [
+    "party",
+    "family",
+    "words"
+   ],
+   "minutes": 30,
+   "requires": [
+    "cards:text@1",
+    "rules:blanks@1"
+   ],
+   "uses": [],
+   "format": "1.2",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.say-what-1.jcdx",
+   "size": 23406,
+   "sha256": "77248bdd02ddd8c72e021f2e951eca0992cfd472fc7ae53176e5f26d7cc2ce23",
+   "thumbnail": "thumbs/justcards.say-what.webp"
   },
   {
    "id": "justcards.switcheroo-rules",

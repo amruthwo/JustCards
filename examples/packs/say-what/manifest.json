@@ -1,0 +1,31 @@
+{
+ "format": "1.2",
+ "kind": "game",
+ "id": "justcards.say-what",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Say What?",
+ "summary": "Fill in the blanks with the funniest answer in your hand; the judge picks the winner. A family deck of 100 prompts and 306 answers, and room to mix in more decks.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "party",
+  "family",
+  "words"
+ ],
+ "requires": [
+  "cards:text@1",
+  "rules:blanks@1"
+ ],
+ "players": {
+  "min": 3,
+  "max": 12
+ },
+ "minutes": 30,
+ "thumbnail": "thumb.webp"
+}

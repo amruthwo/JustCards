@@ -43,18 +43,41 @@ object Packs {
         games[key]?.let { return it }
         val p = byKey[key] ?: return null
         if (missing(p).isNotEmpty()) return null
-        val g: Game = if (p.game?.mode == "rules") SheddingGame(p) else CustomGame(p)
+        val g: Game = when {
+            p.game?.mode == "rules" && p.game.template == io.github.amruthwo.justcards.core.Blanks.TEMPLATE -> blanksGame(p)
+            p.game?.mode == "rules" -> SheddingGame(p)
+            else -> CustomGame(p)
+        }
         return g.also { games = games + (key to it) }
     }
 
-    /** The games of every pack here that can be played (newest version of each). */
-    fun games(): List<Game> = byKey.values.groupBy { it.id }.values.mapNotNull { v -> v.maxBy { it.manifest.version }.let { game(it.key) } }
+    /**
+     * The games of every pack here that can be played (newest version of each). A pack of only text decks isn't one:
+     * its decks are mixed into a fill-in-the-blank game ([textDecks]).
+     */
+    fun games(): List<Game> = byKey.values.groupBy { it.id }.values.mapNotNull { v -> v.maxBy { it.manifest.version }
+        .takeIf { p -> p.game != null || p.decks.values.any { !it.text } }?.let { game(it.key) } }
 
     /** Decks from other packs that [p]'s game needs and this device doesn't have, as "owner.name/deck". */
     fun missing(p: Pack): List<String> =
         p.game?.decks.orEmpty().filter { it.deck.startsWith("pack:") && deckFor(p, it) == null }.map { it.deck.removePrefix("pack:") }
 
     /** The pack and deck a game's deck entry names, if this device has it: one of [p]'s own, or another pack's. */
+    /** Every installed text deck (the latest version of each pack), for a fill-in-the-blank game's mix. */
+    fun textDecks(): List<TextDeckChoice> = byKey.values.groupBy { it.id }.values.map { v -> v.maxBy { it.manifest.version } }
+        .flatMap { p -> p.decks.values.filter { it.text }.map { d ->
+            val t = textCards(listOf(d))
+            TextDeckChoice("${p.id}/${d.id}", d.name.get(p.lang, p.lang), p.name(), t.prompts.size, t.answers.size, p.manifest.audience == "adults")
+        } }.sortedWith(compareBy({ it.pack }, { it.name }))
+
+    /** The cards of the text decks [keys] ("<pack id>/<deck id>"), leaving out [game]'s own decks (already in it). */
+    fun mix(keys: Collection<String>, game: Game? = null): io.github.amruthwo.justcards.core.TextCards.TextList? {
+        val own = (game?.id?.removePrefix("pack:")?.let { get(it) })?.id
+        val decks = keys.mapNotNull { k -> val (pid, did) = k.split("/", limit = 2).takeIf { it.size == 2 } ?: return@mapNotNull null
+            if (pid == own) null else latest(pid)?.decks?.get(did)?.takeIf { it.text } }
+        return if (decks.isEmpty()) null else textCards(decks)
+    }
+
     fun deckFor(p: Pack, use: DeckUse): Pair<Pack, DeckDef>? {
         if (use.deck.startsWith("builtin:")) return null
         if (!use.deck.startsWith("pack:")) return p.decks[use.deck]?.let { p to it }
@@ -132,3 +155,38 @@ object Packs {
         for (t in p.game?.tokens.orEmpty()) put("pack/${p.key}/$TOKENS/${t.id}", t.name.get(p.lang, p.lang))
     }
 }
+
+/** A pack's fill-in-the-blank game on blanks@1: its text decks (or Say What?'s own) dealt by [io.github.amruthwo.justcards.core.BlanksGame]. */
+fun blanksGame(p: Pack): io.github.amruthwo.justcards.core.BlanksGame {
+    val parts = io.github.amruthwo.justcards.core.Blanks.parts(p.game?.parts)
+    val m = p.manifest
+    val rules = p.rules[p.lang] ?: p.rules.values.firstOrNull()
+    val guide = buildList {
+        if (rules != null) add(io.github.amruthwo.justcards.core.GuideSection("Rules", rules, markdown = true))
+        addAll(io.github.amruthwo.justcards.core.Blanks.guide(parts.hand))
+        add(io.github.amruthwo.justcards.core.GuideSection("Made by", "${m.author.name}. ${m.license}." + (m.versionName?.let { " Version $it." } ?: "")))
+    }
+    fun texts(ids: List<String>, prompts: Boolean): List<Pair<String, Int?>> =
+        textCards(ids.mapNotNull { p.decks[it] }).let { if (prompts) it.prompts else it.answers.map { a -> a to null } }
+    return io.github.amruthwo.justcards.core.BlanksGame(
+        id = p.gameId, name = p.name(),
+        blurb = m.summary?.get(p.lang, p.lang) ?: "Fill in the blanks; the judge picks the best answer.",
+        guide = guide, parts = parts,
+        players = m.players?.let { it.min..it.max } ?: 3..12,
+        group = io.github.amruthwo.justcards.core.Games.PARTY,
+    ) { io.github.amruthwo.justcards.core.TextCards.TextList(texts(parts.prompts, true), texts(parts.answers, false).map { it.first }) }
+}
+
+/** The prompts and answers in text [decks], copies counted: a card with a blank or a pick is a prompt. */
+fun textCards(decks: List<DeckDef>): io.github.amruthwo.justcards.core.TextCards.TextList {
+    val prompts = mutableListOf<Pair<String, Int?>>()
+    val answers = mutableListOf<String>()
+    for (d in decks) for (c in d.cards) {
+        val t = c.text ?: continue
+        repeat(c.count) { if (io.github.amruthwo.justcards.core.TextCards.blanks(t) > 0 || c.pick != null) prompts += t to c.pick else answers += t }
+    }
+    return io.github.amruthwo.justcards.core.TextCards.TextList(prompts, answers)
+}
+
+/** A text deck the host can mix into a fill-in-the-blank game (from any installed pack). [key] is "<pack id>/<deck id>". */
+data class TextDeckChoice(val key: String, val name: String, val pack: String, val prompts: Int, val answers: Int, val adults: Boolean)

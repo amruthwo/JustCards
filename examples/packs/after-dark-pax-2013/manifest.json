@@ -1,0 +1,25 @@
+{
+ "format": "1.2",
+ "kind": "deck",
+ "id": "justcards.after-dark-pax-2013",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "After Dark: PAX 2013 packs",
+ "summary": "The gamer cards from PAX East and PAX Prime 2013. Adults only. 13 prompts and 61 answers to mix into Say What?.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC-BY-NC-SA-2.0",
+ "audience": "adults",
+ "tags": [
+  "party",
+  "words",
+  "say-what"
+ ],
+ "requires": [
+  "cards:text@1"
+ ],
+ "thumbnail": "thumb.webp"
+}

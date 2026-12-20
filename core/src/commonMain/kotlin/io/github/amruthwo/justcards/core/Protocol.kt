@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonClassDiscriminator
 
 /** Network protocol version. Bump on any incompatible change to messages the host and guests exchange. */
-const val PROTOCOL_VERSION = 4
+const val PROTOCOL_VERSION = 5
 
 /** Version of the saved-game format. */
 const val SAVE_FORMAT_VERSION = 1

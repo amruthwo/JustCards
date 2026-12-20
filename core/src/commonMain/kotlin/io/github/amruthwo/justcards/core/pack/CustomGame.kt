@@ -140,6 +140,7 @@ class CustomGame(val pack: Pack) : Game {
     }
 
     private fun engineCard(id: Int, p: Pack, d: DeckDef, c: CardDef): Card {
+        if (d.text) return textCard(id, c)
         val face = "pack/${p.key}/${d.id}/${c.id}"
         val suit = when (c.suit) { "S" -> Suit.SPADES; "H" -> Suit.HEARTS; "D" -> Suit.DIAMONDS; "C" -> Suit.CLUBS; else -> null }
         // A rank the deck defines itself is its own, even with a standard name such as "2".
@@ -235,4 +236,11 @@ class CustomGame(val pack: Pack) : Game {
             Rank.EIGHT to "8", Rank.NINE to "9", Rank.TEN to "10", Rank.JACK to "J", Rank.QUEEN to "Q", Rank.KING to "K", Rank.JOKER to "joker",
         )
     }
+}
+
+/** A text deck's card for the engine: a prompt if it has a blank or asks for a pick, else an answer. */
+fun textCard(id: Int, c: CardDef): Card {
+    val t = c.text.orEmpty()
+    return if (c.pick != null || io.github.amruthwo.justcards.core.TextCards.blanks(t) > 0) io.github.amruthwo.justcards.core.TextCards.prompt(id, t, c.pick)
+    else io.github.amruthwo.justcards.core.TextCards.answer(id, t)
 }

@@ -1,0 +1,722 @@
+# Fan cards (After Dark decks for Say What?, adults only).
+# Text from Cards Against Humanity (CC BY-NC-SA 2.0, cardsagainsthumanity.com), as listed at
+# https://mdsc.info/dropbox/cah/. Not endorsed by Cards Against Humanity, LLC.
+# One card per line. Blanks are 3+ underscores; '(pick N)' after a prompt asks for N answers.
+# tools/make-text-packs.py builds the gallery pack from this file.
+
+== Prompts ==
+____ ain't nothin' to fuck with.
+I live my life according to the teachings of ____.
+The Himalayas are filled with many perils, such as ____.
+____ gives a whole new meaning to ____.
+I love ____ in my ____.
+The internet was invented for ____.
+____ good to the last drop.
+I love the smell of ____ in the morning.
+The Japanese government spent billions of yen researching ____.
+____ in the front seat; ____ in the back seat; gotta make my mind up, which seat can I take?
+I met my current significant other at ____,
+The local experimental college is now offering a course on ____ led by ____.
+____ in the morning, sailors take warning.
+I might be a ____, but at least I'm no ____.
+The new hip trend at craft bars is vodka infused with ____.
+____ is a classic case of ____.
+I really hate ____ at work. So I take care of it with ____.
+The new Nintendo will be called the ____.
+____ is a gateway to ____.
+I sleep like a baby after bathing in a tub full of ____.
+The new version of Dungeons and Dragons makes ____ a playable race.
+____ is a time-saving godsend for busy housewives.
+I want to go to school to study____.
+The next ice cream flavor from Ben & Jerry's.
+____ is best enjoyed on the first date.
+I was into ____ before it was cool.
+The next Team Fortress 2 update will include ____.
+____ is dead to me.
+I will not eat them Sam-I-Am. I will not eat ____.
+The only problem with ____ is that there isn't enough ____ in it.
+____ is nothing ____ can't fix.
+I work out so that I can look good when I'm ____.
+The power of love is useless against ____.
+____ is now outsourced to call centers in India.
+I'd rather be ____.
+The road to success is paved with ____.
+____ is the name of my new indie black metal emo jazz post-dubstep funk band.
+I'm having trouble finding a college which will allow me to pursue a degree in ____.
+The sad truth is, at the edge of the universe, there is nothing but ____.
+____ is the new black.
+I've got the fever and the only cure is more ____.
+The sound of your life, ____ radio!
+____ is the root of all evil.
+If a pot of gold is on one end of the rainbow, what is on the other?
+The theme for our senior prom will be ____.
+____ isn't about sex, it's about power.
+If I don't enjoy ____, then the terrorists win.
+The world is going to end when ____ falls on the Earth and ____ will be everywhere.
+____ means never having to say you're sorry.
+If I weren't so busy with ____, I'd be ____.
+There is a time for peace, a time for war, and a time for ____.
+____ R Us.
+If there’s one thing you could change about me it would be ____.
+There is nothing worse than seeing ____ in the light of day.
+____, for the win!
+In a pinch, ____ can be a suitable substitute for ____.
+There's no crying in ____.
+____, fun for the whole family!
+In a surprising turnaround, ____ has publicly come out as supporting President Obama.
+There's no such thing as ____.
+____: The Other White Meat.
+In an astonishing and ground-breaking decision, the Supreme Court has decided in favor of ____.
+They found ____ in the dumpster behind the abortion clinic.
+____. Because, fuck you, that's why.
+In L.A. County Jail, word is you can trade 200 cigarettes for____.
+This decade will be regarded as the golden age of ____.
+____. I'd hit that.
+In Nintendo's new game, you must fight off wave after wave of ____ in order to save ____.
+This Thanksgiving, I'm most thankful for ____.
+____. It's everywhere you want to be.
+In the grim darkness of the future there is only ____.
+This year's Pulitzer Prize winning novel was chosen for its brilliant ____, as a metaphor for ____.
+____. The Care Bear Stare
+In the new tenth circle of Hell, sinners will be condemned to an eternity of ____.
+Try walking a mile in my ____.
+____. The Final Frontier.
+Instead of endorsing Jell-O Pudding Pops, Bill Cosby now endorses ____.
+Two things you need to survive on a deserted island.
+____. The Nicolas Cage Story
+Instead of her normal self, Cinderella should have turned into ____ at midnight.
+Warning: This product contains trace amounts of ____.
+____. The other white meat.
+Instead of Robin, Batman should have had ____ as a sidekick.
+What 2 things do you need to survive on a deserted island?
+"Watson!" Holmes exclaimed, "This man was obviously killed by ____!"
+Instead of the Jews, Hitler should have worried more about ____.
+What am I hiding from my parents?
+2 things you need to survive on a deserted island
+Iron Chef: Today's secret ingredient is ____.
+What am I lying to my friends about?
+9 out of 10 doctors agree, ____ twice a day prevents cancer.
+It is often argued that our ancestors would have never evolved without the aid of ____.
+What brought the orgy to a screeching halt?
+A fortune teller told me I will live a life filled with ____.
+It rubs ____ on its skin or else it gets ____ again.
+What did I find in the couch cushions?
+A hot new alternative medical practice involves placing ____ in ____.
+It sucks when you look in the fridge, and all you have to eat is ____.
+What do I fear my parents will find in my sock drawer?
+A little-known fact is that Microsoft Windows was originally slated to be the first operating system to include ____.
+It was more uncomfortable than ____ at a ____ convention.
+What do I like best about my job?
+A little-known provision of Obamacare allows ____ access to ____.
+Jesus is ____.
+What do I think about when I'm having trouble getting off?
+According to an old Romanian superstition, ____ will happen if you Don't ____ before going to bed.
+Keep your friends close, but your ____ closer.
+What gave me aids?
+After Billy Mays died, he sold God ____.
+Kitten thinks of nothing but ____ all day.
+What goes best on toast?
+All the cool kids are doing it.
+Legend of Zelda: The ____ of ____.
+What I wouldn't give for 10 minutes alone with ____
+An international tribunal has found ____ guilty of ____.
+Like a good neighbor ____ is there.
+What in my past led to my current position on gun control laws?
+And on his farm he had ____, e-i-e-i-o!
+Loving you is easy 'cause you're ____.
+What is in my zombie apocalypse survival bag?
+And then little Billy woke up the next morning, he discovered that the tooth fairy had left ____ under his pillow.
+Michael Bay's new three-hour action epic pits ____ against ____.
+What is the moral of the story?
+Apple has revealed they now have a patent for ____.
+Mister Owl, how many licks does it take to get to the center of ____?
+What is the only way I can achieve orgasm?
+Ask your doctor if ____ is right for you.
+Moral at work was boosted when they put____ in the vending machines.
+What keeps me up at night?
+Back in my day, ____ only cost a nickel.
+Mr. Owl, how many licks does it take to get to the center of ____?
+What makes Fred Phelps hard?
+Bang ____ Marry ____ Kill ____.
+My favorite book is the classic tale of ____, written by ____.
+What makes me tingle all over?
+Check your privilege. And ____.
+My favorite childhood memory is____.
+What makes the world go round?
+Chili’s special tonight: ____ with a side of ____.
+My favorite TV channel is the one that shows programs about ____.
+What melts in your mouth, not in your hand?
+Choosy moms choose ____.
+My favourite family recipe is ____ and ____ with just a dash of ____.
+What time is it? ____ time!
+Cirque de Soleil presents MYSTIQUEE, a night of daring acrobatics, whimsy and ____.
+My Little Pony: Friendship is ____.
+What was Abraham Lincoln's deep, dark secret?
+Daddy drinks because of ____.
+My mission in life is to create a videogame about ____.
+What will be an issue in the next presidential election?
+Damn it feels good to be ____.
+My other car is a ____.
+What will be our last chance for salvation when our new robot overlords take over?
+Danger! ____ ahead!
+New car sticker craze: Calvin pissing on ____.
+What will be put in the time capsule to preserve humanity's memory?
+Dear Sir or Madam, We regret to inform you that the Office of ____ has denied your request for ____.
+Next on Oprah, teens addicted to ____.
+What will I bring to the party?
+Disney presents ____ on ice!
+Next, on Martha Stewart's Living, spruce up your ____ with ____.
+What's my superpower?
+Disney's newest Pixar movie will be about ____.
+Next, on the Twilight Zone: a parallel universe in which every instance of ____ is replaced by ____.
+What's the real reason that I've gathered you all hear today?
+Every ____ should be required to get a tattoo of ____.
+Nobody puts ____ in a corner.
+What's the worst that could happen?
+For campaign funding reform to really be effective, there needs to be a specific policy about ____ contributions.
+Nothing beats cuddling with ____ in bed.
+When a man and a woman love each other very much, suddenly ____.
+Fred Phelps and his church have just announced that they plan to start picketing the funerals of ____ as well as gays.
+Nothing feels better than ____ on ____.
+When I get drunk, I feel that I am an expert on ____.
+Genius is 10% inspiration and 90% ____.
+Now witness the firepower of this fully armed and operational ____!
+When I get married, our vows will include words about ____.
+Give me liberty, or give me ____!
+On tonight's special report, ____. Fact or fiction?
+When I saw your mom naked, it reminded me of ____
+Go-go Gadget ____!
+One day a man is bitten by ____ and is transformed into ____.
+When I'm alone and the room is totally dark, I like to secretly ____.
+Groundbreaking research provides convincing evidence that ____ killed the dinosaurs.
+Only ____ is worse than a heretic.
+When life gives you ____, make ____.
+Happiness is ____.
+Our most powerful weapon on the day of the zombie apocalypse will be ____.
+When you wake up from a night of heavy drinking, you usually regret ____
+Hey Rocky, watch me pull ____ out of my ____!
+Remember, ____ is never funny. Unless it involves ____.
+Where do babies come from?
+Horton could hear it through the bedroom wall...his mother and ____.
+Roses are red; Violets are ____; ____ is ____, and so are you.
+Who could have guessed that the alien invasion would be easily thwarted by ____.
+Horton is always forcing his ____ on other people.
+Say no to ____.
+Who was my childhood hero?
+How did this ____ get into my ____?
+Science has discovered that beyond the edges of the universe, there is only ____.
+Why am I in such a bad mood?
+I always call in sick to work when I have a bad case of ____.
+Scientists have reverse engineered alien technology that unlocks the secrets of ____.
+Why am I like this?
+I always think of ____ when I fall asleep.
+Sizzler’s special tonight: ____ with a side of ____.
+Why are we wearing tuxedos?
+I can drive and ____ and ____ at the same time.
+Something you should regret, but secretly don't.
+Why did the ____ have to ____?
+I can handle public displays of affection, but ____ is really too much.
+Sometimes you feel like ____, sometimes you don't.
+Why does God pee on us, periodically?
+I can't get no ____.
+Sticks and stones may break my bones, but ____ will never hurt me.
+Why is mom calling?
+I feel the need—the need for ____.
+Stop staring at my ____.
+Why was my application to work at McDonald's rejected?
+I firmly believe that for the economy to recover, the Department of ____ needs to change its policies on ____.
+The 1930's is often regarded as the golden age of ____.
+With the Democrats and Republicans in a dead heat, the election was stolen by the ____ party.
+I for one welcome our new ____ overlords!
+The best Christmas present my grandma ever gave me was____.
+Wonder Twin powers, activate! Shape of ____. Form of ____.
+I got a fever and the only cure is more ____.
+The best part of waking up is ____ in your cup.
+You can never have too many ____ when in East LA.
+I have decided to commit to a life of studious contemplation on____.
+The best things in life come in ____.
+You can never have too much ____.
+I like my women like ____.
+The Christian Coalition has recently decided that an even worse sin than same-sex marriage is ____.
+You know God hates you when ____.
+I like to keep ____ as a souvenir of my sexual encounters.
+The clown made all the children laugh with his balloon animal in the shape of ____.
+You’re in good hands with ____.
+
+== Answers ==
+Cum Dumpster
+2 Girls 1 Cup
+One trillion dollars
+Cunt
+50 Shades of Grey
+Oprah's Va-Jay-Jay
+Cutting his dick off
+70's bush
+Our homeless veterans
+David Hasselhoff
+A 60 year old who is hot in a weird way
+Paris Hilton
+dead puppies
+A Bag of Milky Ways
+PCP
+Defying the laws of physics
+A bar-mitzvah
+Pedophilia
+Detroit
+A beat so fresh, it just might destroy the universe
+Penguin orgy
+Diarrhea
+A bitch slap
+Penis implants
+Discovering you're the main dish at a cannibal gathering
+A bitchy email from your boss
+People who smell their own socks
+Disgruntled Apple fanboys
+A black hole
+Performing sex acts learned from Urban Dictionary
+Disney-themed weddings
+A black-and-white episode of "Gilligan's Island"
+Pirate customer service representatives
+Donkey Shows
+A box full of terrible foreign candy
+Pizza, Pot and Porn
+Down's Syndrome
+A bucket of angry tiger cubs
+Pooping in the soup
+Dressing up in blackface
+A bushy mustache
+Popeye's Chicken
+Dropkicking anti-Semitic lesbians
+A car trunk full of hot, glistening tripe
+Prison Rape
+Dropping your iPhone into a urinal
+A chainmail bikini
+Prosti-tots
+Drunk-texting an ex
+A cheap motel
+Public restrooms
+East Indians
+A cheesy discharge
+Puns that aren't funny
+Eating the yellow snow
+A cripple fight
+Putting out on the first date
+Editing Wikipedia to win an argument
+A crippled albino midget
+Putting the "fun" in "fundamentalism"
+Elderly abuse
+A crying stripper
+Putting wheel locks on wheelchairs
+Ellen Degeneres
+A day care Fight Club
+Queen Latifah
+Encouraging children to eat lead paint chips
+A dead hooker
+Quoting Monty Python
+Encouraging your passenger to moon a bus full of children when you pass it
+A dildo
+Randy gerbils totally macking you
+Etsy
+A dude in a thong
+Reading Rainbow
+Eugenics for fun and profit
+A failed abortion
+Realdoll owners
+Europeans
+A fat ass in spandex
+Reality television
+Euthanasia
+A foul mouthed Furby
+Realizing too late that there's no toilet paper left
+Excruciatingly graphic Sonic the Hedgehog fan fiction
+A freshly waxed handle bar mustache
+Reparations for slavery
+Extremely tight pants
+A gas station bathroom
+Richard simmons in a pink sparkly tanktop
+Faith healing
+A glass jar with a preserved two-headed fetal pig
+Riding the short bus
+Farting into your petticoats and wafting it at Lord Gregory
+A gold digger
+Robbing a sperm bank
+Fat American children
+A grown man crying at a movie
+Rock-Paper-Scissors-Lizard-Spock
+Fellatio
+A Hello Kitty vibrator
+Rodent feces
+Feminists with facial hair
+A hilarious failed suicide attempt
+Ron Jeremy's penis
+Finding out that your lover is gay
+A horse with a boner
+Rotting elk carcasses
+Finding your roommate passed out wearing a clown costume in a public bathroom
+A husband
+Rusty Trombone
+Finishing off a pint of Ben & Jerry's and knowing you'd have kept eating more if it had been a gallon container
+A man pretending to be a woman's "gay friend" in order to get at that sweet vadge
+Salmonella
+First world problems
+A man shot over a game of dominoes
+Sand in My Vagina
+Fistnig
+A man-sized hamster wheel
+Saying "I disapprove of what you say, but I will defend to the death your right to say it" when you know you wouldn't
+Fleshlights
+A Maury Povitch paternity test
+Seabirds strangled by plastic six-pack rings
+Forgetting the safe word
+A millionaire with a heart of gold
+Secondhand adult diapers
+Forwarding your grandmother all your erectile dysfunction pill spam
+A molester mustache
+Self-diagnosed Asperger's Syndrome sufferers
+Frantically clicking pictures of cats on the internet
+A monolith
+Semen
+Fred Phelps being sodomized with a Wookie (Yes, With, Not By)
+A ninja with diarrhea
+Sex with vegetables
+Free candy from strangers
+A pack of Mentos and a two-liter bottle of Diet Coke
+Sexual experimentation in college
+Front butt
+A pearl necklace
+Shaken Baby Syndrome
+Fuck You
+A person who is a douche but still hot
+Sharting
+Fucking magnets, how do they work?
+A piñata full of scorpions
+Sheep
+Fucking while watching Schindler's List
+A porn star with daddy issues
+Showing up to an orgy for the food
+Furries Yeah, Furries
+A prosthetic leg
+Sipping artificial popcorn butter
+Gaining 100 pounds after you get married
+A racist uncle
+Slaughtering innocent children
+Gay cowboys eating pudding
+A really ugly baby
+Slavery
+Gay for pay
+A rubber snake
+Slutty nuns
+Gay Midget Donkey Porn
+A rusty trombone
+Smelly hippies
+Gay Twilight Porn
+A sadistic dentist
+Smelly Vaginas
+Gay-marrying your prison rapist
+A self-fulfilling prophecy
+Smurf-on-smurfette action
+Genital warts
+A suspiciously convenient plot device
+Snitching
+Gerbils
+A televangelist getting caught picking up male prostitutes
+Snookis Vagina
+Getting "unfriended" on Facebook
+A time machine
+Speaking English instead of American
+Getting a lapdance from Hilary Clinton
+A toddler-sized coffin
+Squirrel-on-whale action
+Getting angry at something just to pass the time
+A tramp stamp
+Starting a cult for tax breaks
+Getting unfriended by your mom on Facebook
+A vintage collection of Kirk-Spock slashfic
+Stealing Babies
+Getting Your Period For The First Time
+A wet willy
+Stealing Wheelchairs
+Giant squid
+A wheelchair death race
+Stepping in gum
+Gingers
+A whiny Taylor Swift song about a guy screwing her over
+Stepping on a hairball with a bare foot
+Girl Scouts on steroids
+A wife
+Stigmata
+Girls Gone Wild
+A wisecracking terrorist
+Stormtroopers
+Girls who souldn't go wild
+A wizard's sleeve
+Stunt cock
+Giving over to the dark side
+A woman scorned
+Suburban chain restaurants
+God Hates You
+Sucking some dicks to not get drafted
+Going on a Pop-Tart bender
+A yeast infection
+Suicidal Foxconn employees
+Going to black friday sales at 4am
+Accidentally sexting your mom
+Swingers
+Hair in the shower drain
+Adult diapers
+Synchronized Sneezing
+Having a PhD in 'experimenting' with homosexuality
+Adult friendfinder
+Syrup Sex
+Having dinner with your ex
+Amputee sex
+Taking a dump in the ball pit at Chuck E Cheese
+Having sex with a bowl of jello
+An attractive midget
+Taking body shots off your mom
+Helen Keller
+An awkward boner
+Taking fantasy football way too seriously
+Helen Keller’s Driving school
+An Explosion of Juices in My Mouth
+Teen Pregnancy
+Hello Kitty
+An uncomfortably attractive pre-op tranny
+Telling a nun to eat a dick
+Hello!
+Anal Leakage
+Texas Sleigh Rides
+Herpes
+Anal warts
+Thai Lady Boys
+Hillary Clinton's gynecologist
+Anne Frank
+That "not-so-fresh" feeling
+Hitler’s House of Barbecue
+Anyone who puts Baby in a corner
+That crazy bitch you work with
+Hoarders
+Asians
+That feeling when you encounter a handicapped person waiting for you to leave the largest stall in a restroom
+homoerotic frat boys
+Asians being racist against each other
+That guy who is pretty much a dick but you're still friends with him anyway
+Hugging your grandma while you have an erection
+Asking her when she's due and finding out she's not pregnant
+That stuff between your toes
+Human sacrifice
+Ass-to-mouth
+The 911 Truther movement
+Hunting accidents
+Assholes
+The ancient martial art of Flung Poo
+Hymen reconstruction surgery
+Assuming all handicapped people are retarded
+The Boy Scouts of America
+I love you
+Atheists and agnostics
+The cast of Jersey Shore
+I'm friends with your dad on Facebook
+Attending church
+The Challenger explosion
+Illegal immigrants
+Autistic Kids
+The CIA selling crack in the inner-city
+Improvised explosive devices
+Autoerotic asphyxiation
+The Civil War
+Indecent exposure
+Baby pigs wearing people clothes
+The Dick in My Mouth
+Indian Food Poops
+Back hair
+The drama club
+Infuriating Incompetence
+Band geeks
+The dreams of a child
+Insatiable blood lust
+Barely 18 Chaz Bono
+The entire Mormon Tabernacle Choir
+Insatiable bloodlust
+Bath salts
+The female orgasm
+Ironic facial hair
+Bea Arthur’s Saggy Boobs
+The harsh day of light
+Jackass 19 year olds who wear sunglasses at the poker table
+Bears
+The Holy Grail
+Jacking Off Onto The Wedding Cake And Telling Everyone It's Just Frosting
+Beating Rodney King
+The Human Centipede
+Jacking off to Saturday morning cartoons
+Because Fuck You, That's Why
+The Jonestown cult suicides
+Jailbait
+Becoming a Junior High Chess Champion for the sweet hook-ups
+The Kardashian sisters
+Japanese schoolgirl porn
+Becoming what you hate
+The Knights Who Say "Ni"!
+Jerry Sandusky’s Security Blanket
+Bedbugs
+The lonliest Brony
+Jerry’s Kids
+Beef
+The Maury Show
+Jesus
+Beer Farts
+The orchestra that played as the Titanic went down
+Jock Itch
+Being "a little pregnant"
+The Red Menace
+Joe Biden's recurring wet dream
+Being friends with someone who is awful, but frequently picks up the check at dinner
+The rich pageantry of Macy's Thanksgiving Day Parade
+Kibbles'n Bits
+Being happy you just made a gay friend so you can use the phrase "my gay friend"…
+The Ron Popeil Pocket Fisherman
+Kicking a man while he's Tebowing
+Being Raped By A Moose
+The second time I got crabs
+Kicking Puppies
+Being turned on by phallic vegetables
+The Spanish Inquisition
+Kumquats
+Being uncomfortable realizing you're outnumbered by members of another race
+The Tea Party
+Ladies' underwear purchased from a vending machine
+Belly Button Lint
+The three wise men
+Laughing at orphans
+Biggest Losers
+The two actors who played Darren Stevens in "Bewitched"
+Lesbian stripper ninjas
+Bin Laden
+The wet spot on the bed
+Lolcats
+Binders full of women
+This is a test
+Losing your virginity to someone you just met at a frat party
+Black Jesus
+This is what I'm saying!
+Lying to a girl to get her to put out
+Blacking out
+Three and a half babies
+Lying to terminally ill children about their life expectancy
+Blood diamonds
+Three Asian strippers, two porn stars, and a suitcase full of blow
+Lyme Disease
+Bloody poop
+Throwing a virgin into a volcano
+M-m-m-mocking st-st-st-stutterers
+Blue Waffle
+Throwing Poop like a Monkey
+Making a girl pay on the first date
+Boobs that sag down to her knees
+Throwing up in your mouth
+Making love to a really sexy sheep
+Botched facelift
+Tickle Me Elmo
+Male pregnancy
+Botulism
+Time travel
+Man Boobs
+Boy bands
+Toast with the burned image of Our Lord and Savior, Jesus Christ
+Masturbating With Glue
+Breaking into a zoo to steal a monkey
+Toenail fungus
+Me in a thong
+Breast Cancer
+Tossing Salad
+Mecha-Hitler
+Breath so bad that your butt is mad at your mouth
+Traveling back in time to become your own grandparent
+Mel Gibson's sanity
+Bunnies
+Triangle Bush
+Metal Gear
+Burning in hell
+Trying to be nice while describing a friend's ugly baby
+Michigan
+Burning when you pee
+Tuna noodle casserole
+Mistaking a retarded person for someone who's merely deaf
+Butt acne
+Twincest
+Misunderstood pedophiles
+Butt Hair
+Ugly Mexican hookers
+Mocking autistic children because they don't have feelings
+Butter
+Unconditional love
+Monkeys Fucking
+Butthurt
+Underage cosplayers in bondage gear
+Mother Theresa's rotting corpse
+Canned tuna with extra dolphin
+Unidentifiable spots on your dick
+Motherfucking Cthulhu
+Cards Against Humanity
+Unironic Tebowing
+Muhammed Ali
+Carrot Top's pecs
+Vagina dentata
+Muscles
+Cartoon pussy
+Victims of lead-based paint
+Muslims
+Celebrity beaver shot
+Vorpal Dildo of Enlightenment +2
+My dick in a box
+Cellophane underwear
+War crimes
+My hopes and dreams
+Charlie Sheen
+Watching a Twilight movie on purpose
+NCIS Fanfiction
+Childrens' crutches
+Wearing extra thin pants for a strip club lap dance
+Never being able to look your dog in the eyes again
+Chimpanzees with anger management issues
+Wearing the genitals of a defeated enemy around your neck as a trophy
+New England Clam Chowder
+Chris Farley seductively rubbing his nipples
+White Trash
+Nicholas Cage's storied career
+Chubby Chasers
+Wolf-whistling at Girl Scouts
+Not knowing the difference between trolling and being wrong
+Chuck Norris
+Women
+Not using enough lube
+Chunks of dead prostitute
+Wondering if it was something you did which caused your significant other to become gay
+NPR
+Classic Mickey Mouse porn
+Wondering if the colorblind have an equally useless superpower
+Nude wrestling
+Clubbing baby seals
+World Series of Felching
+Nuns
+Consensual rape
+Yellow snow
+Object-sexuals
+Cookies and kittens
+You are a whore
+Off-duty Nazis just looking for a good time
+Cousin cuddling
+Your ass hurting from wiping too much
+Old ladies paying by check
+Cracking your knuckles
+Your aunt barging into the bathroom when you're pooping
+Old Man Penis
+Cripple Fight
+Your face
+Old people having loud sex
+Crotchless toddler underwear
+Zombie consultants
+Cryogenically frozen testicles
+Sticking a fork in an electrical socket
+Zyklon B

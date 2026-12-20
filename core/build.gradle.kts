@@ -6,6 +6,27 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+/** Turns design/say-what.txt into a Kotlin constant (SAY_WHAT_TXT) that core's SayWhatDeck reads. */
+val genSayWhat by tasks.registering {
+    // The Say What? family deck, for core's tests (the game itself is a pack: tools/make-say-what.py).
+    val src = rootProject.layout.projectDirectory.file("design/say-what.txt")
+    val out = layout.buildDirectory.dir("generated/saywhat/kotlin")
+    inputs.file(src)
+    outputs.dir(out)
+    doLast {
+        val text = src.asFile.readText()
+        val lit = buildString {
+            for (ch in text) append(when (ch) { '\\' -> "\\\\"; '"' -> "\\\""; '$' -> "\\$"; '\n' -> "\\n"; '\r' -> ""; else -> ch.toString() })
+        }
+        val dir = out.get().asFile.resolve("io/github/amruthwo/justcards/core")
+        dir.mkdirs()
+        dir.resolve("SayWhatText.kt").writeText(
+            "// SPDX-License-Identifier: GPL-3.0-or-later\n// Generated from design/say-what.txt by core/build.gradle.kts (genSayWhat). Edit that file.\n" +
+                "package io.github.amruthwo.justcards.core\n\ninternal const val SAY_WHAT_TXT = \"$lit\"\n",
+        )
+    }
+}
+
 kotlin {
     jvm {
         compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) }
@@ -18,6 +39,8 @@ kotlin {
     }
 
     sourceSets {
+        // Say What?'s family deck, from design/say-what.txt (plain text, for people to read and edit).
+        commonTest { kotlin.srcDir(genSayWhat) }
         commonMain.dependencies {
             implementation(libs.kotlinx.serialization.json)
         }

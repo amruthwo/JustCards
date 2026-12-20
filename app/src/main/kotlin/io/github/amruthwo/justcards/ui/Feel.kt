@@ -87,7 +87,9 @@ object Feel {
             .build()
         for (s in Sound.entries) ids[s] = s.res.map { p.load(c, it, 1) }
         pool = p
-        vibrator = c.getSystemService(VibratorManager::class.java)?.defaultVibrator
+        // VibratorManager is Android 12 and up; Android 10 and 11 (the SM-P200) have only the old service.
+        vibrator = if (android.os.Build.VERSION.SDK_INT >= 31) c.getSystemService(VibratorManager::class.java)?.defaultVibrator
+            else @Suppress("DEPRECATION") c.getSystemService(Vibrator::class.java)
     }
 
     fun play(s: Sound, volume: Float = 0.8f) {

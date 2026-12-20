@@ -20,8 +20,23 @@ object Store {
     )
 
     /**
+     * Games after this version are add-ons: they ship in the app but stay out of the game list until the player
+     * taps Add in House of Cards (Remove hides them again). Nothing is downloaded; the game's code is in the app.
+     */
+    const val LIBRARY_AFTER = "0.5.0"
+
+    private fun newer(a: String, b: String): Boolean =
+        compareValuesBy(a, b, { part(it, 0) }, { part(it, 1) }, { part(it, 2) }) > 0
+
+    /** Whether game [id] is an add-on (added from House of Cards rather than always listed). */
+    fun addOn(id: String): Boolean = since[id]?.let { newer(it, LIBRARY_AFTER) } == true
+
+    /** [games] as one player's list shows them: every game up to 0.5.0, plus the add-ons in [added]. */
+    fun listed(games: List<Game>, added: Set<String>): List<Game> = games.filter { !addOn(it.id) || it.id in added }
+
+    /**
      * Three cards for each game's cover, left to right, as [Card.toString] writes them: "AS", "10H", "RJ", or a
-     * face ("tarot/major-0", "switch/teal-7", "tee/eagle").
+     * face ("tarot/major-0", "switch/teal-7", "tee/eagle"), or a text card as "text/<kind>:<words>" ([coverCard]).
      */
     private val covers: Map<String, List<String>> = mapOf(
         "freestyle" to listOf("QC", "AS", "KH"),
@@ -53,6 +68,13 @@ object Store {
 
     fun cover(id: String): List<String> = covers[id] ?: listOf("QC", "AS", "KH")
 
+    /** A text card from a cover entry "text/<kind>:<words>", or null for any other entry. */
+    fun coverCard(entry: String, id: Int = 0): Card? {
+        if (!entry.startsWith(TextCards.PREFIX)) return null
+        val face = entry.substringBefore(":")
+        return Card(id, Rank.SPECIAL, face = face, text = entry.substringAfter(":"))
+    }
+
     /** The newest version any built-in game came in. */
     val newestVersion: String get() = since.values.maxWith(compareBy<String>({ part(it, 0) }, { part(it, 1) }, { part(it, 2) }))
 
@@ -68,10 +90,12 @@ object Store {
         val min: Int, val max: Int, val since: String, val cover: List<String>,
         /** Playable alone in the browser (Play solo, docs/play). */
         val solo: Boolean = false,
+        /** Listed only once added from House of Cards ([addOn]). */
+        val addOn: Boolean = false,
     )
 
     fun entries(solo: Set<String> = emptySet()): List<Entry> = Games.all.map { g ->
-        Entry(g.id, g.name, g.blurb, g.group, g.players.first, g.players.last, since[g.id] ?: "0.1.0", cover(g.id), g.id in solo)
+        Entry(g.id, g.name, g.blurb, g.group, g.players.first, g.players.last, since[g.id] ?: "0.1.0", cover(g.id), g.id in solo, addOn(g.id))
     }
 
     fun entriesJson(solo: Set<String> = emptySet()): String =

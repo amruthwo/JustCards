@@ -3,7 +3,10 @@
 import { cards as G, CardTheme, SuitCode, tokens } from "./design";
 import { isPackFace, packCardName, packFaceSvg } from "./packs";
 
-export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean; face?: string }
+export interface CardFace { rank?: string; suit?: SuitCode; red?: boolean; face?: string; text?: string; kind?: string; pick?: number }
+
+/** Colors for a text prompt card: fill and the ink on it. */
+export interface PromptColors { fill: string; ink: string }
 
 const FONTS = { serif: "Georgia, 'Noto Serif', 'Times New Roman', serif", sans: "system-ui, -apple-system, Roboto, 'Helvetica Neue', sans-serif" };
 const cache = new Map<string, string>();
@@ -75,7 +78,8 @@ export function faceName(face: string): string {
 }
 
 /** An SVG string for one card face (viewBox = card size). */
-export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean; large?: boolean } = {}): string {
+export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean; large?: boolean; prompt?: PromptColors } = {}): string {
+  if (c.text !== undefined) return textCardSvg(c, t, opts.prompt ?? { fill: "#C3EBA8", ink: "#0B2100" });
   // Pack cards: drawn from the deck the host sends, and not cached here (the deck may still be on its way).
   if (isPackFace(c.face)) return packFaceSvg(c.face!, t);
   const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}|${opts.large}`;
@@ -259,3 +263,125 @@ export function backSvg(t: CardTheme, W: number = G.width, H: number = G.height,
   cache.set(key, svg);
   return svg;
 }
+
+// ---------------------------------------------------------------- text cards (Say What?)
+
+/**
+ * Text card geometry and sizes, in card units (250 x 350). The same numbers are in CardPainter.kt (TEXT): change both.
+ * Words wrap in the box from (x, top) to (x + w, bottom), at the largest size from `max` down that fits: whole words
+ * down to `keep`, then breaking a long word (with a hyphen) rather than going smaller, down to `min`.
+ */
+export const TEXT = { x: 20, w: 210, top: 30, bottom: 286, max: 40, keep: 32, min: 20, step: 2, line: 1.18, blankEm: 2.4,
+  markX: 20, markY: 306, mark: 24, brandX: 52, brandY: 326, brand: 19 };
+const BRAND_FONT = "'JC Flex', system-ui, sans-serif";
+const BLANK = /_{3,}/g;
+
+let measureCtx: CanvasRenderingContext2D | null = null;
+function measure(text: string, size: number, weight: number): number {
+  measureCtx ??= document.createElement("canvas").getContext("2d");
+  if (!measureCtx) return text.length * size * 0.55;
+  measureCtx.font = `${weight} ${size}px ${BRAND_FONT}`;
+  return measureCtx.measureText(text).width;
+}
+
+/** A line of a text card: pieces of words and blanks, with their x positions. */
+type Piece = { text?: string; blank?: boolean; x: number; w: number };
+
+/**
+ * The words of a card as tokens to lay out: whole words, or parts of a word after a hyphen ("world-", "famous"),
+ * which join the part before with no space. With [split], a word too long for a line is cut, with a hyphen.
+ * Mirrors textTokens() in CardPainter.kt.
+ */
+function textTokens(text: string, size: number, weight: number, width: number, split: boolean): { t: string; join: boolean }[] {
+  const out: { t: string; join: boolean }[] = [];
+  for (const word of text.split(/\s+/).filter(Boolean)) {
+    word.split(/(?<=-)(?=.)/).forEach((part, k) => {
+      if (split && !/_{3,}/.test(part) && measure(part, size, weight) > width) {
+        let cur = "", first = true;
+        for (const ch of part) {
+          if (cur && measure(cur + ch + "-", size, weight) > width) { out.push({ t: cur + "-", join: !first || k > 0 }); first = false; cur = ch; } else cur += ch;
+        }
+        out.push({ t: cur, join: !first || k > 0 });
+      } else out.push({ t: part, join: k > 0 });
+    });
+  }
+  return out;
+}
+
+/** Words wrapped into lines at [size]: each line's pieces, or null if a token alone is wider than the box. */
+export function wrapText(text: string, size: number, weight: number, width: number, blankEm: number, split = false): Piece[][] | null {
+  const space = measure(" ", size, weight);
+  const lines: Piece[][] = [];
+  let line: Piece[] = [], x = 0;
+  for (const { t: word, join } of textTokens(text, size, weight, width, split)) {
+    // A token may hold blanks with punctuation round them ("____." or "(____)").
+    const parts: Piece[] = [];
+    let wx = 0, at = 0;
+    for (const m of word.matchAll(BLANK)) {
+      if (m.index! > at) { const t = word.slice(at, m.index); const w = measure(t, size, weight); parts.push({ text: t, x: wx, w }); wx += w; }
+      parts.push({ blank: true, x: wx, w: size * blankEm }); wx += size * blankEm;
+      at = m.index! + m[0].length;
+    }
+    if (at < word.length) { const t = word.slice(at); const w = measure(t, size, weight); parts.push({ text: t, x: wx, w }); wx += w; }
+    if (wx > width) return null;
+    const gap = join ? 0 : space;
+    if (line.length && x + gap + wx > width) { lines.push(line); line = []; x = 0; }
+    const base = line.length ? x + gap : 0;
+    for (const p of parts) line.push({ ...p, x: base + p.x });
+    x = base + wx;
+  }
+  if (line.length) lines.push(line);
+  return lines;
+}
+
+/** The largest size the words fit at, and their lines (see TEXT). */
+export function fitText(text: string, weight: number): { size: number; lines: Piece[][] } {
+  const T = TEXT;
+  const fits = (sz: number, split: boolean) => { const l = wrapText(text, sz, weight, T.w, T.blankEm, split); return l && l.length * sz * T.line <= T.bottom - T.top ? l : null; };
+  for (let sz = T.max; sz >= T.keep; sz -= T.step) { const l = fits(sz, false); if (l) return { size: sz, lines: l }; }
+  for (let sz = T.max; sz >= T.min; sz -= T.step) { const l = fits(sz, true); if (l) return { size: sz, lines: l }; }
+  return { size: T.min, lines: wrapText(text, T.min, weight, T.w, T.blankEm, true) ?? [] };
+}
+
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/**
+ * A text card: a prompt on the theme's primary container color with each blank as a rounded slot, or an answer on the
+ * card's paper, words in JC Flex; a speech-bubble mark and "Say What?" at the foot ("PICK 2" in its place on a prompt
+ * that takes more than one). Mirrors drawText in CardPainter.kt.
+ */
+export function textCardSvg(c: CardFace, t: CardTheme, colors: PromptColors): string {
+  const key = `t|${c.kind}|${c.text}|${c.pick}|${t.face}|${t.ink}|${t.edge}|${colors.fill}|${colors.ink}`;
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const T = TEXT, W = G.width, H = G.height, b = G.border;
+  const prompt = c.kind === "prompt";
+  const fill = prompt ? colors.fill : t.face, ink = prompt ? colors.ink : t.ink;
+  const weight = prompt ? 750 : 650;
+  const text = c.text ?? "";
+  const { size, lines } = fitText(text, weight);
+  const parts: string[] = [];
+  parts.push(`<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${G.radius}" fill="${fill}" stroke="${t.edge}" stroke-width="${b}"/>`);
+  lines.forEach((ln, i) => {
+    const y = T.top + size * (0.9 + i * T.line);
+    for (const p of ln) {
+      if (p.blank) parts.push(`<rect x="${(T.x + p.x).toFixed(1)}" y="${(y - size * 0.72).toFixed(1)}" width="${p.w.toFixed(1)}" height="${(size * 0.86).toFixed(1)}" rx="${(size * 0.43).toFixed(1)}" fill="${ink}" fill-opacity="0.22"/>`);
+      else parts.push(`<text x="${(T.x + p.x).toFixed(1)}" y="${y.toFixed(1)}" font-size="${size}" font-weight="${weight}" fill="${ink}" font-family="${BRAND_FONT}" style="font-variation-settings:'ROND' 100">${esc(p.text!)}</text>`);
+    }
+  });
+  // The foot: a small speech bubble, then the game's name or how many answers the prompt takes.
+  const m = T.mark, mx = T.markX, my = T.markY;
+  parts.push(`<g fill="${ink}" fill-opacity="0.75"><rect x="${mx}" y="${my}" width="${m}" height="${m * 0.74}" rx="${m * 0.3}"/><path d="M${mx + m * 0.22} ${my + m * 0.68} l${-m * 0.06} ${m * 0.3} l${m * 0.32} ${-m * 0.3} z"/></g>`);
+  const picks = Math.max(1, Math.min(3, c.pick ?? ((text.match(BLANK) ?? []).length || 1)));
+  if (prompt && picks > 1) {
+    parts.push(`<rect x="${T.brandX}" y="${T.markY - 4}" width="84" height="30" rx="15" fill="${ink}"/>`,
+      `<text x="${T.brandX + 42}" y="${T.markY + 17}" font-size="18" font-weight="800" text-anchor="middle" fill="${fill}" font-family="${BRAND_FONT}">PICK ${picks}</text>`);
+  } else parts.push(`<text x="${T.brandX}" y="${T.brandY}" font-size="${T.brand}" font-weight="800" fill="${ink}" fill-opacity="0.75" font-family="${BRAND_FONT}" style="font-variation-settings:'ROND' 100">Say What?</text>`);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" class="art-face">${parts.join("")}</svg>`;
+  cache.set(key, svg);
+  return svg;
+}
+
+/** Forgets drawn text cards (once the brand font has loaded, so they are measured again with it). */
+export function clearTextCards() { for (const k of [...cache.keys()]) if (k.startsWith("t|")) cache.delete(k); }
+

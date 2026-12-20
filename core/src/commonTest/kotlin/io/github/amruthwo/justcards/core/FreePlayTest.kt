@@ -281,7 +281,7 @@ class FreePlayTest {
         val z = ZoneView("deck", ZoneKind.DECK, ZoneLayout.STACK, Visibility.HIDDEN, cards = emptyList())
         assertTrue("vars" !in Wire.json.encodeToString(ZoneView.serializer(), z))
         assertTrue(""""vars":{"cell":"0,0"}""" in Wire.json.encodeToString(ZoneView.serializer(), z.copy(vars = mapOf("cell" to "0,0"))))
-        assertEquals(4, PROTOCOL_VERSION)
+        assertTrue(PROTOCOL_VERSION >= 4)
     }
 
     @Test

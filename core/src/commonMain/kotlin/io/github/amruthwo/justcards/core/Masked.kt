@@ -38,7 +38,7 @@ class Masker {
             val before = prev?.zone(z.id)
             val placed = z.cards.mapIndexed { i, c ->
                 if (c.id != null && c.rank != null) {
-                    cards[c.id] = Card(c.id, c.rank, c.suit, c.red ?: c.suit?.red ?: false, c.face)
+                    cards[c.id] = Card(c.id, c.rank, c.suit, c.red ?: c.suit?.red ?: false, c.face ?: c.kind?.let { TextCards.PREFIX + it }, c.text, c.pick)
                     Placed(c.id, c.up)
                 } else {
                     val id = when {

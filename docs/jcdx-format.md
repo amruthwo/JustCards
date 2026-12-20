@@ -1,8 +1,10 @@
 # The `.jcdx` format
 
-Status: **version 1.1, approved 2026-12-13.** Version 1.0 was approved 2026-12-12; 1.1 adds rule templates (section 13,
-starting with `shedding@1`), deal counts by players (section 6), and American spellings for the three words 1.0 spelled
-the British way (section 10). It changes nothing a 1.0 file means. Later versions may add to it in the same way.
+Status: **version 1.2, approved 2026-12-19** (as part of the Say What? plan, docs/say-what-draft.md). Version 1.0 was
+approved 2026-12-12; 1.1 (2026-12-13) adds rule templates (section 13, starting with `shedding@1`), deal counts by
+players (section 6), and American spellings for the three words 1.0 spelled the British way (section 10); 1.2 adds text
+cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8). None of them changes what an older file
+means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
 pictures, the rule sheet, and the credits. People make them in the deck builder on the website or in the app, share
@@ -398,6 +400,7 @@ A reader checks all of these before using anything, and refuses the whole pack i
 | Rule sheet | 200 KB per language, at most 20 languages |
 | Path data | 8,000 characters per path, 200 KB per deck |
 | Text elements | 200 characters |
+| Text cards (1.2) | 200 characters each; 1,000 in one text deck and 2,000 in one game, counting copies (text cards don't count toward the picture-card limits) |
 
 Other checks:
 
@@ -427,6 +430,8 @@ Feature names defined so far:
 |---|---|
 | (none) | Format 1.0 as written here: pictures, drawings, styles, sheets, freestyle games. Needs no entry. |
 | `rules:shedding@1` | 1.1. The shedding template, version 1 (section 13.4). Every rules game lists its template here. |
+| `cards:text@1` | 1.2. Text decks and text cards (section 13.7). |
+| `rules:blanks@1` | 1.2. The fill-in-the-blank template, version 1 (section 13.8). |
 | `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
@@ -668,6 +673,54 @@ as they are; the two JSON versions are in the gallery as examples to copy from.
 The Game tab gets a choice at the top: **Freestyle** or **Shedding**. Shedding shows the parts as a form: matching
 checkboxes, the draw rule, a list of special cards (pick cards, tick wild, add effects from a menu), stacking, scoring
 and the badge. "Start from Crazy Eights" and "Start from Switcheroo" fill it in.
+
+### 13.7 Text cards (1.2)
+
+A deck may say `"kind": "text"`. Its cards carry words instead of a face, and the app draws them in the game's own look
+(Say What? draws prompts on the theme's primary container color and answers on the card paper, in the app's font). A
+pack with a text deck says `"format": "1.2"` and lists `cards:text@1` in `requires`.
+
+```json
+{ "id": "my-prompts", "name": "My prompts", "kind": "text", "color": "#C3EBA8",
+  "cards": [
+    { "id": "p1", "text": "Grandma's secret ingredient: ____." },
+    { "id": "p2", "text": "____ and ____: best friends forever." },
+    { "id": "p3", "text": "Tell us about your weekend.", "pick": 2 } ] }
+```
+
+- A card has `id`, `text` (1 to 200 characters), optional `count` (1 to 20) and, for a prompt, optional `pick`. Nothing
+  else: no `face`, `suit` or `rank`, and the deck has no `suits`, `ranks`, `symbols`, `styles` or `sheets`.
+- Three or more underscores mark a blank. A card with a blank, or with `pick`, is a **prompt**; any other card is an
+  **answer**. A prompt takes as many answers as it has blanks (at most 3), or `pick` (1 to 3) when it says so; a prompt
+  without a blank takes one.
+- `color` (optional, `#RRGGBB`): the deck's color for its prompts. Read and checked from 1.2; the app does not draw it yet.
+- A picture deck (no `kind`) may not use `text` or `pick` on its cards, nor `color`.
+
+### 13.8 The blanks template (`blanks@1`)
+
+A fill-in-the-blank party game like Say What?: each round a judge turns up a prompt, everyone else plays answers from a
+hand face down, the judge turns them over in a shuffled order, reads each one into the prompt, and picks a favorite.
+The player who played it scores a point. The judge goes round the table.
+
+```json
+{ "mode": "rules", "template": "blanks@1", "decks": [],
+  "parts": { "prompts": "my-prompts", "answers": ["my-answers", "more-answers"],
+             "hand": 10, "goal": 7, "judge": "rotate", "swap": 1, "mix": true },
+  "players": { "min": 3, "max": 12 } }
+```
+
+- `parts.prompts` and `parts.answers` (required): a text deck id from this pack, or a list of up to 8. Prompts come from
+  the decks' prompt cards and answers from their answer cards, so one deck may hold both.
+- `mix` (default false): the host may shuffle in text decks from other installed packs, chosen in Choose a game. That is
+  how deck packs (community decks, expansions: `"kind": "deck"` packs holding only text decks) are played.
+  (The draft put these under `decks`; they are parts so that `decks` keeps meaning picture decks, and is empty here.)
+- `hand` 5 to 12 (default 10), `goal` points to win, 0 to 50, 0 = keep playing (default 7), `judge` `"rotate"` (the
+  only value in version 1), `swap` how many times each player may trade in their whole hand in a game, 0 to 3 (default 1).
+- `players.min` at least 3; the default is 3 to 12.
+- `zones`, `deal` and `tokens` are not used, and refused. The pack's rule sheet comes first in How to play, followed by
+  the template's own sections.
+- Say What? is a gallery pack on `blanks@1` (`justcards.say-what`, written from design/say-what.txt by
+  tools/make-say-what.py) with `"mix": true`. The app draws text cards with "Say What?" at the foot.
 
 ## 14. Examples
 

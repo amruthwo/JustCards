@@ -97,7 +97,7 @@ object FreePlay {
 
     /** Every deck to choose from: the built-in ones, then each deck in the packs on this device ("pack:<key>/<deck>"). */
     fun choices(): List<DeckChoice> = decks + Packs.all().flatMap { p ->
-        p.decks.values.map { d ->
+        p.decks.values.filter { !it.text }.map { d ->  // text decks belong to fill-in-the-blank games
             val n = d.cards.sumOf { it.count }
             DeckChoice("pack:${p.key}/${d.id}", d.name.get(p.lang, p.lang), "$n cards · ${p.name()}")
         }

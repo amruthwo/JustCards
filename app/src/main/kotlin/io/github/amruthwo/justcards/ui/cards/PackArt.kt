@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 package io.github.amruthwo.justcards.ui.cards
 
+import io.github.amruthwo.justcards.packs.readUpTo
 import android.graphics.BitmapFactory
 import android.os.Handler
 import android.os.Looper
@@ -83,7 +84,7 @@ object PackArt {
                 val c = URI("$base/$path").toURL().openConnection() as HttpURLConnection
                 c.connectTimeout = 4000; c.readTimeout = 8000
                 if (c.responseCode == 200) {
-                    val bytes = c.inputStream.use { it.readNBytes(io.github.amruthwo.justcards.core.pack.PackReader.MAX_IMAGE * 2) }
+                    val bytes = c.inputStream.use { it.readUpTo(io.github.amruthwo.justcards.core.pack.PackReader.MAX_IMAGE * 2) }
                     use(bytes)
                     main.post { version++ }
                 } else failed += id

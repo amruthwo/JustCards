@@ -1,0 +1,407 @@
+{
+ "id": "family-prompts",
+ "name": "Say What? family prompts",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "p1",
+   "text": "Grandma's secret ingredient: ____."
+  },
+  {
+   "id": "p2",
+   "text": "The school play this year is about ____."
+  },
+  {
+   "id": "p3",
+   "text": "What's that smell? ____."
+  },
+  {
+   "id": "p4",
+   "text": "I can't come to school today because of ____."
+  },
+  {
+   "id": "p5",
+   "text": "The new playground has a slide, some swings and ____."
+  },
+  {
+   "id": "p6",
+   "text": "The dog ate ____."
+  },
+  {
+   "id": "p7",
+   "text": "Breaking news: scientists discover ____ on the moon."
+  },
+  {
+   "id": "p8",
+   "text": "My secret superpower is ____."
+  },
+  {
+   "id": "p9",
+   "text": "What did the cat drag in this time? ____."
+  },
+  {
+   "id": "p10",
+   "text": "The worst thing to find in your sandwich: ____."
+  },
+  {
+   "id": "p11",
+   "text": "Coming soon to a cinema near you: ____, the movie."
+  },
+  {
+   "id": "p12",
+   "text": "Dad's new hobby is ____."
+  },
+  {
+   "id": "p13",
+   "text": "The tooth fairy left ____ under my pillow."
+  },
+  {
+   "id": "p14",
+   "text": "The best part of any birthday party is ____."
+  },
+  {
+   "id": "p15",
+   "text": "____: it's what's for dinner."
+  },
+  {
+   "id": "p16",
+   "text": "My invention will change the world: ____."
+  },
+  {
+   "id": "p17",
+   "text": "Our family road trip was ruined by ____."
+  },
+  {
+   "id": "p18",
+   "text": "The secret to a happy life is ____."
+  },
+  {
+   "id": "p19",
+   "text": "What's in the box? ____."
+  },
+  {
+   "id": "p20",
+   "text": "My teacher would be very surprised to learn about ____."
+  },
+  {
+   "id": "p21",
+   "text": "The museum's newest exhibit: ____."
+  },
+  {
+   "id": "p22",
+   "text": "I asked for a pony and got ____."
+  },
+  {
+   "id": "p23",
+   "text": "Nobody expected the wedding cake to look like ____."
+  },
+  {
+   "id": "p24",
+   "text": "The pirate's treasure chest was full of ____."
+  },
+  {
+   "id": "p25",
+   "text": "Today's weather: sunny, with a chance of ____."
+  },
+  {
+   "id": "p26",
+   "text": "The robot's first words were \"Please give me ____.\""
+  },
+  {
+   "id": "p27",
+   "text": "Wizard school taught me one useful spell: ____."
+  },
+  {
+   "id": "p28",
+   "text": "Why is the baby giggling? ____."
+  },
+  {
+   "id": "p29",
+   "text": "The most popular animal at the zoo is now ____."
+  },
+  {
+   "id": "p30",
+   "text": "I blew out my candles, made a wish, and got ____."
+  },
+  {
+   "id": "p31",
+   "text": "What woke me up at three in the morning? ____."
+  },
+  {
+   "id": "p32",
+   "text": "____ is the reason I'm late."
+  },
+  {
+   "id": "p33",
+   "text": "The brave knight set out on a quest to find ____."
+  },
+  {
+   "id": "p34",
+   "text": "My hamster's diary says: \"Today I saw ____.\""
+  },
+  {
+   "id": "p35",
+   "text": "On the first day of camp, I unpacked ____."
+  },
+  {
+   "id": "p36",
+   "text": "The library has a whole shelf about ____."
+  },
+  {
+   "id": "p37",
+   "text": "The ice cream shop's new flavor: ____."
+  },
+  {
+   "id": "p38",
+   "text": "If you hold a seashell to your ear, you can hear ____."
+  },
+  {
+   "id": "p39",
+   "text": "The haunted house turned out to be ____."
+  },
+  {
+   "id": "p40",
+   "text": "Grandpa's favorite story is the one about ____."
+  },
+  {
+   "id": "p41",
+   "text": "The aliens came all the way to Earth looking for ____."
+  },
+  {
+   "id": "p42",
+   "text": "A good name for a boat: ____."
+  },
+  {
+   "id": "p43",
+   "text": "The talent show was won by ____."
+  },
+  {
+   "id": "p44",
+   "text": "House rule number one: no ____ at the dinner table."
+  },
+  {
+   "id": "p45",
+   "text": "What's hiding under my bed? ____."
+  },
+  {
+   "id": "p46",
+   "text": "The best thing about Mondays: ____."
+  },
+  {
+   "id": "p47",
+   "text": "For my science project, I'm studying ____."
+  },
+  {
+   "id": "p48",
+   "text": "The dragon sleeps on a pile of ____."
+  },
+  {
+   "id": "p49",
+   "text": "Today in gym class we practiced ____."
+  },
+  {
+   "id": "p50",
+   "text": "I'm not sleepy, I'm just thinking about ____."
+  },
+  {
+   "id": "p51",
+   "text": "Fun fact: penguins can't get enough of ____."
+  },
+  {
+   "id": "p52",
+   "text": "The genie gave me three wishes, and I used one on ____."
+  },
+  {
+   "id": "p53",
+   "text": "My snowman came to life and asked for ____."
+  },
+  {
+   "id": "p54",
+   "text": "The family group chat has been quiet ever since ____."
+  },
+  {
+   "id": "p55",
+   "text": "Scientists agree: the best snack in the world is ____."
+  },
+  {
+   "id": "p56",
+   "text": "It's not a party until someone brings ____."
+  },
+  {
+   "id": "p57",
+   "text": "The princess kissed the frog, and it turned into ____."
+  },
+  {
+   "id": "p58",
+   "text": "The mystery of the missing socks is solved: ____."
+  },
+  {
+   "id": "p59",
+   "text": "Lost: ____. If found, please return to the front desk."
+  },
+  {
+   "id": "p60",
+   "text": "The title of my life story: ____."
+  },
+  {
+   "id": "p61",
+   "text": "Our new class pet is ____."
+  },
+  {
+   "id": "p62",
+   "text": "Never feed ____ to the goldfish."
+  },
+  {
+   "id": "p63",
+   "text": "The spaceship ran out of fuel, so we used ____."
+  },
+  {
+   "id": "p64",
+   "text": "My fortune cookie said: \"Beware of ____.\""
+  },
+  {
+   "id": "p65",
+   "text": "By royal order, every home must now have ____."
+  },
+  {
+   "id": "p66",
+   "text": "I taught my dog to fetch ____."
+  },
+  {
+   "id": "p67",
+   "text": "The best way to win an argument: ____."
+  },
+  {
+   "id": "p68",
+   "text": "The castle's moat is full of ____."
+  },
+  {
+   "id": "p69",
+   "text": "Never go camping without ____."
+  },
+  {
+   "id": "p70",
+   "text": "The secret ingredient in the school lunch: ____."
+  },
+  {
+   "id": "p71",
+   "text": "Our neighbor's garden gnome has been replaced by ____."
+  },
+  {
+   "id": "p72",
+   "text": "A good excuse for not doing my chores: ____."
+  },
+  {
+   "id": "p73",
+   "text": "My first ever job was ____."
+  },
+  {
+   "id": "p74",
+   "text": "The detective's only clue: ____."
+  },
+  {
+   "id": "p75",
+   "text": "At the bottom of the swimming pool, we found ____."
+  },
+  {
+   "id": "p76",
+   "text": "Why did the chicken cross the road? ____."
+  },
+  {
+   "id": "p77",
+   "text": "Every superhero has a weakness. Mine is ____."
+  },
+  {
+   "id": "p78",
+   "text": "Tonight's bedtime story: The Tale of ____."
+  },
+  {
+   "id": "p79",
+   "text": "The magician reached into his hat and pulled out ____."
+  },
+  {
+   "id": "p80",
+   "text": "The sleepover went wild when someone brought ____."
+  },
+  {
+   "id": "p81",
+   "text": "The volcano erupted, and out came ____."
+  },
+  {
+   "id": "p82",
+   "text": "In the future, cars will run on ____."
+  },
+  {
+   "id": "p83",
+   "text": "The official sport of our family: ____."
+  },
+  {
+   "id": "p84",
+   "text": "The perfect present for a grandparent: ____."
+  },
+  {
+   "id": "p85",
+   "text": "What's that noise coming from the attic? ____."
+  },
+  {
+   "id": "p86",
+   "text": "I'd like to thank the academy, my parents and ____."
+  },
+  {
+   "id": "p87",
+   "text": "The mayor has promised that every citizen will get ____."
+  },
+  {
+   "id": "p88",
+   "text": "The class photo was ruined by ____."
+  },
+  {
+   "id": "p89",
+   "text": "My parents said I can't have a phone until I stop ____."
+  },
+  {
+   "id": "p90",
+   "text": "Things that are better with sprinkles: ____."
+  },
+  {
+   "id": "p91",
+   "text": "____ and ____: best friends forever."
+  },
+  {
+   "id": "p92",
+   "text": "I traded ____ for ____. Worst deal ever."
+  },
+  {
+   "id": "p93",
+   "text": "My two biggest fears: ____ and ____."
+  },
+  {
+   "id": "p94",
+   "text": "Step one: ____. Step two: ____. Step three: become famous!"
+  },
+  {
+   "id": "p95",
+   "text": "The new game show: ____ against ____."
+  },
+  {
+   "id": "p96",
+   "text": "When life gives you ____, make ____."
+  },
+  {
+   "id": "p97",
+   "text": "The recipe needs ____, but all we had was ____."
+  },
+  {
+   "id": "p98",
+   "text": "The wizard waved his wand and turned ____ into ____."
+  },
+  {
+   "id": "p99",
+   "text": "If I ruled the world, there would be more ____ and less ____."
+  },
+  {
+   "id": "p100",
+   "text": "I packed my backpack with ____, ____ and a banana."
+  }
+ ]
+}

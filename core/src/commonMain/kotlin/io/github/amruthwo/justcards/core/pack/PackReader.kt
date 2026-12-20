@@ -36,7 +36,11 @@ object PackReader {
     const val MAX_ZONES = 12
     const val MAX_TOKENS = 8
     /** Features this app knows (section 10). Format 1.0 needs none. */
-    val features: Set<String> = setOf(Shedding.FEATURE)
+    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE)
+    /** Text cards (format 1.2). */
+    const val TEXT_FEATURE = "cards:text@1"
+    const val MAX_TEXT_DECK_CARDS = 1000
+    const val MAX_TEXT_GAME_CARDS = 2000
 
     val json = Json { ignoreUnknownKeys = true; explicitNulls = false; encodeDefaults = false }
 
@@ -187,6 +191,9 @@ object PackReader {
     private fun checkDeck(d: DeckDef, images: Map<String, ImageInfo>, m: Manifest) {
         val w = "Deck \"${d.id}\""
         if (!LOCAL_ID.matches(d.id)) fail("$w: ids use a-z, 0-9 and -.")
+        if (d.kind != null && !d.text) fail("$w: kind must be \"text\" or left out.")
+        if (d.text) return checkTextDeck(d, m)
+        if (d.color != null) fail("$w: color is only for a text deck.")
         val s = d.shape
         if (s.width <= 0 || s.height <= 0 || s.width > 10000 || s.height > 10000 || s.width / s.height !in 0.5..2.0) fail("$w: the card shape must be between 1:2 and 2:1.")
         if (s.radius < 0 || s.radius > minOf(s.width, s.height) / 2) fail("$w: the corner radius doesn't fit the card.")
@@ -227,6 +234,8 @@ object PackReader {
             c.rank?.let { if (it !in Faces.STANDARD_RANKS && it !in rankIds) fail("$cw uses the rank \"$it\", which the deck doesn't have.") }
             if (c.rank == "joker" && c.suit != null) fail("$cw: a joker has no suit.")
             c.label?.let { if (it.isEmpty() || it.length > 3) fail("$cw: a label is 1 to 3 characters.") }
+            if (c.face == null) fail("$cw needs a face.")
+            if (c.text != null || c.pick != null) fail("$cw: text and pick are only for a text deck (\"kind\": \"text\").")
             total += c.count
         }
         for (c in d.cards) c.back?.let { faces.face(it, c, "$w, card \"${c.id}\" back") }
@@ -235,9 +244,39 @@ object PackReader {
         faces.deck()
     }
 
+    /** Format 1.2: a deck of text cards (prompts with blanks, answers), drawn from their words. */
+    private fun checkTextDeck(d: DeckDef, m: Manifest) {
+        val w = "Deck \"${d.id}\""
+        val minor = m.format.substringAfter(".").toIntOrNull() ?: 0
+        if (minor < 2) fail("$w: text cards need \"format\": \"1.2\" in the manifest.")
+        if (TEXT_FEATURE !in m.requires) fail("The manifest must list \"$TEXT_FEATURE\" in requires.")
+        if (d.suits.isNotEmpty() || d.ranks.isNotEmpty() || d.symbols.isNotEmpty() || d.styles.isNotEmpty() || d.sheets.isNotEmpty())
+            fail("$w: a text deck has no suits, ranks, symbols, styles or sheets.")
+        d.color?.let { Faces.colour(kotlinx.serialization.json.JsonPrimitive(it), "$w color") }
+        val ids = mutableSetOf<String>()
+        var total = 0
+        for (c in d.cards) {
+            val cw = "$w, card \"${c.id}\""
+            if (c.id.isBlank() || c.id.length > 64 || !LOCAL_ID.matches(c.id)) fail("$cw: card ids use a-z, 0-9 and -.")
+            if (!ids.add(c.id)) fail("$w has the card \"${c.id}\" twice.")
+            if (c.count !in 1..20) fail("$cw: count must be 1 to 20.")
+            val t = c.text ?: fail("$cw needs its text.")
+            if (t.isBlank() || t.length > io.github.amruthwo.justcards.core.TextCards.MAX_TEXT) fail("$cw: text is 1 to 200 characters.")
+            if (c.suit != null || c.rank != null || c.label != null || c.face != null || c.back != null) fail("$cw: a text card has only text (and pick).")
+            val blanks = io.github.amruthwo.justcards.core.TextCards.blanks(t)
+            if (blanks > io.github.amruthwo.justcards.core.TextCards.MAX_BLANKS) fail("$cw has more than 3 blanks.")
+            c.pick?.let { if (it !in 1..3) fail("$cw: pick must be 1 to 3.") }
+            total += c.count
+        }
+        if (d.cards.isEmpty()) fail("$w has no cards.")
+        if (total > MAX_TEXT_DECK_CARDS) fail("$w has more than $MAX_TEXT_DECK_CARDS cards.")
+    }
+
     private fun checkGame(g: GameDef, decks: Map<String, DeckDef>, images: Map<String, ImageInfo>, m: Manifest) {
         val minor = m.format.substringAfter(".").toIntOrNull() ?: 0
         if (g.mode != "freestyle" && g.mode != "rules") fail("game.json: mode must be \"freestyle\" or \"rules\".")
+        if (g.mode == "rules" && g.template == io.github.amruthwo.justcards.core.Blanks.TEMPLATE) return checkBlanks(g, decks, m, minor)
+        if (g.mode == "rules" && g.decks.any { u -> decks[u.deck]?.text == true }) fail("game.json: ${Shedding.TEMPLATE} can't play with text decks.")
         if (g.mode == "rules") {
             if (minor < 1) fail("A game with rules needs \"format\": \"1.1\" in the manifest.")
             if (g.template != Shedding.TEMPLATE) fail(if (g.template == null) "game.json: a rules game needs a template, such as \"${Shedding.TEMPLATE}\"." else "This game uses the template \"${g.template}\", which needs a newer Just Cards.")
@@ -264,6 +303,7 @@ object PackReader {
         if (minor < 1 && g.deal.any { it.count.varies }) fail("Deal counts by players need \"format\": \"1.1\" in the manifest.")
         if (g.decks.isEmpty()) fail("game.json: the game needs at least one deck.")
         var cards = 0
+        var textCards = 0
         for (u in g.decks) {
             if (u.copies !in 1..8) fail("game.json: copies must be 1 to 8.")
             val one = when {
@@ -284,9 +324,10 @@ object PackReader {
                 }
                 else -> decks[u.deck]?.cards?.sumOf { it.count } ?: fail("game.json uses the deck \"${u.deck}\", which isn't in the pack.")
             }
-            cards += one * u.copies
+            if (decks[u.deck]?.text == true) textCards += one * u.copies else cards += one * u.copies
         }
         if (cards > MAX_GAME_CARDS) fail("game.json: the game has more than $MAX_GAME_CARDS cards.")
+        if (textCards > MAX_TEXT_GAME_CARDS) fail("game.json: the game has more than $MAX_TEXT_GAME_CARDS text cards.")
         val reserved = setOf("deck", "discard", "table", "hands", "tokens")
         val zoneIds = mutableSetOf<String>()
         if (g.zones.size > MAX_ZONES) fail("game.json: at most $MAX_ZONES zones.")
@@ -317,5 +358,20 @@ object PackReader {
             t.image?.let { if (it !in images) fail("game.json: token \"${t.id}\" uses \"$it\", which isn't a picture in the pack.") }
             t.name.all.forEach { if (it.isBlank() || it.length > 30) fail("game.json: token names are 1 to 30 characters.") }
         }
+    }
+
+    /** A fill-in-the-blank game (format 1.2): its parts name the text decks for prompts and answers. */
+    private fun checkBlanks(g: GameDef, decks: Map<String, DeckDef>, m: Manifest, minor: Int) {
+        val t = io.github.amruthwo.justcards.core.Blanks
+        if (minor < 2) fail("A ${t.TEMPLATE} game needs \"format\": \"1.2\" in the manifest.")
+        if (t.FEATURE !in m.requires) fail("The manifest must list \"${t.FEATURE}\" in requires.")
+        if (g.decks.isNotEmpty() || g.zones.isNotEmpty() || g.deal.isNotEmpty() || g.tokens.isNotEmpty())
+            fail("game.json: a ${t.TEMPLATE} game names its decks in parts (prompts, answers) and has no decks, zones, deal or tokens.")
+        val parts = try { t.parts(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
+        val text = decks.filterValues { it.text }.mapValues { (_, d) -> d.cards.sumOf { it.count } }
+        t.problems(parts, text).firstOrNull()?.let { fail("game.json: $it") }
+        val total = (parts.prompts + parts.answers).distinct().sumOf { text.getValue(it) }
+        if (total > MAX_TEXT_GAME_CARDS) fail("game.json: the game has more than $MAX_TEXT_GAME_CARDS text cards.")
+        m.players?.let { if (it.min < 3) fail("A ${t.TEMPLATE} game needs at least 3 players.") }
     }
 }

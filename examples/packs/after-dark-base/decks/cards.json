@@ -1,0 +1,2664 @@
+{
+ "id": "cards",
+ "name": "After Dark: Base set",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "p1",
+   "text": "In its new tourism campaign, Detroit proudly proclaims that it has finally eliminated ____."
+  },
+  {
+   "id": "p2",
+   "text": "____ is a slippery slope that leads to ____."
+  },
+  {
+   "id": "p3",
+   "text": "What does Dick Cheney prefer?",
+   "pick": 1
+  },
+  {
+   "id": "p4",
+   "text": "In L.A. County Jail, word is you can trade 200 cigarettes for ____."
+  },
+  {
+   "id": "p5",
+   "text": "____: Good to the last drop."
+  },
+  {
+   "id": "p6",
+   "text": "What don't you want to find in your Chinese food?",
+   "pick": 1
+  },
+  {
+   "id": "p7",
+   "text": "In M. Night Shyamalan's new movie, Bruce Willis discovers that ____ had really been ____ all along."
+  },
+  {
+   "id": "p8",
+   "text": "____: Kid-tested, mother-approved."
+  },
+  {
+   "id": "p9",
+   "text": "What ended my last relationship?",
+   "pick": 1
+  },
+  {
+   "id": "p10",
+   "text": "In Michael Jackson's final moments, he thought about ____."
+  },
+  {
+   "id": "p11",
+   "text": "____? There's an app for that."
+  },
+  {
+   "id": "p12",
+   "text": "What gets better with age?",
+   "pick": 1
+  },
+  {
+   "id": "p13",
+   "text": "In Rome, there are whisperings that the Vatican has a secret room devoted to ____."
+  },
+  {
+   "id": "p14",
+   "text": "____. Betcha can't have just one!"
+  },
+  {
+   "id": "p15",
+   "text": "What gives me uncontrollable gas?",
+   "pick": 1
+  },
+  {
+   "id": "p16",
+   "text": "In the distant future, historians will agree that ____ marked the beginning of America's decline."
+  },
+  {
+   "id": "p17",
+   "text": "____. High five, bro."
+  },
+  {
+   "id": "p18",
+   "text": "What has been making life difficult at the nudist colony?",
+   "pick": 1
+  },
+  {
+   "id": "p19",
+   "text": "In the new Disney Channel Original Movie, Hannah Montana struggles with ____ for the first time."
+  },
+  {
+   "id": "p20",
+   "text": "____. It's a trap!"
+  },
+  {
+   "id": "p21",
+   "text": "What helps Obama unwind?",
+   "pick": 1
+  },
+  {
+   "id": "p22",
+   "text": "Instead of coal, Santa now gives the bad children ____."
+  },
+  {
+   "id": "p23",
+   "text": "____. That's how I want to die."
+  },
+  {
+   "id": "p24",
+   "text": "What is Batman's guilty pleasure?",
+   "pick": 1
+  },
+  {
+   "id": "p25",
+   "text": "It's a pity that kids these days are all getting involved with ____."
+  },
+  {
+   "id": "p26",
+   "text": "A romantic, candlelit dinner would be incomplete without ____."
+  },
+  {
+   "id": "p27",
+   "text": "What never fails to liven up the party?",
+   "pick": 1
+  },
+  {
+   "id": "p28",
+   "text": "It's a trap!",
+   "pick": 1
+  },
+  {
+   "id": "p29",
+   "text": "After Hurricane Katrina, Sean Penn brought ____ to the people of New Orleans."
+  },
+  {
+   "id": "p30",
+   "text": "What will always get you laid?",
+   "pick": 1
+  },
+  {
+   "id": "p31",
+   "text": "Life for American Indians was forever changed when the White Man introduced them to ____."
+  },
+  {
+   "id": "p32",
+   "text": "After the earthquake, Sean Penn brought ____ to the people of Haiti."
+  },
+  {
+   "id": "p33",
+   "text": "What will I bring back in time to convince people that I am a powerful wizard?",
+   "pick": 1
+  },
+  {
+   "id": "p34",
+   "text": "Life was difficult for cavemen before ____."
+  },
+  {
+   "id": "p35",
+   "text": "Alternative medicine is now embracing the curative powers of ____."
+  },
+  {
+   "id": "p36",
+   "text": "What would grandma find disturbing, yet oddly charming?",
+   "pick": 1
+  },
+  {
+   "id": "p37",
+   "text": "Lifetime presents ____, the story of ____."
+  },
+  {
+   "id": "p38",
+   "text": "And I would have gotten away with it, too, if it hadn't been for ____."
+  },
+  {
+   "id": "p39",
+   "text": "What's a girl's best friend?",
+   "pick": 1
+  },
+  {
+   "id": "p40",
+   "text": "Major League Baseball has banned ____ for giving players an unfair advantage."
+  },
+  {
+   "id": "p41",
+   "text": "And the Academy Award for ____ goes to ____."
+  },
+  {
+   "id": "p42",
+   "text": "What's my anti-drug?",
+   "pick": 1
+  },
+  {
+   "id": "p43",
+   "text": "Maybe she's born with it. Maybe it's ____."
+  },
+  {
+   "id": "p44",
+   "text": "Anthropologists have recently discovered a primitive tribe that worships ____."
+  },
+  {
+   "id": "p45",
+   "text": "What's my secret power?",
+   "pick": 1
+  },
+  {
+   "id": "p46",
+   "text": "MTV's new reality show features eight washed-up celebrities living with ____."
+  },
+  {
+   "id": "p47",
+   "text": "Betcha can't have just one!",
+   "pick": 1
+  },
+  {
+   "id": "p48",
+   "text": "What's Teach for America using to inspire inner city students to succeed?",
+   "pick": 1
+  },
+  {
+   "id": "p49",
+   "text": "Next from J.K. Rowling: Harry Potter and the Chamber of ____."
+  },
+  {
+   "id": "p50",
+   "text": "BILLY MAYS HERE FOR ____!"
+  },
+  {
+   "id": "p51",
+   "text": "What's that smell?",
+   "pick": 1
+  },
+  {
+   "id": "p52",
+   "text": "Next on ESPN2: The World Series of ____."
+  },
+  {
+   "id": "p53",
+   "text": "But before I kill you, Mr. Bond, I must show you ____."
+  },
+  {
+   "id": "p54",
+   "text": "What's that sound?",
+   "pick": 1
+  },
+  {
+   "id": "p55",
+   "text": "Rumor has it that Vladimir Putin's favorite dish is ____ stuffed with ____."
+  },
+  {
+   "id": "p56",
+   "text": "Coming to Broadway this season, ____: The Musical."
+  },
+  {
+   "id": "p57",
+   "text": "What's the crustiest?",
+   "pick": 1
+  },
+  {
+   "id": "p58",
+   "text": "Science will never explain the origin of ____."
+  },
+  {
+   "id": "p59",
+   "text": "Dear Abby, I'm having some trouble with ____ and would like your advice."
+  },
+  {
+   "id": "p60",
+   "text": "What's the gift that keeps on giving?",
+   "pick": 1
+  },
+  {
+   "id": "p61",
+   "text": "Sorry everyone, I just ____."
+  },
+  {
+   "id": "p62",
+   "text": "Due to a PR fiasco, Walmart no longer offers ____."
+  },
+  {
+   "id": "p63",
+   "text": "What's the most emo?",
+   "pick": 1
+  },
+  {
+   "id": "p64",
+   "text": "Studies show that lab rats navigate mazes 50% faster after being exposed to ____."
+  },
+  {
+   "id": "p65",
+   "text": "During Picasso's often-overlooked Brown Period, he produced hundreds of paintings of ____."
+  },
+  {
+   "id": "p66",
+   "text": "What's the new fad diet?",
+   "pick": 1
+  },
+  {
+   "id": "p67",
+   "text": "That's right, I killed ____. How, you ask? ____."
+  },
+  {
+   "id": "p68",
+   "text": "During sex, I like to think about ____."
+  },
+  {
+   "id": "p69",
+   "text": "What's the next Happy Meal toy?",
+   "pick": 1
+  },
+  {
+   "id": "p70",
+   "text": "The CIA now interrogates enemy agents by repeatedly subjecting them to ____."
+  },
+  {
+   "id": "p71",
+   "text": "For my next trick, I will pull ____ out of ____."
+  },
+  {
+   "id": "p72",
+   "text": "What's the next superhero/sidekick duo?",
+   "pick": 1
+  },
+  {
+   "id": "p73",
+   "text": "The class field trip was completely ruined by ____."
+  },
+  {
+   "id": "p74",
+   "text": "He who controls ____ controls the world."
+  },
+  {
+   "id": "p75",
+   "text": "What's there a ton of in heaven?",
+   "pick": 1
+  },
+  {
+   "id": "p76",
+   "text": "The socialist governments of Scandinavia have declared that access to ____ is a basic human right."
+  },
+  {
+   "id": "p77",
+   "text": "How am I maintaining my relationship status?",
+   "pick": 1
+  },
+  {
+   "id": "p78",
+   "text": "When all else fails, I can always masturbate to ____."
+  },
+  {
+   "id": "p79",
+   "text": "The U.S. has begun airdropping ____ to the children of Afghanistan."
+  },
+  {
+   "id": "p80",
+   "text": "I do not know with what weapons World War III will be fought, but World War IV will be fought with ____."
+  },
+  {
+   "id": "p81",
+   "text": "When I am a billionaire, I shall erect a 50-foot statue to commemorate ____."
+  },
+  {
+   "id": "p82",
+   "text": "This is the way the world ends \\ This is the way the world ends \\ Not with a bang but with ____."
+  },
+  {
+   "id": "p83",
+   "text": "I drink to forget ____."
+  },
+  {
+   "id": "p84",
+   "text": "When I am President of the United States, I will create the Department of ____."
+  },
+  {
+   "id": "p85",
+   "text": "This season on Man vs. Wild, Bear Grylls must survive in the depths of the Amazon with only ____ and his wits."
+  },
+  {
+   "id": "p86",
+   "text": "I got 99 problems but ____ ain't one."
+  },
+  {
+   "id": "p87",
+   "text": "When I pooped, what came out of my butt?",
+   "pick": 1
+  },
+  {
+   "id": "p88",
+   "text": "TSA guidelines now prohibit ____ on airplanes."
+  },
+  {
+   "id": "p89",
+   "text": "I learned the hard way that you can't cheer up a grieving friend with ____."
+  },
+  {
+   "id": "p90",
+   "text": "When I was tripping on acid, ____ turned into ____."
+  },
+  {
+   "id": "p91",
+   "text": "War! What is it good for?",
+   "pick": 1
+  },
+  {
+   "id": "p92",
+   "text": "I never truly understood ____ until I encountered ____."
+  },
+  {
+   "id": "p93",
+   "text": "When I'm in prison, I'll have ____ smuggled in."
+  },
+  {
+   "id": "p94",
+   "text": "What am I giving up for Lent?",
+   "pick": 1
+  },
+  {
+   "id": "p95",
+   "text": "I wish I hadn't lost the instruction manual for ____."
+  },
+  {
+   "id": "p96",
+   "text": "When Pharaoh remained unmoved, Moses called down a Plague of ____."
+  },
+  {
+   "id": "p97",
+   "text": "What are my parents hiding from me?",
+   "pick": 1
+  },
+  {
+   "id": "p98",
+   "text": "I'm sorry, Professor, but I couldn't complete my homework because of ____."
+  },
+  {
+   "id": "p99",
+   "text": "While the United States raced the Soviet Union to the moon, the Mexican government funneled millions of pesos into research on ____."
+  },
+  {
+   "id": "p100",
+   "text": "What brought the orgy to a grinding halt?",
+   "pick": 1
+  },
+  {
+   "id": "p101",
+   "text": "In 1,000 years, when paper money is but a distant memory, ____ will be our currency."
+  },
+  {
+   "id": "p102",
+   "text": "White people like ____."
+  },
+  {
+   "id": "p103",
+   "text": "What did I bring back from Mexico?",
+   "pick": 1
+  },
+  {
+   "id": "p104",
+   "text": "In a world ravaged by ____, our only solace is ____."
+  },
+  {
+   "id": "p105",
+   "text": "Who stole the cookies from the cookie jar?",
+   "pick": 1
+  },
+  {
+   "id": "p106",
+   "text": "What did the US airdrop to the children of Afghanistan?",
+   "pick": 1
+  },
+  {
+   "id": "p107",
+   "text": "In an attempt to reach a wider audience, the Smithsonian Museum of Natural History has opened an interactive exhibit on ____."
+  },
+  {
+   "id": "p108",
+   "text": "Why am I sticky?",
+   "pick": 1
+  },
+  {
+   "id": "p109",
+   "text": "What did Vin Diesel eat for dinner?",
+   "pick": 1
+  },
+  {
+   "id": "p110",
+   "text": "In his new self-produced album, Kanye West raps over the sounds of ____."
+  },
+  {
+   "id": "p111",
+   "text": "Why can't I sleep at night?",
+   "pick": 1
+  },
+  {
+   "id": "p112",
+   "text": "What do old people smell like?",
+   "pick": 1
+  },
+  {
+   "id": "p113",
+   "text": "In his new summer comedy, Rob Schneider is ____ trapped in the body of ____."
+  },
+  {
+   "id": "p114",
+   "text": "Why do I hurt all over?",
+   "pick": 1
+  },
+  {
+   "id": "a1",
+   "text": "Cockfights"
+  },
+  {
+   "id": "a2",
+   "text": "A Gypsy curse"
+  },
+  {
+   "id": "a3",
+   "text": "Dead parents"
+  },
+  {
+   "id": "a4",
+   "text": "Friendly fire"
+  },
+  {
+   "id": "a5",
+   "text": "A moment of silence"
+  },
+  {
+   "id": "a6",
+   "text": "Object permanence"
+  },
+  {
+   "id": "a7",
+   "text": "Ronald Reagan"
+  },
+  {
+   "id": "a8",
+   "text": "A sausage festival"
+  },
+  {
+   "id": "a9",
+   "text": "Opposable thumbs"
+  },
+  {
+   "id": "a10",
+   "text": "A disappointing birthday party"
+  },
+  {
+   "id": "a11",
+   "text": "An honest cop with nothing left to lose"
+  },
+  {
+   "id": "a12",
+   "text": "Racially-biased SAT questions"
+  },
+  {
+   "id": "a13",
+   "text": "A sassy black woman"
+  },
+  {
+   "id": "a14",
+   "text": "Famine"
+  },
+  {
+   "id": "a15",
+   "text": "Jibber-jabber"
+  },
+  {
+   "id": "a16",
+   "text": "Mathletes"
+  },
+  {
+   "id": "a17",
+   "text": "Flesh-eating bacteria"
+  },
+  {
+   "id": "a18",
+   "text": "Chainsaws for hands"
+  },
+  {
+   "id": "a19",
+   "text": "A tiny horse"
+  },
+  {
+   "id": "a20",
+   "text": "Flying sex snakes"
+  },
+  {
+   "id": "a21",
+   "text": "Nicolas Cage"
+  },
+  {
+   "id": "a22",
+   "text": "William Shatner"
+  },
+  {
+   "id": "a23",
+   "text": "Not giving a shit about the Third World"
+  },
+  {
+   "id": "a24",
+   "text": "Child beauty pageants"
+  },
+  {
+   "id": "a25",
+   "text": "Riding off into the sunset"
+  },
+  {
+   "id": "a26",
+   "text": "Sexting"
+  },
+  {
+   "id": "a27",
+   "text": "Explosions"
+  },
+  {
+   "id": "a28",
+   "text": "An M. Night Shyamalan plot twist"
+  },
+  {
+   "id": "a29",
+   "text": "Sniffing glue"
+  },
+  {
+   "id": "a30",
+   "text": "Shapeshifters"
+  },
+  {
+   "id": "a31",
+   "text": "Jew-fros"
+  },
+  {
+   "id": "a32",
+   "text": "Porn stars"
+  },
+  {
+   "id": "a33",
+   "text": "Glenn Beck being harried by a swarm of buzzards"
+  },
+  {
+   "id": "a34",
+   "text": "Mutually-assured destruction"
+  },
+  {
+   "id": "a35",
+   "text": "Raping and pillaging"
+  },
+  {
+   "id": "a36",
+   "text": "Repression"
+  },
+  {
+   "id": "a37",
+   "text": "Pedophiles"
+  },
+  {
+   "id": "a38",
+   "text": "72 virgins"
+  },
+  {
+   "id": "a39",
+   "text": "Roofies"
+  },
+  {
+   "id": "a40",
+   "text": "Yeast"
+  },
+  {
+   "id": "a41",
+   "text": "A drive-by shooting"
+  },
+  {
+   "id": "a42",
+   "text": "My vagina"
+  },
+  {
+   "id": "a43",
+   "text": "Grave robbing"
+  },
+  {
+   "id": "a44",
+   "text": "A time travel paradox"
+  },
+  {
+   "id": "a45",
+   "text": "Assless chaps"
+  },
+  {
+   "id": "a46",
+   "text": "Eating the last known bison"
+  },
+  {
+   "id": "a47",
+   "text": "Authentic Mexican cuisine"
+  },
+  {
+   "id": "a48",
+   "text": "A murder most foul"
+  },
+  {
+   "id": "a49",
+   "text": "Catapults"
+  },
+  {
+   "id": "a50",
+   "text": "Bling"
+  },
+  {
+   "id": "a51",
+   "text": "Giving 110 percent"
+  },
+  {
+   "id": "a52",
+   "text": "Poor people"
+  },
+  {
+   "id": "a53",
+   "text": "Consultants"
+  },
+  {
+   "id": "a54",
+   "text": "Her Royal Highness, Queen Elizabeth II"
+  },
+  {
+   "id": "a55",
+   "text": "Forgetting the Alamo"
+  },
+  {
+   "id": "a56",
+   "text": "Crippling debt"
+  },
+  {
+   "id": "a57",
+   "text": "The Trail of Tears"
+  },
+  {
+   "id": "a58",
+   "text": "The Hustle"
+  },
+  {
+   "id": "a59",
+   "text": "Daddy issues"
+  },
+  {
+   "id": "a60",
+   "text": "Being marginalized"
+  },
+  {
+   "id": "a61",
+   "text": "The Force"
+  },
+  {
+   "id": "a62",
+   "text": "The Donald Trump Seal of Approval"
+  },
+  {
+   "id": "a63",
+   "text": "Goblins"
+  },
+  {
+   "id": "a64",
+   "text": "Wiping her butt"
+  },
+  {
+   "id": "a65",
+   "text": "Dropping a chandelier on your enemies and riding the rope up"
+  },
+  {
+   "id": "a66",
+   "text": "Hope"
+  },
+  {
+   "id": "a67",
+   "text": "Intelligent design"
+  },
+  {
+   "id": "a68",
+   "text": "Former President George W. Bush"
+  },
+  {
+   "id": "a69",
+   "text": "The Rev. Dr. Martin Luther King, Jr."
+  },
+  {
+   "id": "a70",
+   "text": "Loose lips"
+  },
+  {
+   "id": "a71",
+   "text": "Full frontal nudity"
+  },
+  {
+   "id": "a72",
+   "text": "A micro-penis"
+  },
+  {
+   "id": "a73",
+   "text": "AIDS"
+  },
+  {
+   "id": "a74",
+   "text": "Hormone injections"
+  },
+  {
+   "id": "a75",
+   "text": "My soul"
+  },
+  {
+   "id": "a76",
+   "text": "Pictures of boobs"
+  },
+  {
+   "id": "a77",
+   "text": "Laying an egg"
+  },
+  {
+   "id": "a78",
+   "text": "A hot mess"
+  },
+  {
+   "id": "a79",
+   "text": "The Übermensch"
+  },
+  {
+   "id": "a80",
+   "text": "Getting naked and watching Nickelodeon"
+  },
+  {
+   "id": "a81",
+   "text": "Vikings"
+  },
+  {
+   "id": "a82",
+   "text": "Sarah Palin"
+  },
+  {
+   "id": "a83",
+   "text": "Pretending to care"
+  },
+  {
+   "id": "a84",
+   "text": "Hot people"
+  },
+  {
+   "id": "a85",
+   "text": "American Gladiators"
+  },
+  {
+   "id": "a86",
+   "text": "Public ridicule"
+  },
+  {
+   "id": "a87",
+   "text": "Seduction"
+  },
+  {
+   "id": "a88",
+   "text": "Getting really high"
+  },
+  {
+   "id": "a89",
+   "text": "Sharing needles"
+  },
+  {
+   "id": "a90",
+   "text": "An Oedipus complex"
+  },
+  {
+   "id": "a91",
+   "text": "Scientology"
+  },
+  {
+   "id": "a92",
+   "text": "Boogers"
+  },
+  {
+   "id": "a93",
+   "text": "Geese"
+  },
+  {
+   "id": "a94",
+   "text": "Penis envy"
+  },
+  {
+   "id": "a95",
+   "text": "The inevitable heat death of the universe"
+  },
+  {
+   "id": "a96",
+   "text": "Global warming"
+  },
+  {
+   "id": "a97",
+   "text": "Praying the gay away"
+  },
+  {
+   "id": "a98",
+   "text": "The miracle of childbirth"
+  },
+  {
+   "id": "a99",
+   "text": "New Age music"
+  },
+  {
+   "id": "a100",
+   "text": "Frolicking"
+  },
+  {
+   "id": "a101",
+   "text": "The Rapture"
+  },
+  {
+   "id": "a102",
+   "text": "Hot Pockets"
+  },
+  {
+   "id": "a103",
+   "text": "Two midgets shitting into a bucket"
+  },
+  {
+   "id": "a104",
+   "text": "Whipping it out"
+  },
+  {
+   "id": "a105",
+   "text": "Making a pouty face"
+  },
+  {
+   "id": "a106",
+   "text": "The KKK"
+  },
+  {
+   "id": "a107",
+   "text": "White privilege"
+  },
+  {
+   "id": "a108",
+   "text": "Vehicular manslaughter"
+  },
+  {
+   "id": "a109",
+   "text": "Genghis Khan"
+  },
+  {
+   "id": "a110",
+   "text": "Wifely duties"
+  },
+  {
+   "id": "a111",
+   "text": "Women's suffrage"
+  },
+  {
+   "id": "a112",
+   "text": "Crystal meth"
+  },
+  {
+   "id": "a113",
+   "text": "The Hamburglar"
+  },
+  {
+   "id": "a114",
+   "text": "A defective condom"
+  },
+  {
+   "id": "a115",
+   "text": "Serfdom"
+  },
+  {
+   "id": "a116",
+   "text": "AXE Body Spray"
+  },
+  {
+   "id": "a117",
+   "text": "Judge Judy"
+  },
+  {
+   "id": "a118",
+   "text": "Stranger danger"
+  },
+  {
+   "id": "a119",
+   "text": "The Blood of Christ"
+  },
+  {
+   "id": "a120",
+   "text": "African children"
+  },
+  {
+   "id": "a121",
+   "text": "A Bop It"
+  },
+  {
+   "id": "a122",
+   "text": "Horrifying laser hair removal accidents"
+  },
+  {
+   "id": "a123",
+   "text": "The Virginia Tech Massacre"
+  },
+  {
+   "id": "a124",
+   "text": "Shaquille O'Neal's acting career"
+  },
+  {
+   "id": "a125",
+   "text": "BATMAN!!!"
+  },
+  {
+   "id": "a126",
+   "text": "Barack Obama"
+  },
+  {
+   "id": "a127",
+   "text": "Prancing"
+  },
+  {
+   "id": "a128",
+   "text": "Agriculture"
+  },
+  {
+   "id": "a129",
+   "text": "Asians who aren't good at math"
+  },
+  {
+   "id": "a130",
+   "text": "Vigilante justice"
+  },
+  {
+   "id": "a131",
+   "text": "A robust mongoloid"
+  },
+  {
+   "id": "a132",
+   "text": "Elderly Japanese men"
+  },
+  {
+   "id": "a133",
+   "text": "Overcompensation"
+  },
+  {
+   "id": "a134",
+   "text": "Natural selection"
+  },
+  {
+   "id": "a135",
+   "text": "Exchanging pleasantries"
+  },
+  {
+   "id": "a136",
+   "text": "Pixelated bukkake"
+  },
+  {
+   "id": "a137",
+   "text": "Coat hanger abortions"
+  },
+  {
+   "id": "a138",
+   "text": "Heteronormativity"
+  },
+  {
+   "id": "a139",
+   "text": "A lifetime of sadness"
+  },
+  {
+   "id": "a140",
+   "text": "Eating all of the cookies before the AIDS bake-sale"
+  },
+  {
+   "id": "a141",
+   "text": "Parting the Red Sea"
+  },
+  {
+   "id": "a142",
+   "text": "Racism"
+  },
+  {
+   "id": "a143",
+   "text": "Michelle Obama's arms"
+  },
+  {
+   "id": "a144",
+   "text": "Arnold Schwarzenegger"
+  },
+  {
+   "id": "a145",
+   "text": "Dwarf tossing"
+  },
+  {
+   "id": "a146",
+   "text": "The World of Warcraft"
+  },
+  {
+   "id": "a147",
+   "text": "Road head"
+  },
+  {
+   "id": "a148",
+   "text": "Sunshine and rainbows"
+  },
+  {
+   "id": "a149",
+   "text": "Swooping"
+  },
+  {
+   "id": "a150",
+   "text": "Spectacular abs"
+  },
+  {
+   "id": "a151",
+   "text": "A monkey smoking a cigar"
+  },
+  {
+   "id": "a152",
+   "text": "Obesity"
+  },
+  {
+   "id": "a153",
+   "text": "Figgy pudding"
+  },
+  {
+   "id": "a154",
+   "text": "Flash flooding"
+  },
+  {
+   "id": "a155",
+   "text": "A homoerotic volleyball montage"
+  },
+  {
+   "id": "a156",
+   "text": "A mopey zoo lion"
+  },
+  {
+   "id": "a157",
+   "text": "Lance Armstrong's missing testicle"
+  },
+  {
+   "id": "a158",
+   "text": "Lockjaw"
+  },
+  {
+   "id": "a159",
+   "text": "A bag of magic beans"
+  },
+  {
+   "id": "a160",
+   "text": "Dry heaving"
+  },
+  {
+   "id": "a161",
+   "text": "A mating display"
+  },
+  {
+   "id": "a162",
+   "text": "Poor life choices"
+  },
+  {
+   "id": "a163",
+   "text": "The terrorists"
+  },
+  {
+   "id": "a164",
+   "text": "Testicular torsion"
+  },
+  {
+   "id": "a165",
+   "text": "My sex life"
+  },
+  {
+   "id": "a166",
+   "text": "Linsday Lohan at 55"
+  },
+  {
+   "id": "a167",
+   "text": "All-you-can-eat shrimp for $4.99"
+  },
+  {
+   "id": "a168",
+   "text": "Auschwitz"
+  },
+  {
+   "id": "a169",
+   "text": "Attitude"
+  },
+  {
+   "id": "a170",
+   "text": "Domino's Oreo Dessert Pizza"
+  },
+  {
+   "id": "a171",
+   "text": "A snapping turtle biting the tip of your penis"
+  },
+  {
+   "id": "a172",
+   "text": "Breaking out into song and dance"
+  },
+  {
+   "id": "a173",
+   "text": "Kanye West"
+  },
+  {
+   "id": "a174",
+   "text": "A thermonuclear detonation"
+  },
+  {
+   "id": "a175",
+   "text": "Leprosy"
+  },
+  {
+   "id": "a176",
+   "text": "Hot cheese"
+  },
+  {
+   "id": "a177",
+   "text": "The clitoris"
+  },
+  {
+   "id": "a178",
+   "text": "Gloryholes"
+  },
+  {
+   "id": "a179",
+   "text": "Raptor attacks"
+  },
+  {
+   "id": "a180",
+   "text": "The Big Bang"
+  },
+  {
+   "id": "a181",
+   "text": "Nipple blades"
+  },
+  {
+   "id": "a182",
+   "text": "Taking off your shirt"
+  },
+  {
+   "id": "a183",
+   "text": "Land mines"
+  },
+  {
+   "id": "a184",
+   "text": "The heart of a child"
+  },
+  {
+   "id": "a185",
+   "text": "Smegma"
+  },
+  {
+   "id": "a186",
+   "text": "Friends who eat all the snacks"
+  },
+  {
+   "id": "a187",
+   "text": "Puppies!"
+  },
+  {
+   "id": "a188",
+   "text": "Alcoholism"
+  },
+  {
+   "id": "a189",
+   "text": "Goats eating cans"
+  },
+  {
+   "id": "a190",
+   "text": "Waking up half-naked in a Denny's parking lot"
+  },
+  {
+   "id": "a191",
+   "text": "A middle-aged man on roller skates"
+  },
+  {
+   "id": "a192",
+   "text": "The Dance of the Sugar Plum Fairy"
+  },
+  {
+   "id": "a193",
+   "text": "Dental dams"
+  },
+  {
+   "id": "a194",
+   "text": "The Care Bear Stare"
+  },
+  {
+   "id": "a195",
+   "text": "Jerking off into a pool of children's tears"
+  },
+  {
+   "id": "a196",
+   "text": "Toni Morrison's vagina"
+  },
+  {
+   "id": "a197",
+   "text": "Bingeing and purging"
+  },
+  {
+   "id": "a198",
+   "text": "Man meat"
+  },
+  {
+   "id": "a199",
+   "text": "The taint; the grundle; the fleshy fun-bridge"
+  },
+  {
+   "id": "a200",
+   "text": "Oversized lollipops"
+  },
+  {
+   "id": "a201",
+   "text": "Me time"
+  },
+  {
+   "id": "a202",
+   "text": "Active listening"
+  },
+  {
+   "id": "a203",
+   "text": "Self-loathing"
+  },
+  {
+   "id": "a204",
+   "text": "The Underground Railroad"
+  },
+  {
+   "id": "a205",
+   "text": "Ethnic cleansing"
+  },
+  {
+   "id": "a206",
+   "text": "Children on leashes"
+  },
+  {
+   "id": "a207",
+   "text": "Poorly-timed Holocaust jokes"
+  },
+  {
+   "id": "a208",
+   "text": "The Little Engine That Could"
+  },
+  {
+   "id": "a209",
+   "text": "Half-assed foreplay"
+  },
+  {
+   "id": "a210",
+   "text": "A sea of troubles"
+  },
+  {
+   "id": "a211",
+   "text": "The invisible hand"
+  },
+  {
+   "id": "a212",
+   "text": "The Holy Bible"
+  },
+  {
+   "id": "a213",
+   "text": "Lumberjack fantasies"
+  },
+  {
+   "id": "a214",
+   "text": "Waiting 'til marriage"
+  },
+  {
+   "id": "a215",
+   "text": "German dungeon porn"
+  },
+  {
+   "id": "a216",
+   "text": "Morgan Freeman's voice"
+  },
+  {
+   "id": "a217",
+   "text": "Unfathomable stupidity"
+  },
+  {
+   "id": "a218",
+   "text": "Being on fire"
+  },
+  {
+   "id": "a219",
+   "text": "Women in yogurt commercials"
+  },
+  {
+   "id": "a220",
+   "text": "Euphoria by Calvin Klein"
+  },
+  {
+   "id": "a221",
+   "text": "Teenage pregnancy"
+  },
+  {
+   "id": "a222",
+   "text": "Natural male enhancement"
+  },
+  {
+   "id": "a223",
+   "text": "Re-gifting"
+  },
+  {
+   "id": "a224",
+   "text": "Gandhi"
+  },
+  {
+   "id": "a225",
+   "text": "Being a motherfucking sorcerer"
+  },
+  {
+   "id": "a226",
+   "text": "Autocannibalism"
+  },
+  {
+   "id": "a227",
+   "text": "Leaving an awkward voicemail"
+  },
+  {
+   "id": "a228",
+   "text": "Genital piercings"
+  },
+  {
+   "id": "a229",
+   "text": "Erectile dysfunction"
+  },
+  {
+   "id": "a230",
+   "text": "Uppercuts"
+  },
+  {
+   "id": "a231",
+   "text": "Passable transvestites"
+  },
+  {
+   "id": "a232",
+   "text": "My collection of high-tech sex toys"
+  },
+  {
+   "id": "a233",
+   "text": "Customer service representatives"
+  },
+  {
+   "id": "a234",
+   "text": "Sexy pillow fights"
+  },
+  {
+   "id": "a235",
+   "text": "The Pope"
+  },
+  {
+   "id": "a236",
+   "text": "An erection that lasts longer than four hours"
+  },
+  {
+   "id": "a237",
+   "text": "Balls"
+  },
+  {
+   "id": "a238",
+   "text": "White people"
+  },
+  {
+   "id": "a239",
+   "text": "My genitals"
+  },
+  {
+   "id": "a240",
+   "text": "Grandma"
+  },
+  {
+   "id": "a241",
+   "text": "Tentacle porn"
+  },
+  {
+   "id": "a242",
+   "text": "Picking up girls at the abortion clinic"
+  },
+  {
+   "id": "a243",
+   "text": "Friction"
+  },
+  {
+   "id": "a244",
+   "text": "Glenn Beck convulsively vomiting as a brood of crab spiders hatches in his brain and erupts from his tear ducts"
+  },
+  {
+   "id": "a245",
+   "text": "Science"
+  },
+  {
+   "id": "a246",
+   "text": "Party Poopers"
+  },
+  {
+   "id": "a247",
+   "text": "Too much hair gel"
+  },
+  {
+   "id": "a248",
+   "text": "Not reciprocating oral sex"
+  },
+  {
+   "id": "a249",
+   "text": "Farting and walking away"
+  },
+  {
+   "id": "a250",
+   "text": "Seppuku"
+  },
+  {
+   "id": "a251",
+   "text": "Flightless birds"
+  },
+  {
+   "id": "a252",
+   "text": "Being a dick to children"
+  },
+  {
+   "id": "a253",
+   "text": "Same-sex ice dancing"
+  },
+  {
+   "id": "a254",
+   "text": "A good sniff"
+  },
+  {
+   "id": "a255",
+   "text": "Booby-trapping the house to foil burglars"
+  },
+  {
+   "id": "a256",
+   "text": "Cheating in the Special Olympics"
+  },
+  {
+   "id": "a257",
+   "text": "Waterboarding"
+  },
+  {
+   "id": "a258",
+   "text": "The Tempur-Pedic Swedish Sleep System"
+  },
+  {
+   "id": "a259",
+   "text": "Charisma"
+  },
+  {
+   "id": "a260",
+   "text": "A balanced breakfast"
+  },
+  {
+   "id": "a261",
+   "text": "Dying"
+  },
+  {
+   "id": "a262",
+   "text": "Keanu Reeves"
+  },
+  {
+   "id": "a263",
+   "text": "Historically black colleges"
+  },
+  {
+   "id": "a264",
+   "text": "Hurricane Katrina"
+  },
+  {
+   "id": "a265",
+   "text": "Sean Penn"
+  },
+  {
+   "id": "a266",
+   "text": "Actually taking candy from a baby"
+  },
+  {
+   "id": "a267",
+   "text": "The gays"
+  },
+  {
+   "id": "a268",
+   "text": "Nickelback"
+  },
+  {
+   "id": "a269",
+   "text": "The Make-A-Wish Foundation"
+  },
+  {
+   "id": "a270",
+   "text": "The folly of man"
+  },
+  {
+   "id": "a271",
+   "text": "A look-see"
+  },
+  {
+   "id": "a272",
+   "text": "A clandestine butt scratch"
+  },
+  {
+   "id": "a273",
+   "text": "Men"
+  },
+  {
+   "id": "a274",
+   "text": "Pooping back and forth. Forever."
+  },
+  {
+   "id": "a275",
+   "text": "The Amish"
+  },
+  {
+   "id": "a276",
+   "text": "Passive-aggressive Post-it notes"
+  },
+  {
+   "id": "a277",
+   "text": "Menstruation"
+  },
+  {
+   "id": "a278",
+   "text": "The Chinese gymnastics team"
+  },
+  {
+   "id": "a279",
+   "text": "Pterodactyl eggs"
+  },
+  {
+   "id": "a280",
+   "text": "Kids with ass cancer"
+  },
+  {
+   "id": "a281",
+   "text": "Switching to Geico"
+  },
+  {
+   "id": "a282",
+   "text": "Team-building exercises"
+  },
+  {
+   "id": "a283",
+   "text": "A salty surprise"
+  },
+  {
+   "id": "a284",
+   "text": "Peeing a little bit"
+  },
+  {
+   "id": "a285",
+   "text": "A brain tumor"
+  },
+  {
+   "id": "a286",
+   "text": "The South"
+  },
+  {
+   "id": "a287",
+   "text": "Home video of Oprah sobbing into a Lean Cuisine"
+  },
+  {
+   "id": "a288",
+   "text": "Cards Against Humanity"
+  },
+  {
+   "id": "a289",
+   "text": "The violation of our most basic human rights"
+  },
+  {
+   "id": "a290",
+   "text": "Nocturnal emissions"
+  },
+  {
+   "id": "a291",
+   "text": "Fear itself"
+  },
+  {
+   "id": "a292",
+   "text": "YOU MUST CONSTRUCT ADDITIONAL PYLONS"
+  },
+  {
+   "id": "a293",
+   "text": "The Jews"
+  },
+  {
+   "id": "a294",
+   "text": "Lady Gaga"
+  },
+  {
+   "id": "a295",
+   "text": "Date rape"
+  },
+  {
+   "id": "a296",
+   "text": "My humps"
+  },
+  {
+   "id": "a297",
+   "text": "The milk man"
+  },
+  {
+   "id": "a298",
+   "text": "Being fabulous"
+  },
+  {
+   "id": "a299",
+   "text": "Powerful thighs"
+  },
+  {
+   "id": "a300",
+   "text": "A foul mouth"
+  },
+  {
+   "id": "a301",
+   "text": "Necrophilia"
+  },
+  {
+   "id": "a302",
+   "text": "Winking at old people"
+  },
+  {
+   "id": "a303",
+   "text": "A big black dick"
+  },
+  {
+   "id": "a304",
+   "text": "Centaurs"
+  },
+  {
+   "id": "a305",
+   "text": "Mr. Clean, right behind you"
+  },
+  {
+   "id": "a306",
+   "text": "A beached whale"
+  },
+  {
+   "id": "a307",
+   "text": "Bill Nye the Science Guy"
+  },
+  {
+   "id": "a308",
+   "text": "A gentle caress of the inner thigh"
+  },
+  {
+   "id": "a309",
+   "text": "A bloody pacifier"
+  },
+  {
+   "id": "a310",
+   "text": "Black people"
+  },
+  {
+   "id": "a311",
+   "text": "Sexual tension"
+  },
+  {
+   "id": "a312",
+   "text": "A crappy little hand"
+  },
+  {
+   "id": "a313",
+   "text": "Chivalry"
+  },
+  {
+   "id": "a314",
+   "text": "The forbidden fruit"
+  },
+  {
+   "id": "a315",
+   "text": "A low standard of living"
+  },
+  {
+   "id": "a316",
+   "text": "Lunchables"
+  },
+  {
+   "id": "a317",
+   "text": "Skeletor"
+  },
+  {
+   "id": "a318",
+   "text": "A nuanced critique"
+  },
+  {
+   "id": "a319",
+   "text": "Bitches"
+  },
+  {
+   "id": "a320",
+   "text": "Fancy Feast"
+  },
+  {
+   "id": "a321",
+   "text": "Panty raids"
+  },
+  {
+   "id": "a322",
+   "text": "The profoundly handicapped"
+  },
+  {
+   "id": "a323",
+   "text": "Being rich"
+  },
+  {
+   "id": "a324",
+   "text": "A passionate Latino lover"
+  },
+  {
+   "id": "a325",
+   "text": "Heartwarming orphans"
+  },
+  {
+   "id": "a326",
+   "text": "Sweet, sweet vengeance"
+  },
+  {
+   "id": "a327",
+   "text": "A rival dojo"
+  },
+  {
+   "id": "a328",
+   "text": "MechaHitler"
+  },
+  {
+   "id": "a329",
+   "text": "Republicans"
+  },
+  {
+   "id": "a330",
+   "text": "A web of lies"
+  },
+  {
+   "id": "a331",
+   "text": "Fiery poops"
+  },
+  {
+   "id": "a332",
+   "text": "A gassy antelope"
+  },
+  {
+   "id": "a333",
+   "text": "A woman scorned"
+  },
+  {
+   "id": "a334",
+   "text": "Another goddamn vampire movie"
+  },
+  {
+   "id": "a335",
+   "text": "Natalie Portman"
+  },
+  {
+   "id": "a336",
+   "text": "Clams"
+  },
+  {
+   "id": "a337",
+   "text": "Tangled Slinkys"
+  },
+  {
+   "id": "a338",
+   "text": "Copping a feel"
+  },
+  {
+   "id": "a339",
+   "text": "Apologizing"
+  },
+  {
+   "id": "a340",
+   "text": "The true meaning of Christmas"
+  },
+  {
+   "id": "a341",
+   "text": "Kamikaze pilots"
+  },
+  {
+   "id": "a342",
+   "text": "Appreciative snapping"
+  },
+  {
+   "id": "a343",
+   "text": "Estrogen"
+  },
+  {
+   "id": "a344",
+   "text": "Sean Connery"
+  },
+  {
+   "id": "a345",
+   "text": "Neil Patrick Harris"
+  },
+  {
+   "id": "a346",
+   "text": "A zesty breakfast burrito"
+  },
+  {
+   "id": "a347",
+   "text": "The homosexual agenda"
+  },
+  {
+   "id": "a348",
+   "text": "Beating your wives"
+  },
+  {
+   "id": "a349",
+   "text": "That thing that electrocutes your abs"
+  },
+  {
+   "id": "a350",
+   "text": "The hardworking Mexican"
+  },
+  {
+   "id": "a351",
+   "text": "Being a dinosaur"
+  },
+  {
+   "id": "a352",
+   "text": "Passing a kidney stone"
+  },
+  {
+   "id": "a353",
+   "text": "A falcon with a cap on its head"
+  },
+  {
+   "id": "a354",
+   "text": "Shaft"
+  },
+  {
+   "id": "a355",
+   "text": "A bleached asshole"
+  },
+  {
+   "id": "a356",
+   "text": "Altar boys"
+  },
+  {
+   "id": "a357",
+   "text": "Bosnian chicken farmers"
+  },
+  {
+   "id": "a358",
+   "text": "Michael Jackson"
+  },
+  {
+   "id": "a359",
+   "text": "The Kool-Aid Man"
+  },
+  {
+   "id": "a360",
+   "text": "Nubile slave boys"
+  },
+  {
+   "id": "a361",
+   "text": "Cybernetic enhancements"
+  },
+  {
+   "id": "a362",
+   "text": "Getting so angry that you pop a boner"
+  },
+  {
+   "id": "a363",
+   "text": "Carnies"
+  },
+  {
+   "id": "a364",
+   "text": "Guys who don't call"
+  },
+  {
+   "id": "a365",
+   "text": "Free samples"
+  },
+  {
+   "id": "a366",
+   "text": "Coughing into a vagina"
+  },
+  {
+   "id": "a367",
+   "text": "Smallpox blankets"
+  },
+  {
+   "id": "a368",
+   "text": "A big hoopla about nothing"
+  },
+  {
+   "id": "a369",
+   "text": "Suicidal thoughts"
+  },
+  {
+   "id": "a370",
+   "text": "Masturbation"
+  },
+  {
+   "id": "a371",
+   "text": "Doing the right thing"
+  },
+  {
+   "id": "a372",
+   "text": "Dancing with a broom"
+  },
+  {
+   "id": "a373",
+   "text": "Classist undertones"
+  },
+  {
+   "id": "a374",
+   "text": "The Three-Fifths compromise"
+  },
+  {
+   "id": "a375",
+   "text": "Deflowering the princess"
+  },
+  {
+   "id": "a376",
+   "text": "Queefing"
+  },
+  {
+   "id": "a377",
+   "text": "Lactation"
+  },
+  {
+   "id": "a378",
+   "text": "Dorito breath"
+  },
+  {
+   "id": "a379",
+   "text": "Concealing a boner"
+  },
+  {
+   "id": "a380",
+   "text": "World peace"
+  },
+  {
+   "id": "a381",
+   "text": "Eating an albino"
+  },
+  {
+   "id": "a382",
+   "text": "Edible underpants"
+  },
+  {
+   "id": "a383",
+   "text": "RoboCop"
+  },
+  {
+   "id": "a384",
+   "text": "Enormous Scandinavian women"
+  },
+  {
+   "id": "a385",
+   "text": "Viagra"
+  },
+  {
+   "id": "a386",
+   "text": "Chutzpah"
+  },
+  {
+   "id": "a387",
+   "text": "Fabricating statistics"
+  },
+  {
+   "id": "a388",
+   "text": "Soup that is too hot"
+  },
+  {
+   "id": "a389",
+   "text": "Justin Bieber"
+  },
+  {
+   "id": "a390",
+   "text": "Finding a skeleton"
+  },
+  {
+   "id": "a391",
+   "text": "Muhammad (Praise Be Unto Him)"
+  },
+  {
+   "id": "a392",
+   "text": "Oompa-Loompas"
+  },
+  {
+   "id": "a393",
+   "text": "Gandalf"
+  },
+  {
+   "id": "a394",
+   "text": "Surprise Butt-Sex!"
+  },
+  {
+   "id": "a395",
+   "text": "Genetically engineered super-soldiers"
+  },
+  {
+   "id": "a396",
+   "text": "Inappropriate yodeling"
+  },
+  {
+   "id": "a397",
+   "text": "Five-Dollar Footlongs"
+  },
+  {
+   "id": "a398",
+   "text": "Puberty"
+  },
+  {
+   "id": "a399",
+   "text": "George Clooney's musk"
+  },
+  {
+   "id": "a400",
+   "text": "Drinking alone"
+  },
+  {
+   "id": "a401",
+   "text": "Ghosts"
+  },
+  {
+   "id": "a402",
+   "text": "Getting abducted by Peter Pan"
+  },
+  {
+   "id": "a403",
+   "text": "Dick fingers"
+  },
+  {
+   "id": "a404",
+   "text": "An asymmetric boob job"
+  },
+  {
+   "id": "a405",
+   "text": "Getting in her pants, politely"
+  },
+  {
+   "id": "a406",
+   "text": "Multiple stab wounds"
+  },
+  {
+   "id": "a407",
+   "text": "Vigorous jazz hands"
+  },
+  {
+   "id": "a408",
+   "text": "Gladiatorial combat"
+  },
+  {
+   "id": "a409",
+   "text": "Soiling oneself"
+  },
+  {
+   "id": "a410",
+   "text": "Fingering"
+  },
+  {
+   "id": "a411",
+   "text": "Good grammar"
+  },
+  {
+   "id": "a412",
+   "text": "Child abuse"
+  },
+  {
+   "id": "a413",
+   "text": "Glenn Beck catching his scrotum on a curtain hook"
+  },
+  {
+   "id": "a414",
+   "text": "Hipsters"
+  },
+  {
+   "id": "a415",
+   "text": "Anal beads"
+  },
+  {
+   "id": "a416",
+   "text": "GoGurt"
+  },
+  {
+   "id": "a417",
+   "text": "Historical revisionism"
+  },
+  {
+   "id": "a418",
+   "text": "Civilian casualties"
+  },
+  {
+   "id": "a419",
+   "text": "Police brutality"
+  },
+  {
+   "id": "a420",
+   "text": "Insatiable bloodlust"
+  },
+  {
+   "id": "a421",
+   "text": "Pulling out"
+  },
+  {
+   "id": "a422",
+   "text": "John Wilkes Booth"
+  },
+  {
+   "id": "a423",
+   "text": "Jafar"
+  },
+  {
+   "id": "a424",
+   "text": "Robert Downey, Jr"
+  },
+  {
+   "id": "a425",
+   "text": "Preteens"
+  },
+  {
+   "id": "a426",
+   "text": "Jean-Claude Van Damme"
+  },
+  {
+   "id": "a427",
+   "text": "Horse meat"
+  },
+  {
+   "id": "a428",
+   "text": "Scalping"
+  },
+  {
+   "id": "a429",
+   "text": "Just the tip"
+  },
+  {
+   "id": "a430",
+   "text": "A really cool hat"
+  },
+  {
+   "id": "a431",
+   "text": "Stifling a giggle at the mention of Hutus and Tutsis"
+  },
+  {
+   "id": "a432",
+   "text": "Mad hacky-sack skills"
+  },
+  {
+   "id": "a433",
+   "text": "Kim Jong-il"
+  },
+  {
+   "id": "a434",
+   "text": "Tweeting"
+  },
+  {
+   "id": "a435",
+   "text": "Leveling up"
+  },
+  {
+   "id": "a436",
+   "text": "A stray pube"
+  },
+  {
+   "id": "a437",
+   "text": "Darth Vader"
+  },
+  {
+   "id": "a438",
+   "text": "Literally eating shit"
+  },
+  {
+   "id": "a439",
+   "text": "Jewish fraternities"
+  },
+  {
+   "id": "a440",
+   "text": "A sad handjob"
+  },
+  {
+   "id": "a441",
+   "text": "Making the penises kiss"
+  },
+  {
+   "id": "a442",
+   "text": "The token minority"
+  },
+  {
+   "id": "a443",
+   "text": "Exactly what you'd expect"
+  },
+  {
+   "id": "a444",
+   "text": "Media coverage"
+  },
+  {
+   "id": "a445",
+   "text": "Doin' it in the butt"
+  },
+  {
+   "id": "a446",
+   "text": "Expecting a burp and vomiting on the floor"
+  },
+  {
+   "id": "a447",
+   "text": "Medieval Times Dinner and Tournament"
+  },
+  {
+   "id": "a448",
+   "text": "Feeding Rosie O'Donnell"
+  },
+  {
+   "id": "a449",
+   "text": "Adderall"
+  },
+  {
+   "id": "a450",
+   "text": "Moral ambiguity"
+  },
+  {
+   "id": "a451",
+   "text": "Teaching a robot to love"
+  },
+  {
+   "id": "a452",
+   "text": "Embryonic stem cells"
+  },
+  {
+   "id": "a453",
+   "text": "My machete"
+  },
+  {
+   "id": "a454",
+   "text": "A can of whoop-ass"
+  },
+  {
+   "id": "a455",
+   "text": "Tasteful side-boob"
+  },
+  {
+   "id": "a456",
+   "text": "One thousand Slim Jims"
+  },
+  {
+   "id": "a457",
+   "text": "A windmill full of corpses"
+  },
+  {
+   "id": "a458",
+   "text": "Panda sex"
+  },
+  {
+   "id": "a459",
+   "text": "Ominous background music"
+  },
+  {
+   "id": "a460",
+   "text": "Count Chocula"
+  },
+  {
+   "id": "a461",
+   "text": "An icepick lobotomy"
+  },
+  {
+   "id": "a462",
+   "text": "Overpowering your father"
+  },
+  {
+   "id": "a463",
+   "text": "Wearing underwear inside-out to avoid doing laundry"
+  },
+  {
+   "id": "a464",
+   "text": "Tom Cruise"
+  },
+  {
+   "id": "a465",
+   "text": "Pistol-whipping a hostage"
+  },
+  {
+   "id": "a466",
+   "text": "A death ray"
+  },
+  {
+   "id": "a467",
+   "text": "Mouth herpes"
+  },
+  {
+   "id": "a468",
+   "text": "Quiche"
+  },
+  {
+   "id": "a469",
+   "text": "The glass ceiling"
+  },
+  {
+   "id": "a470",
+   "text": "Sperm whales"
+  },
+  {
+   "id": "a471",
+   "text": "Quivering jowls"
+  },
+  {
+   "id": "a472",
+   "text": "A cooler full of organs"
+  },
+  {
+   "id": "a473",
+   "text": "Homeless people"
+  },
+  {
+   "id": "a474",
+   "text": "Revenge fucking"
+  },
+  {
+   "id": "a475",
+   "text": "The American Dream"
+  },
+  {
+   "id": "a476",
+   "text": "Third base"
+  },
+  {
+   "id": "a477",
+   "text": "Ripping into a man's chest and pulling out his still-beating heart"
+  },
+  {
+   "id": "a478",
+   "text": "Keg stands"
+  },
+  {
+   "id": "a479",
+   "text": "Incest"
+  },
+  {
+   "id": "a480",
+   "text": "Ryan Gosling riding in on a white horse"
+  },
+  {
+   "id": "a481",
+   "text": "When you fart and a little bit comes out"
+  },
+  {
+   "id": "a482",
+   "text": "Pac-Man uncontrollably guzzling cum"
+  },
+  {
+   "id": "a483",
+   "text": "Santa Claus"
+  },
+  {
+   "id": "a484",
+   "text": "Take-backsies"
+  },
+  {
+   "id": "a485",
+   "text": "A mime having a stroke"
+  },
+  {
+   "id": "a486",
+   "text": "Scrotum tickling"
+  },
+  {
+   "id": "a487",
+   "text": "Dead babies"
+  },
+  {
+   "id": "a488",
+   "text": "Hulk Hogan"
+  },
+  {
+   "id": "a489",
+   "text": "Sexual humiliation"
+  },
+  {
+   "id": "a490",
+   "text": "Foreskin"
+  },
+  {
+   "id": "a491",
+   "text": "God"
+  },
+  {
+   "id": "a492",
+   "text": "Sexy Siamese twins"
+  },
+  {
+   "id": "a493",
+   "text": "Saxophone solos"
+  },
+  {
+   "id": "a494",
+   "text": "Scrubbing under the folds"
+  },
+  {
+   "id": "a495",
+   "text": "Slow motion"
+  },
+  {
+   "id": "a496",
+   "text": "Italians"
+  },
+  {
+   "id": "a497",
+   "text": "Golden showers"
+  },
+  {
+   "id": "a498",
+   "text": "Space muffins"
+  },
+  {
+   "id": "a499",
+   "text": "A fetus"
+  },
+  {
+   "id": "a500",
+   "text": "Emotions"
+  },
+  {
+   "id": "a501",
+   "text": "Statistically validated stereotypes"
+  },
+  {
+   "id": "a502",
+   "text": "Firing a rifle into the air while balls deep in a squealing hog"
+  },
+  {
+   "id": "a503",
+   "text": "Licking things to claim them as your own"
+  },
+  {
+   "id": "a504",
+   "text": "Sudden Poop Explosion Disease"
+  },
+  {
+   "id": "a505",
+   "text": "Dick Cheney"
+  },
+  {
+   "id": "a506",
+   "text": "Pabst Blue Ribbon"
+  },
+  {
+   "id": "a507",
+   "text": "The boners of the elderly"
+  },
+  {
+   "id": "a508",
+   "text": "Amputees"
+  },
+  {
+   "id": "a509",
+   "text": "The placenta"
+  },
+  {
+   "id": "a510",
+   "text": "The economy"
+  },
+  {
+   "id": "a511",
+   "text": "Eugenics"
+  },
+  {
+   "id": "a512",
+   "text": "Spontaneous human combustion"
+  },
+  {
+   "id": "a513",
+   "text": "The Fanta girls"
+  },
+  {
+   "id": "a514",
+   "text": "My relationship status"
+  },
+  {
+   "id": "a515",
+   "text": "Friends with benefits"
+  },
+  {
+   "id": "a516",
+   "text": "The Gulags"
+  },
+  {
+   "id": "a517",
+   "text": "Christopher Walken"
+  },
+  {
+   "id": "a518",
+   "text": "Finger painting"
+  },
+  {
+   "id": "a519",
+   "text": "The harsh light of day"
+  },
+  {
+   "id": "a520",
+   "text": "Bees?"
+  },
+  {
+   "id": "a521",
+   "text": "The hiccups"
+  },
+  {
+   "id": "a522",
+   "text": "Old-people smell"
+  },
+  {
+   "id": "a523",
+   "text": "Harry Potter erotica"
+  },
+  {
+   "id": "a524",
+   "text": "Dying of dysentery"
+  },
+  {
+   "id": "a525",
+   "text": "The shambling corpse of Larry King"
+  },
+  {
+   "id": "a526",
+   "text": "College"
+  },
+  {
+   "id": "a527",
+   "text": "My inner demons"
+  },
+  {
+   "id": "a528",
+   "text": "The four arms of Vishnu"
+  },
+  {
+   "id": "a529",
+   "text": "Getting drunk on mouthwash"
+  },
+  {
+   "id": "a530",
+   "text": "A Super Soaker full of cat pee"
+  },
+  {
+   "id": "a531",
+   "text": "Being a busy adult with many important things to do"
+  },
+  {
+   "id": "a532",
+   "text": "Nazis"
+  },
+  {
+   "id": "a533",
+   "text": "Aaron Burr"
+  },
+  {
+   "id": "a534",
+   "text": "Tripping balls"
+  },
+  {
+   "id": "a535",
+   "text": "8 oz of sweet Mexican black-tar heroin"
+  },
+  {
+   "id": "a536",
+   "text": "Words, words, words"
+  },
+  {
+   "id": "a537",
+   "text": "Cuddling"
+  },
+  {
+   "id": "a538",
+   "text": "Stephen Hawking talking dirty"
+  },
+  {
+   "id": "a539",
+   "text": "The chronic"
+  },
+  {
+   "id": "a540",
+   "text": "Zeus's sexual appetites"
+  }
+ ]
+}

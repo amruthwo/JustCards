@@ -22,6 +22,12 @@ data class CardView(
     /** The card's face in a deck file, for cards that aren't plain playing cards; sent only when set. */
     @EncodeDefault(EncodeDefault.Mode.NEVER) val face: String? = null,
     @EncodeDefault(EncodeDefault.Mode.NEVER) val back: String? = null,
+    /** A text card's words (protocol 5): clients draw the card from them. Sent only when set. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val text: String? = null,
+    /** A text card's kind, "prompt" or "answer" (protocol 5). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val kind: String? = null,
+    /** How many answers a prompt takes, when that isn't its number of blanks ([TextCards.picks]). */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val pick: Int? = null,
 )
 
 @Serializable
@@ -71,11 +77,12 @@ object Views {
         Visibility.HIDDEN -> false
     }
 
-    fun of(state: GameState, viewer: String?, last: Summary? = null): PlayerView {
-        val rules = Games.byId(state.game).takeIf { it !== Freestyle }
-        var game = rules?.view(state, viewer)
-        if (rules is Solitaire && game != null) game = game.copy(vars = game.vars + solitaire(rules, state, viewer))
-        return ofZones(state, viewer, last).copy(game = game, vars = if (rules == null) ScorePad.shared(state.vars) else emptyMap())
+    /** What [viewer] sees. [game]: the rules, when they aren't the registered game of [state] (tests). */
+    fun of(state: GameState, viewer: String?, last: Summary? = null, game: Game? = null): PlayerView {
+        val rules = (game ?: Games.byId(state.game)).takeIf { it !== Freestyle }
+        var gv = rules?.view(state, viewer)
+        if (rules is Solitaire && gv != null) gv = gv.copy(vars = gv.vars + solitaire(rules, state, viewer))
+        return ofZones(state, viewer, last).copy(game = gv, vars = if (rules == null) ScorePad.shared(state.vars) else emptyMap())
     }
 
     /**
@@ -107,7 +114,7 @@ object Views {
                 if (canSee(z, p, viewer)) {
                     val c = state.cards.getValue(p.id)
                     visibleIds += p.id
-                    CardView(p.up, c.id, c.rank, c.suit, c.red, c.face)
+                    CardView(p.up, c.id, c.rank, c.suit, c.red, c.face, text = c.text, kind = c.kind, pick = c.pick)
                 } else CardView(p.up, back = state.cards[p.id]?.face?.let { io.github.amruthwo.justcards.core.pack.Packs.backOf(it) })
             }, z.vars)
         }

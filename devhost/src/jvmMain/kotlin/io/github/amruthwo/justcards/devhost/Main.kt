@@ -73,7 +73,9 @@ object Host {
 
     /** Starts [g] seating players by the shared rules (keep seats). */
     @Synchronized
-    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long, size: Int = g.fillTo, deck: String? = null) {
+    fun startGame(g: io.github.amruthwo.justcards.core.Game, seed: Long, size: Int = g.fillTo, deck: String? = null, everyone: Boolean = false) {
+        // Tests: seat everyone in the state as it is (stand-ins included), as a game for people only.
+        if (everyone) { state = g.setup(seed, state.players); last = null; return }
         val host = state.players.firstOrNull { it.id == HOST } ?: Player(HOST, "Desk", "🖥️", 6)
         // The desk never moves on its own, so it stays out of games with computer players (they fill the seats).
         val seated = (if (g.computers) emptyList() else listOf(host)) + state.players.filter { it.id != HOST && it.id in roster }
@@ -237,8 +239,9 @@ private fun Application.module(webRoot: File) {
             val parts = call.receiveText().trim().split(" ")
             val g = Games.byId(parts[0])
             val seed = parts.getOrNull(1)?.toLongOrNull() ?: System.nanoTime()
-            // "<game> <seed> <seats>": computer players fill the table to that many seats.
-            Host.startGame(g, seed, parts.getOrNull(2)?.toIntOrNull() ?: g.fillTo)
+            // "<game> <seed> <seats>": computer players fill the table to that many seats; "<game> <seed> all" seats
+            // everyone in the state, stand-ins included.
+            Host.startGame(g, seed, parts.getOrNull(2)?.toIntOrNull() ?: g.fillTo, everyone = parts.getOrNull(2) == "all")
             Host.broadcast(); call.respondText("ok")
         }
         // Replaces the table's state with the posted GameState JSON (as /dev/state gives it), game kept.

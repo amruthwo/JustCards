@@ -16,7 +16,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * The parts of a `.jcdx` pack, as docs/jcdx-format.md (version 1.1) describes them. Unknown fields are ignored when
+ * The parts of a `.jcdx` pack, as docs/jcdx-format.md (version 1.2) describes them. Unknown fields are ignored when
  * reading. Faces stay as JSON ([CardDef.face], [DeckDef.styles]) because a style's blanks are free-form; [Faces]
  * reads them.
  */
@@ -131,8 +131,13 @@ data class CardDef(
     val corner: Boolean = true,
     val name: Text? = null,
     val count: Int = 1,
-    val face: JsonObject,
+    /** The card's face; every card of a picture deck has one, a text deck's cards don't. */
+    val face: JsonObject? = null,
     val back: JsonObject? = null,
+    /** A text card's words (format 1.2, a deck with kind "text"): 1 to 200 characters, blanks as ____. */
+    val text: String? = null,
+    /** How many answers a text prompt takes, when that isn't its number of blanks. */
+    val pick: Int? = null,
 )
 
 @Serializable
@@ -147,7 +152,17 @@ data class DeckDef(
     val sheets: Map<String, SheetDef> = emptyMap(),
     val back: JsonObject = JsonObject(mapOf("style" to JsonPrimitive("builtin"))),
     val cards: List<CardDef>,
-)
+    /** "text" for a deck of text cards (format 1.2, `cards:text@1`); left out for picture cards. */
+    val kind: String? = null,
+    /** A text deck's prompt color (#RRGGBB), in place of the game's own. */
+    @OptIn(ExperimentalSerializationApi::class) @JsonNames("colour") val color: String? = null,
+) {
+    val text: Boolean get() = kind == TEXT
+
+    companion object {
+        const val TEXT = "text"
+    }
+}
 
 /** One entry of game.json's `decks`: a built-in deck, one of this pack's, or one from another pack. */
 @Serializable
@@ -240,7 +255,8 @@ data class GameDef(
     val mode: String,
     val template: String? = null,
     val parts: JsonObject? = null,
-    val decks: List<DeckUse>,
+    /** The decks the game is dealt from. A blanks@1 game names its text decks in its parts instead. */
+    val decks: List<DeckUse> = emptyList(),
     val zones: List<ZoneDef> = emptyList(),
     val deal: List<DealStep> = emptyList(),
     val turns: TurnsDef = TurnsDef(),

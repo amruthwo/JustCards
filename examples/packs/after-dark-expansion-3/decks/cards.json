@@ -1,0 +1,409 @@
+{
+ "id": "cards",
+ "name": "After Dark: Third expansion",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "p1",
+   "text": "In the seventh circle of Hell, sinners must endure ____ for all eternity."
+  },
+  {
+   "id": "p2",
+   "text": "Call the law offices of Goldstein & Goldstein, because no one should have to tolerate ____ in the workplace."
+  },
+  {
+   "id": "p3",
+   "text": "After months of practice with ____, I think I’m finally ready for ____."
+  },
+  {
+   "id": "p4",
+   "text": "A successful job interview begins with a firm handshake and ends with ____."
+  },
+  {
+   "id": "p5",
+   "text": "When you get right down to it, ____ is just ____."
+  },
+  {
+   "id": "p6",
+   "text": "To prepare for his upcoming role, Daniel Day-Lewis immersed himself in the world of ____."
+  },
+  {
+   "id": "p7",
+   "text": "Lovin’ you is easy ’cause you’re ____."
+  },
+  {
+   "id": "p8",
+   "text": "Turns out that ____-Man was neither the hero we needed nor wanted."
+  },
+  {
+   "id": "p9",
+   "text": "Finally! A service that delivers ____ right to your door."
+  },
+  {
+   "id": "p10",
+   "text": "My life is ruled by a vicious cycle of ____ and ____."
+  },
+  {
+   "id": "p11",
+   "text": "As part of his daily regimen, Anderson Cooper sets aside 15 minutes for ____."
+  },
+  {
+   "id": "p12",
+   "text": "My gym teacher got fired for adding ____ to the obstacle course."
+  },
+  {
+   "id": "p13",
+   "text": "The blind date was going horribly until we discovered our shared interest in ____."
+  },
+  {
+   "id": "p14",
+   "text": "Money can’t buy me love, but it can buy me ____."
+  },
+  {
+   "id": "p15",
+   "text": "Having problems with ____? Try ____!"
+  },
+  {
+   "id": "p16",
+   "text": "____. Awesome in theory, kind of a mess in practice."
+  },
+  {
+   "id": "p17",
+   "text": "With enough time and pressure, ____ will turn into ____."
+  },
+  {
+   "id": "p18",
+   "text": "As part of his contract, Prince won’t perform without ____ in his dressing room."
+  },
+  {
+   "id": "p19",
+   "text": "I’m not like the rest of you. I’m too rich and busy for ____."
+  },
+  {
+   "id": "p20",
+   "text": "And what did you bring for show and tell?",
+   "pick": 1
+  },
+  {
+   "id": "p21",
+   "text": "Listen, son. If you want to get involved with ____, I won’t stop you. Just steer clear of ____."
+  },
+  {
+   "id": "p22",
+   "text": "____: Hours of fun. Easy to use. Perfect for ____!"
+  },
+  {
+   "id": "p23",
+   "text": "During high school I never really fit in until I found ____ club."
+  },
+  {
+   "id": "p24",
+   "text": "What left this stain on my couch?",
+   "pick": 1
+  },
+  {
+   "id": "p25",
+   "text": "Hey baby, come back to my place and I’ll show you ____."
+  },
+  {
+   "id": "a1",
+   "text": "That ass."
+  },
+  {
+   "id": "a2",
+   "text": "Having sex on top of a pizza."
+  },
+  {
+   "id": "a3",
+   "text": "Three months in the hole."
+  },
+  {
+   "id": "a4",
+   "text": "Nothing."
+  },
+  {
+   "id": "a5",
+   "text": "Indescribable loneliness."
+  },
+  {
+   "id": "a6",
+   "text": "A botched circumcision."
+  },
+  {
+   "id": "a7",
+   "text": "Shutting the fuck up."
+  },
+  {
+   "id": "a8",
+   "text": "An ass disaster."
+  },
+  {
+   "id": "a9",
+   "text": "The Land of Chocolate."
+  },
+  {
+   "id": "a10",
+   "text": "The primal, ball-slapping sex your parents are having right now."
+  },
+  {
+   "id": "a11",
+   "text": "All my friends dying."
+  },
+  {
+   "id": "a12",
+   "text": "Slapping a racist old lady."
+  },
+  {
+   "id": "a13",
+   "text": "A cat video so cute that your eyes roll back and your spine slides out of your anus."
+  },
+  {
+   "id": "a14",
+   "text": "Putting an entire peanut buter and jelly sandwich into the VCR."
+  },
+  {
+   "id": "a15",
+   "text": "A lamprey swimming up the toilet and latching onto your taint."
+  },
+  {
+   "id": "a16",
+   "text": "Cock."
+  },
+  {
+   "id": "a17",
+   "text": "Spending lots of money."
+  },
+  {
+   "id": "a18",
+   "text": "Jumping out at people."
+  },
+  {
+   "id": "a19",
+   "text": "A cop who is also a dog."
+  },
+  {
+   "id": "a20",
+   "text": "Some douche with an acoustic guitar."
+  },
+  {
+   "id": "a21",
+   "text": "A black male in his early 20s, last seen wearing a hoodie."
+  },
+  {
+   "id": "a22",
+   "text": "Dying alone and in pain."
+  },
+  {
+   "id": "a23",
+   "text": "Flying robots that kill people."
+  },
+  {
+   "id": "a24",
+   "text": "Mufasa’s death scene."
+  },
+  {
+   "id": "a25",
+   "text": "Gay aliens."
+  },
+  {
+   "id": "a26",
+   "text": "A greased-up Matthew McConaughey."
+  },
+  {
+   "id": "a27",
+   "text": "Bill Clinton, naked on a bearskin rug with a saxophone."
+  },
+  {
+   "id": "a28",
+   "text": "The way white people is."
+  },
+  {
+   "id": "a29",
+   "text": "An unstoppable wave of fire ants."
+  },
+  {
+   "id": "a30",
+   "text": "Demonic possession."
+  },
+  {
+   "id": "a31",
+   "text": "Reverse cowgirl."
+  },
+  {
+   "id": "a32",
+   "text": "Not contributing to society in any meaningful way."
+  },
+  {
+   "id": "a33",
+   "text": "The Harlem Globetrotters."
+  },
+  {
+   "id": "a34",
+   "text": "The Quesadilla Explosion Salad from Chili’s."
+  },
+  {
+   "id": "a35",
+   "text": "An all-midget production of Shakespeare’s Richard III."
+  },
+  {
+   "id": "a36",
+   "text": "Vomiting mid-blowjob."
+  },
+  {
+   "id": "a37",
+   "text": "Actually getting shot, for real."
+  },
+  {
+   "id": "a38",
+   "text": "Screaming like a maniac."
+  },
+  {
+   "id": "a39",
+   "text": "My manservant, Claude."
+  },
+  {
+   "id": "a40",
+   "text": "Not having sex."
+  },
+  {
+   "id": "a41",
+   "text": "The moist, demanding chasm of his mouth."
+  },
+  {
+   "id": "a42",
+   "text": "Having shotguns for legs."
+  },
+  {
+   "id": "a43",
+   "text": "Vietnam flashbacks."
+  },
+  {
+   "id": "a44",
+   "text": "Filling every orifice with butterscotch pudding."
+  },
+  {
+   "id": "a45",
+   "text": "Letting everyone down."
+  },
+  {
+   "id": "a46",
+   "text": "Running naked through a mall, pissing and shitting everywhere."
+  },
+  {
+   "id": "a47",
+   "text": "Unlimited soup, salad, and breadsticks."
+  },
+  {
+   "id": "a48",
+   "text": "A spontaneous conga line."
+  },
+  {
+   "id": "a49",
+   "text": "Warm, velvety muppet sex."
+  },
+  {
+   "id": "a50",
+   "text": "Crying into the pages of Sylvia Plath."
+  },
+  {
+   "id": "a51",
+   "text": "A vagina that leads to another dimension."
+  },
+  {
+   "id": "a52",
+   "text": "Self-flagellation."
+  },
+  {
+   "id": "a53",
+   "text": "Velcro."
+  },
+  {
+   "id": "a54",
+   "text": "Disco fever."
+  },
+  {
+   "id": "a55",
+   "text": "The systematic destruction of an entire people and their way of life."
+  },
+  {
+   "id": "a56",
+   "text": "A PowerPoint presentation."
+  },
+  {
+   "id": "a57",
+   "text": "Getting your dick stuck in a Chinese finger trap with another dick."
+  },
+  {
+   "id": "a58",
+   "text": "Samuel L. Jackson."
+  },
+  {
+   "id": "a59",
+   "text": "A surprising amount of hair."
+  },
+  {
+   "id": "a60",
+   "text": "Fisting."
+  },
+  {
+   "id": "a61",
+   "text": "A boo-boo."
+  },
+  {
+   "id": "a62",
+   "text": "Eating Tom Selleck’s mustache to gain his powers."
+  },
+  {
+   "id": "a63",
+   "text": "The thin veneer of situational causality that underlies porn."
+  },
+  {
+   "id": "a64",
+   "text": "Going around punching people."
+  },
+  {
+   "id": "a65",
+   "text": "Roland the Farter, flatulist to the king."
+  },
+  {
+   "id": "a66",
+   "text": "Girls that always be textin’."
+  },
+  {
+   "id": "a67",
+   "text": "The entire Internet."
+  },
+  {
+   "id": "a68",
+   "text": "A pile of squirming bodies."
+  },
+  {
+   "id": "a69",
+   "text": "Blowing some dudes in an alley."
+  },
+  {
+   "id": "a70",
+   "text": "Some kind of bird-man."
+  },
+  {
+   "id": "a71",
+   "text": "Buying the right pants to be cool."
+  },
+  {
+   "id": "a72",
+   "text": "Drinking ten 5-hour ENERGYs to get fifty continuous hours of energy."
+  },
+  {
+   "id": "a73",
+   "text": "Chugging a lava lamp."
+  },
+  {
+   "id": "a74",
+   "text": "Blood farts."
+  },
+  {
+   "id": "a75",
+   "text": "Sneezing, farting, and coming at the same time."
+  }
+ ]
+}

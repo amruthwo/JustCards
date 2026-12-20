@@ -14,7 +14,12 @@ interface Table {
   view(): string; act(a: string): string | null; botDelay(): number; botStep(): boolean; save(): string; load(s: string): boolean;
   readonly gameId: string;
 }
-interface SoloGame { id: string; name: string; blurb: string; group: string; others: number; sizes?: string }
+interface SoloGame { id: string; name: string; blurb: string; group: string; others: number; sizes?: string; addOn?: boolean }
+
+/** Games added in House of Cards on this browser (docs/gallery/index.html writes the same key). */
+export function addedGames(): Set<string> {
+  try { return new Set(JSON.parse(localStorage.getItem("jcAdded") ?? "[]") as string[]); } catch { return new Set(); }
+}
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const LocalTable: new (me: string) => Table = (lib as any).io.github.amruthwo.justcards.core.LocalTable;
 const KEY = "jcSolo";
@@ -56,7 +61,8 @@ export class LocalConnection {
   /** The game picker: play again, or another game. [first]: nothing is on the table yet. */
   menu(first = false) {
     clearTimeout(this.endTimer);
-    const games = JSON.parse(this.t.games()) as SoloGame[];
+    // Games after 0.5.0 are listed once added in House of Cards (docs/gallery), which keeps them in jcAdded.
+    const games = (JSON.parse(this.t.games()) as SoloGame[]).filter((g) => !g.addOn || addedGames().has(g.id));
     let dlg = document.getElementById("soloGames") as HTMLDialogElement | null;
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "soloGames"; document.body.append(dlg); }
     dlg.innerHTML = "";
@@ -79,7 +85,7 @@ export class LocalConnection {
     join.textContent = "Join a game on a host's phone instead";
     dlg.append(head, intro, join);
     const current = games.find((g) => g.id === this.t.gameId);
-    if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id, current.sizes ? Number(localStorage.getItem(`jcSeats:${current.id}`) || 0) : 0), "primary"));
+    if (current && !first) dlg.append(this.button(`Play ${current.name} again`, () => this.begin(current.id, current.sizes ? this.seats(current) : 0), "primary"));
     const groups = [...new Set(games.map((g) => g.group))];
     for (const group of groups) {
       const gh = document.createElement("p");
@@ -88,11 +94,23 @@ export class LocalConnection {
       const list = document.createElement("div");
       list.className = "soloList";
       for (const g of games.filter((x) => x.group === group)) {
-        const b = this.button(g.name, () => g.sizes ? this.howMany(g) : this.begin(g.id));
+        // The game starts at once, with the table size last chosen; the options button beside it changes that.
+        const seats = g.sizes ? this.seats(g) : 0;
+        const b = this.button(g.name, () => this.begin(g.id, seats));
         const sub = document.createElement("span");
-        sub.textContent = g.others ? `${g.blurb} Against ${g.others} computer ${g.others === 1 ? "player" : "players"}.` : g.blurb;
+        const others = g.sizes ? seats - 1 : g.others;
+        sub.textContent = others ? `${g.blurb} Against ${others} computer ${others === 1 ? "player" : "players"}.` : g.blurb;
         b.append(sub);
-        list.append(b);
+        if (!g.sizes) { list.append(b); continue; }
+        const opts = document.createElement("button");
+        opts.type = "button"; opts.className = "soloOptions";
+        opts.setAttribute("aria-label", `Options for ${g.name}`); opts.title = "Options";
+        opts.append(icon("tune"));
+        opts.onclick = () => this.howMany(g);
+        const row = document.createElement("div");
+        row.className = "soloRow";
+        row.append(b, opts);
+        list.append(row);
       }
       dlg.append(gh, list);
     }
@@ -107,14 +125,21 @@ export class LocalConnection {
     return b;
   }
 
-  /** A game with a choice of table sizes: how many play, with computer players (the last choice is remembered). */
+  /** How many play [g] (remembered per game; the game's usual number with computer players until chosen). */
+  private seats(g: SoloGame): number {
+    const [lo, hi] = g.sizes!.split("..").map(Number);
+    const n = Number(localStorage.getItem(`jcSeats:${g.id}`) || 0) || g.others + 1;
+    return Math.min(hi, Math.max(lo, n));
+  }
+
+  /** A game's options (the options button in the list): how many play, with computer players; remembered. */
   private howMany(g: SoloGame) {
     const dlg = document.getElementById("soloGames") as HTMLDialogElement;
     const [lo, hi] = g.sizes!.split("..").map(Number);
-    const last = Number(localStorage.getItem(`jcSeats:${g.id}`) || 0) || lo;
+    const last = this.seats(g);
     dlg.innerHTML = "";
     const h = document.createElement("h2");
-    h.textContent = g.name;
+    h.textContent = `${g.name} options`;
     const p = document.createElement("p");
     p.className = "small";
     p.textContent = "How many players? You play against the computer for the rest.";
@@ -122,12 +147,13 @@ export class LocalConnection {
     list.className = "soloList";
     for (let n = lo; n <= hi; n++) {
       const cpu = n - 1;
-      list.append(this.button(`${n} players`, () => { localStorage.setItem(`jcSeats:${g.id}`, String(n)); this.begin(g.id, n); }, n === last ? "primary" : ""));
+      list.append(this.button(`${n} players`, () => { localStorage.setItem(`jcSeats:${g.id}`, String(n)); this.howMany(g); }, n === last ? "primary" : ""));
       const sub = document.createElement("span");
       sub.textContent = `You and ${cpu} computer ${cpu === 1 ? "player" : "players"}`;
       list.lastElementChild!.append(sub);
     }
-    const end = document.createElement("div"); end.className = "row end"; end.append(this.button("Back", () => this.menu()));
+    const end = document.createElement("div"); end.className = "row end";
+    end.append(this.button("Back", () => this.menu()), this.button(`Play with ${last}`, () => this.begin(g.id, last), "primary"));
     dlg.append(h, p, list, end);
     fitDialog(dlg);
   }

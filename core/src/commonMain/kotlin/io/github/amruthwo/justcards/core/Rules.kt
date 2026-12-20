@@ -68,9 +68,11 @@ object Games {
     const val SOLITAIRE = "Solitaire"
     const val TAROT = "Tarot"
     /** Games from `.jcdx` packs ([io.github.amruthwo.justcards.core.pack.CustomGame]). */
+    /** Party games: fill-in-the-blank games (blanks@1 packs such as Say What?) and later deduction games. */
+    const val PARTY = "Party games"
     const val CUSTOM = "Custom games"
     /** The groups of the game list, in order. */
-    val groups = listOf(FREE, FAMILY, CASINO, TRICKS, SOLITAIRE, TAROT, CUSTOM)
+    val groups = listOf(FREE, FAMILY, PARTY, CASINO, TRICKS, SOLITAIRE, TAROT, CUSTOM)
 
     /** Games whose name, blurb or group mentions [query] (every word of it, any case), in [all]'s order. */
     fun search(query: String, games: List<Game> = all + io.github.amruthwo.justcards.core.pack.Packs.games()): List<Game> {

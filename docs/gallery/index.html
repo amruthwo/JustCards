@@ -129,7 +129,7 @@
     return `<div class="cover">${it.p.thumbnail ? `<img src="${esc(it.p.thumbnail)}" alt="" loading="lazy">` : `<span class="glyph">${it.p.kind === "deck" ? "&#x1F0A0;" : "&#x2663;"}</span>`}</div>`;
   }
   function tile(it) {
-    const state = it.type === "game" ? "Included · Free" : it.type === "soon" ? "Coming soon" : "Free download";
+    const state = it.type === "game" ? (it.g.addOn ? (added().has(it.id) ? "Added" : "Free · Add it") : "Included · Free") : it.type === "soon" ? "Coming soon" : "Free download";
     return `<div class="store-tile" role="button" tabindex="0" data-type="${it.type}" data-id="${esc(it.id)}">${cover(it)}
       <div class="body"><span class="name">${esc(it.name)}</span><span class="facts">${esc(it.facts)}</span>
       <span class="state${it.type === "soon" ? " soon" : ""}">${state}</span></div></div>`;
@@ -138,12 +138,15 @@
     <div class="row-scroll">${its.map(tile).join("")}</div></section>` : "";
   const visible = (it) => it.type !== "pack" || adults.checked || it.p.audience !== "adults";
 
+  // Games after 0.5.0 are add-ons: added here for Play solo on this browser (web/src/local.ts reads jcAdded).
+  function added() { try { return new Set(JSON.parse(localStorage.getItem("jcAdded") || "[]")); } catch { return new Set(); } }
+
   function draw() {
     const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length && !kind) {
       const shown = items.filter(visible);
       list.innerHTML = [
-        shelf(`New in ${newest}`, "Built in: update the app and they're there.", shown.filter((it) => it.type === "game" && it.g.since === newest), true),
+        shelf(`New in ${newest}`, "Free with the app: Add puts them in your games.", shown.filter((it) => it.type === "game" && it.g.since === newest), true),
         shelf("Games from players", "Card packs made with the deck builder.", shown.filter((it) => it.type === "pack" && it.p.kind === "game")),
         shelf("Decks", "Card faces to play any game with.", shown.filter((it) => it.type === "pack" && it.p.kind === "deck")),
         shelf("Coming soon", "Games on the way, in a future update.", shown.filter((it) => it.type === "soon")),
@@ -163,8 +166,12 @@
     let facts, note, tools;
     if (it.type === "game") {
       facts = [it.facts, it.g.group, "In the app since " + it.g.since];
-      note = "Free and already in the app: open your table and pick it in Choose a game.";
-      tools = (it.g.solo ? `<a class="button" href="../play/">Play solo in the browser</a>` : "") +
+      const on = added().has(it.id);
+      note = it.g.addOn ? "Free with the app. Add puts it in Choose a game (in the app: House of Cards, Add)" +
+          (it.g.solo ? "; here, Add puts it in Play solo on this browser." : ".")
+        : "Free and already in the app: open your table and pick it in Choose a game.";
+      tools = (it.g.addOn && it.g.solo ? `<button type="button" id="detailsAdd">${on ? "Remove" : "Add"}</button>` : "") +
+        (it.g.solo && (!it.g.addOn || on) ? `<a class="button" href="../play/">Play solo in the browser</a>` : "") +
         `<a class="button primary" href="https://github.com/amruthwo/JustCards/releases/latest">Get the app</a>`;
     } else if (it.type === "soon") {
       facts = [it.facts !== it.s.group ? it.facts : "", it.s.group];
@@ -183,6 +190,8 @@
       <p class="facts">${facts.filter(Boolean).map(esc).join(" · ")}</p><p>${esc(it.text)}</p><p class="hint">${esc(note)}</p>
       <div class="tools"><button type="button" id="detailsClose">Close</button>${tools}</div></div>`;
     dlg.querySelector("#detailsClose").onclick = () => dlg.close();
+    const add = dlg.querySelector("#detailsAdd");
+    if (add) add.onclick = () => { const s = added(); if (s.has(it.id)) s.delete(it.id); else s.add(it.id); localStorage.setItem("jcAdded", JSON.stringify([...s])); draw(); open(it); };
     dlg.showModal();
   }
   dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });

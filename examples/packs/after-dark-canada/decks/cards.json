@@ -1,0 +1,152 @@
+{
+ "id": "cards",
+ "name": "After Dark: Canadian expansion",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "p1",
+   "text": "In an attempt to reach a wider audience, the Royal Ontario Museum has opened an interactive exhibit on ____."
+  },
+  {
+   "id": "p2",
+   "text": "What's the Canadian government using to inspire rural students to succeed?",
+   "pick": 1
+  },
+  {
+   "id": "p3",
+   "text": "In the next Bob and Doug McKenzie adventure, they have to find ____ to uncover a sinister plot involving ____ and ____."
+  },
+  {
+   "id": "p4",
+   "text": "Air Canada guidelines now prohibit ____ on airplanes."
+  },
+  {
+   "id": "p5",
+   "text": "CTV presents ____, the story of ____."
+  },
+  {
+   "id": "p6",
+   "text": "In Vancouver it is now legal to ____."
+  },
+  {
+   "id": "p7",
+   "text": "O Canada, we stand on guard for ____."
+  },
+  {
+   "id": "p8",
+   "text": "If ____ came in two-fours Canada would be more ____?"
+  },
+  {
+   "id": "p9",
+   "text": "After unifying the GST and PST the Government can now afford to provide ____ for ____."
+  },
+  {
+   "id": "a1",
+   "text": "Snotsicles."
+  },
+  {
+   "id": "a2",
+   "text": "Naked News."
+  },
+  {
+   "id": "a3",
+   "text": "Don Cherry's wardrobe."
+  },
+  {
+   "id": "a4",
+   "text": "Syrupy sex with a maple tree."
+  },
+  {
+   "id": "a5",
+   "text": "Terry Fox's prosthetic leg."
+  },
+  {
+   "id": "a6",
+   "text": "Canada: America's hat."
+  },
+  {
+   "id": "a7",
+   "text": "Homo milk."
+  },
+  {
+   "id": "a8",
+   "text": "Mr. Dressup."
+  },
+  {
+   "id": "a9",
+   "text": "The Front de Libération du Québec."
+  },
+  {
+   "id": "a10",
+   "text": "Heritage minutes."
+  },
+  {
+   "id": "a11",
+   "text": "The Royal Canadian Mounted Police."
+  },
+  {
+   "id": "a12",
+   "text": "Stephen Harper."
+  },
+  {
+   "id": "a13",
+   "text": "Burning down the White House."
+  },
+  {
+   "id": "a14",
+   "text": "Being Canadian."
+  },
+  {
+   "id": "a15",
+   "text": "The Famous Five."
+  },
+  {
+   "id": "a16",
+   "text": "A Molson muscle."
+  },
+  {
+   "id": "a17",
+   "text": "An icy hand job from an Edmonton hooker."
+  },
+  {
+   "id": "a18",
+   "text": "Poutine."
+  },
+  {
+   "id": "a19",
+   "text": "Schmirler the Curler."
+  },
+  {
+   "id": "a20",
+   "text": "The Offical Languages Act. La Loi sur les langues officielles."
+  },
+  {
+   "id": "a21",
+   "text": "Newfies."
+  },
+  {
+   "id": "a22",
+   "text": "The CBC."
+  },
+  {
+   "id": "a23",
+   "text": "Graham Greene playing the same First Nations character on every TV show."
+  },
+  {
+   "id": "a24",
+   "text": "Killing a Moose with your bare hands."
+  },
+  {
+   "id": "a25",
+   "text": "Tim Hortons."
+  },
+  {
+   "id": "a26",
+   "text": "Quintland."
+  },
+  {
+   "id": "a27",
+   "text": "Karla Homolka."
+  }
+ ]
+}

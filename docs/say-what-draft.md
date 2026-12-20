@@ -69,7 +69,7 @@ So players can make their own Say What? decks, or whole variants, as packs, with
   Older Android guests would see blank cards, so the version goes to 5 and they are asked to update; browsers get the
   new client from the host.
 - Moves: playing answers is the usual `move` (to your hidden "played" spot, in order); the judge's pick is
-  `choose` `"pick"` with the answer group's number; "go on" is `choose` `"go"`; swapping is `choose` `"swap"`.
+  `choose` `"winner"` with the answer group's number; "go on" is `choose` `"go"`; swapping is `choose` `"swap"`.
 - Anonymity: answers wait face down in a spot per player, then move to numbered spots in a shuffled order at the
   reveal; which number is whose stays on the host until the judge has picked.
 

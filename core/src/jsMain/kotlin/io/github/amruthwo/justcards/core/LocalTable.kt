@@ -23,6 +23,8 @@ class LocalTable(meJson: String) {
         buildJsonObject {
             put("id", g.id); put("name", g.name); put("blurb", g.blurb); put("group", g.group)
             put("others", Bots.needed(g, 1))
+            // Added after 0.5.0: listed once added in House of Cards (web/src/local.ts keeps the added set in jcAdded).
+            if (Store.addOn(g.id)) put("addOn", true)
             // The table sizes one person can choose with computer players: "first..last", or absent if fixed.
             Bots.sizes(g, 1).takeIf { it.count() > 1 }?.let { put("sizes", "${it.first}..${it.last}") }
         }

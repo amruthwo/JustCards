@@ -369,6 +369,11 @@ canvas.confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointe
 #soloGames > button.primary { width: 100%; margin: 4px 0 6px; }
 .solo #status.pill.solo { cursor: pointer; }
 .soloList button { white-space: normal; }
+/* A game with options: its button, and the options button (sliders) beside it. */
+.soloRow { display: flex; gap: 6px; align-items: stretch; }
+.soloRow > button:first-child { flex: 1; min-width: 0; }
+.soloList .soloOptions { flex: 0 0 48px; padding: 0; align-items: center; justify-content: center; }
+.soloOptions .icon { width: 22px; height: 22px; }
 /* Solo play: the pill is the Games button, with its word even on narrow phones. */
 .pill.solo, header .pill.solo { font-size: 13px; width: auto; padding: 4px 14px; background: var(--primary); color: var(--on-primary); border-color: transparent; font-weight: 700; }
 .pill.solo::before, header .pill.solo::before { content: none; }

@@ -1,0 +1,1231 @@
+{
+ "id": "family-answers",
+ "name": "Say What? family answers",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "a1",
+   "text": "A very confused penguin."
+  },
+  {
+   "id": "a2",
+   "text": "Grandma's false teeth."
+  },
+  {
+   "id": "a3",
+   "text": "A sock with a hole in it."
+  },
+  {
+   "id": "a4",
+   "text": "A pancake shaped like a dinosaur."
+  },
+  {
+   "id": "a5",
+   "text": "Dad's dance moves."
+  },
+  {
+   "id": "a6",
+   "text": "Too much glitter."
+  },
+  {
+   "id": "a7",
+   "text": "A suspiciously quiet toddler."
+  },
+  {
+   "id": "a8",
+   "text": "The world's longest burp."
+  },
+  {
+   "id": "a9",
+   "text": "A goat in a raincoat."
+  },
+  {
+   "id": "a10",
+   "text": "Cold spaghetti."
+  },
+  {
+   "id": "a11",
+   "text": "A sneeze that lasted three days."
+  },
+  {
+   "id": "a12",
+   "text": "My little brother's science experiment."
+  },
+  {
+   "id": "a13",
+   "text": "An unusually polite crocodile."
+  },
+  {
+   "id": "a14",
+   "text": "Forty-seven rubber ducks."
+  },
+  {
+   "id": "a15",
+   "text": "The last slice of pizza."
+  },
+  {
+   "id": "a16",
+   "text": "A haunted vacuum cleaner."
+  },
+  {
+   "id": "a17",
+   "text": "Socks with sandals."
+  },
+  {
+   "id": "a18",
+   "text": "A llama with a fancy haircut."
+  },
+  {
+   "id": "a19",
+   "text": "The smell of wet dog."
+  },
+  {
+   "id": "a20",
+   "text": "A sandwich that's mostly mustard."
+  },
+  {
+   "id": "a21",
+   "text": "Uncle Bernard's magic tricks."
+  },
+  {
+   "id": "a22",
+   "text": "A bucket of slime."
+  },
+  {
+   "id": "a23",
+   "text": "Breakfast for dinner."
+  },
+  {
+   "id": "a24",
+   "text": "A hamster on a tiny skateboard."
+  },
+  {
+   "id": "a25",
+   "text": "An extremely loud kazoo."
+  },
+  {
+   "id": "a26",
+   "text": "Mom's secret cookie stash."
+  },
+  {
+   "id": "a27",
+   "text": "A cat who thinks it's a dog."
+  },
+  {
+   "id": "a28",
+   "text": "Pajamas with feet."
+  },
+  {
+   "id": "a29",
+   "text": "A very small horse."
+  },
+  {
+   "id": "a30",
+   "text": "A castle made of cheese."
+  },
+  {
+   "id": "a31",
+   "text": "Running into a glass door."
+  },
+  {
+   "id": "a32",
+   "text": "The squeaky step on the stairs."
+  },
+  {
+   "id": "a33",
+   "text": "An octopus wearing eight mittens."
+  },
+  {
+   "id": "a34",
+   "text": "Bubble wrap."
+  },
+  {
+   "id": "a35",
+   "text": "A ghost who is afraid of the dark."
+  },
+  {
+   "id": "a36",
+   "text": "Tickling."
+  },
+  {
+   "id": "a37",
+   "text": "A mountain of mashed potatoes."
+  },
+  {
+   "id": "a38",
+   "text": "A sloth in a hurry."
+  },
+  {
+   "id": "a39",
+   "text": "Forgetting the words to the national anthem."
+  },
+  {
+   "id": "a40",
+   "text": "A unicorn with hiccups."
+  },
+  {
+   "id": "a41",
+   "text": "Spinach stuck in your teeth."
+  },
+  {
+   "id": "a42",
+   "text": "The neighbor's very loud rooster."
+  },
+  {
+   "id": "a43",
+   "text": "A broccoli forest."
+  },
+  {
+   "id": "a44",
+   "text": "A wizard who can't find his glasses."
+  },
+  {
+   "id": "a45",
+   "text": "Wearing your shirt inside out all day."
+  },
+  {
+   "id": "a46",
+   "text": "A trampoline on the roof."
+  },
+  {
+   "id": "a47",
+   "text": "A dragon with a cold."
+  },
+  {
+   "id": "a48",
+   "text": "Grandpa's snoring."
+  },
+  {
+   "id": "a49",
+   "text": "An emergency supply of marshmallows."
+  },
+  {
+   "id": "a50",
+   "text": "Licking a frozen pole."
+  },
+  {
+   "id": "a51",
+   "text": "A robot who only speaks in rhymes."
+  },
+  {
+   "id": "a52",
+   "text": "A worm named Kevin."
+  },
+  {
+   "id": "a53",
+   "text": "Too many balloons."
+  },
+  {
+   "id": "a54",
+   "text": "A toilet that sings."
+  },
+  {
+   "id": "a55",
+   "text": "An enormous pickle."
+  },
+  {
+   "id": "a56",
+   "text": "Getting lost in a corn maze."
+  },
+  {
+   "id": "a57",
+   "text": "The class hamster's great escape."
+  },
+  {
+   "id": "a58",
+   "text": "A shark who's a vegetarian."
+  },
+  {
+   "id": "a59",
+   "text": "A really bad haircut."
+  },
+  {
+   "id": "a60",
+   "text": "Homework that the dog actually ate."
+  },
+  {
+   "id": "a61",
+   "text": "A carousel of angry geese."
+  },
+  {
+   "id": "a62",
+   "text": "Stepping on a toy brick in bare feet."
+  },
+  {
+   "id": "a63",
+   "text": "A volcano made of baking soda."
+  },
+  {
+   "id": "a64",
+   "text": "A bear who loves to knit."
+  },
+  {
+   "id": "a65",
+   "text": "Chocolate pudding everywhere."
+  },
+  {
+   "id": "a66",
+   "text": "An alarm clock that won't stop."
+  },
+  {
+   "id": "a67",
+   "text": "A pirate with a parrot that won't stop talking."
+  },
+  {
+   "id": "a68",
+   "text": "A kangaroo with an empty pocket."
+  },
+  {
+   "id": "a69",
+   "text": "Belly button fluff."
+  },
+  {
+   "id": "a70",
+   "text": "A giant cardboard box."
+  },
+  {
+   "id": "a71",
+   "text": "A snail race."
+  },
+  {
+   "id": "a72",
+   "text": "A piano falling from the sky."
+  },
+  {
+   "id": "a73",
+   "text": "The world's smelliest cheese."
+  },
+  {
+   "id": "a74",
+   "text": "A frog in a top hat."
+  },
+  {
+   "id": "a75",
+   "text": "Accidentally calling the teacher \"Mom\"."
+  },
+  {
+   "id": "a76",
+   "text": "Dancing like nobody's watching."
+  },
+  {
+   "id": "a77",
+   "text": "A runaway shopping cart."
+  },
+  {
+   "id": "a78",
+   "text": "A cupcake the size of a car."
+  },
+  {
+   "id": "a79",
+   "text": "A seagull that stole my fries."
+  },
+  {
+   "id": "a80",
+   "text": "A sock puppet with an attitude."
+  },
+  {
+   "id": "a81",
+   "text": "The tooth fairy's day off."
+  },
+  {
+   "id": "a82",
+   "text": "A snowball fight in July."
+  },
+  {
+   "id": "a83",
+   "text": "Twelve cats in a trench coat."
+  },
+  {
+   "id": "a84",
+   "text": "A zebra with no stripes."
+  },
+  {
+   "id": "a85",
+   "text": "A burrito the size of a baby."
+  },
+  {
+   "id": "a86",
+   "text": "A trumpet solo at the worst moment."
+  },
+  {
+   "id": "a87",
+   "text": "A slug in my shoe."
+  },
+  {
+   "id": "a88",
+   "text": "Three raccoons pretending to be a person."
+  },
+  {
+   "id": "a89",
+   "text": "The longest line in the world."
+  },
+  {
+   "id": "a90",
+   "text": "A homemade time machine."
+  },
+  {
+   "id": "a91",
+   "text": "A grumpy garden gnome."
+  },
+  {
+   "id": "a92",
+   "text": "Jelly in my hair."
+  },
+  {
+   "id": "a93",
+   "text": "The floor is lava."
+  },
+  {
+   "id": "a94",
+   "text": "A bathtub full of spaghetti."
+  },
+  {
+   "id": "a95",
+   "text": "A walrus with a mustache."
+  },
+  {
+   "id": "a96",
+   "text": "A dinosaur in a tutu."
+  },
+  {
+   "id": "a97",
+   "text": "Hiccups that won't go away."
+  },
+  {
+   "id": "a98",
+   "text": "Eating soup with a fork."
+  },
+  {
+   "id": "a99",
+   "text": "A rubber chicken."
+  },
+  {
+   "id": "a100",
+   "text": "The mystery meat."
+  },
+  {
+   "id": "a101",
+   "text": "An umbrella that only works indoors."
+  },
+  {
+   "id": "a102",
+   "text": "A squirrel with a plan."
+  },
+  {
+   "id": "a103",
+   "text": "Riding a bicycle backwards."
+  },
+  {
+   "id": "a104",
+   "text": "A talking toaster."
+  },
+  {
+   "id": "a105",
+   "text": "A frisbee that never comes back."
+  },
+  {
+   "id": "a106",
+   "text": "A snowman with a sunburn."
+  },
+  {
+   "id": "a107",
+   "text": "Flip-flops in the snow."
+  },
+  {
+   "id": "a108",
+   "text": "A spoonful of mayonnaise."
+  },
+  {
+   "id": "a109",
+   "text": "A cow on a trampoline."
+  },
+  {
+   "id": "a110",
+   "text": "A penguin in a bow tie."
+  },
+  {
+   "id": "a111",
+   "text": "The great pillow fort of last summer."
+  },
+  {
+   "id": "a112",
+   "text": "A tiny wizard hat."
+  },
+  {
+   "id": "a113",
+   "text": "Tripping over nothing."
+  },
+  {
+   "id": "a114",
+   "text": "A whole bag of jellybeans."
+  },
+  {
+   "id": "a115",
+   "text": "The last puzzle piece."
+  },
+  {
+   "id": "a116",
+   "text": "A moose in the kitchen."
+  },
+  {
+   "id": "a117",
+   "text": "Underwear on the head."
+  },
+  {
+   "id": "a118",
+   "text": "Bad jokes from Dad."
+  },
+  {
+   "id": "a119",
+   "text": "A dog who can open the fridge."
+  },
+  {
+   "id": "a120",
+   "text": "A juggling chicken."
+  },
+  {
+   "id": "a121",
+   "text": "A pumpkin that's way too big."
+  },
+  {
+   "id": "a122",
+   "text": "Thirty-two scoops of ice cream."
+  },
+  {
+   "id": "a123",
+   "text": "A swamp monster with good manners."
+  },
+  {
+   "id": "a124",
+   "text": "An invisible friend named Steve."
+  },
+  {
+   "id": "a125",
+   "text": "A banana peel at the top of the stairs."
+  },
+  {
+   "id": "a126",
+   "text": "A giraffe stuck in an elevator."
+  },
+  {
+   "id": "a127",
+   "text": "A very serious meeting of ducks."
+  },
+  {
+   "id": "a128",
+   "text": "The leftovers from last Tuesday."
+  },
+  {
+   "id": "a129",
+   "text": "Ketchup on everything."
+  },
+  {
+   "id": "a130",
+   "text": "A ninja who's terrible at hiding."
+  },
+  {
+   "id": "a131",
+   "text": "A tap-dancing turtle."
+  },
+  {
+   "id": "a132",
+   "text": "Fifty-seven paper airplanes."
+  },
+  {
+   "id": "a133",
+   "text": "A hedgehog at a balloon party."
+  },
+  {
+   "id": "a134",
+   "text": "A secret handshake that takes ten minutes."
+  },
+  {
+   "id": "a135",
+   "text": "A beard made of whipped cream."
+  },
+  {
+   "id": "a136",
+   "text": "A wobbly tooth."
+  },
+  {
+   "id": "a137",
+   "text": "A mermaid who can't swim."
+  },
+  {
+   "id": "a138",
+   "text": "A pirate ship in the bathtub."
+  },
+  {
+   "id": "a139",
+   "text": "A drum set for my baby sister."
+  },
+  {
+   "id": "a140",
+   "text": "A boomerang that keeps coming back."
+  },
+  {
+   "id": "a141",
+   "text": "The crunchy bit at the edge of the lasagna."
+  },
+  {
+   "id": "a142",
+   "text": "A dragon who's scared of mice."
+  },
+  {
+   "id": "a143",
+   "text": "The world's tallest sandcastle."
+  },
+  {
+   "id": "a144",
+   "text": "A grandmother on a skateboard."
+  },
+  {
+   "id": "a145",
+   "text": "A cookie jar alarm."
+  },
+  {
+   "id": "a146",
+   "text": "Sneezing on the birthday cake."
+  },
+  {
+   "id": "a147",
+   "text": "A suitcase full of frogs."
+  },
+  {
+   "id": "a148",
+   "text": "Monster trucks."
+  },
+  {
+   "id": "a149",
+   "text": "A rainbow-colored poodle."
+  },
+  {
+   "id": "a150",
+   "text": "A lemonade stand that sells only lemons."
+  },
+  {
+   "id": "a151",
+   "text": "A bus full of clowns."
+  },
+  {
+   "id": "a152",
+   "text": "An extremely fancy hat."
+  },
+  {
+   "id": "a153",
+   "text": "A pet rock."
+  },
+  {
+   "id": "a154",
+   "text": "Burnt toast."
+  },
+  {
+   "id": "a155",
+   "text": "A wizard's beard caught in a door."
+  },
+  {
+   "id": "a156",
+   "text": "Elevator music."
+  },
+  {
+   "id": "a157",
+   "text": "A haunted teddy bear."
+  },
+  {
+   "id": "a158",
+   "text": "A cactus that wants a hug."
+  },
+  {
+   "id": "a159",
+   "text": "A sandwich with no bread."
+  },
+  {
+   "id": "a160",
+   "text": "The world's slowest snail."
+  },
+  {
+   "id": "a161",
+   "text": "A box of mysterious buttons."
+  },
+  {
+   "id": "a162",
+   "text": "Somebody's dirty gym socks."
+  },
+  {
+   "id": "a163",
+   "text": "A goldfish with big dreams."
+  },
+  {
+   "id": "a164",
+   "text": "An avalanche of laundry."
+  },
+  {
+   "id": "a165",
+   "text": "A wet willy."
+  },
+  {
+   "id": "a166",
+   "text": "The loudest sneeze in history."
+  },
+  {
+   "id": "a167",
+   "text": "A party hat for a hippo."
+  },
+  {
+   "id": "a168",
+   "text": "A giant inflatable flamingo."
+  },
+  {
+   "id": "a169",
+   "text": "Noodles up the nose."
+  },
+  {
+   "id": "a170",
+   "text": "A very sticky floor."
+  },
+  {
+   "id": "a171",
+   "text": "A castle in the clouds."
+  },
+  {
+   "id": "a172",
+   "text": "Stinky feet."
+  },
+  {
+   "id": "a173",
+   "text": "A grandmother who is a karate expert."
+  },
+  {
+   "id": "a174",
+   "text": "A sock monkey army."
+  },
+  {
+   "id": "a175",
+   "text": "An elephant on roller skates."
+  },
+  {
+   "id": "a176",
+   "text": "Waking up with a mustache drawn on your face."
+  },
+  {
+   "id": "a177",
+   "text": "A suspicious puddle."
+  },
+  {
+   "id": "a178",
+   "text": "A tuba."
+  },
+  {
+   "id": "a179",
+   "text": "A hairy caterpillar."
+  },
+  {
+   "id": "a180",
+   "text": "A treehouse with a hot tub."
+  },
+  {
+   "id": "a181",
+   "text": "The emergency chocolate."
+  },
+  {
+   "id": "a182",
+   "text": "A pigeon with a briefcase."
+  },
+  {
+   "id": "a183",
+   "text": "An owl who stays up too late."
+  },
+  {
+   "id": "a184",
+   "text": "A basket of very small kittens."
+  },
+  {
+   "id": "a185",
+   "text": "Mud pies."
+  },
+  {
+   "id": "a186",
+   "text": "A crown made of french fries."
+  },
+  {
+   "id": "a187",
+   "text": "A pirate's peg leg."
+  },
+  {
+   "id": "a188",
+   "text": "A bouncy castle in a thunderstorm."
+  },
+  {
+   "id": "a189",
+   "text": "A skunk at a picnic."
+  },
+  {
+   "id": "a190",
+   "text": "Pineapple on pizza."
+  },
+  {
+   "id": "a191",
+   "text": "A purple cow."
+  },
+  {
+   "id": "a192",
+   "text": "A teacher with eyes in the back of her head."
+  },
+  {
+   "id": "a193",
+   "text": "A spaghetti mustache."
+  },
+  {
+   "id": "a194",
+   "text": "A potato with a face."
+  },
+  {
+   "id": "a195",
+   "text": "The tickle monster."
+  },
+  {
+   "id": "a196",
+   "text": "A haunted lunchbox."
+  },
+  {
+   "id": "a197",
+   "text": "A hamster wheel for humans."
+  },
+  {
+   "id": "a198",
+   "text": "A wizard duel."
+  },
+  {
+   "id": "a199",
+   "text": "A bowl of cereal with orange juice instead of milk."
+  },
+  {
+   "id": "a200",
+   "text": "A goat that eats homework."
+  },
+  {
+   "id": "a201",
+   "text": "A pair of googly eyes."
+  },
+  {
+   "id": "a202",
+   "text": "Grandma's knitted sweaters."
+  },
+  {
+   "id": "a203",
+   "text": "A family of raccoons in the attic."
+  },
+  {
+   "id": "a204",
+   "text": "A carrot nose."
+  },
+  {
+   "id": "a205",
+   "text": "A surprise snow day."
+  },
+  {
+   "id": "a206",
+   "text": "A trombone in the library."
+  },
+  {
+   "id": "a207",
+   "text": "A tiny tea party."
+  },
+  {
+   "id": "a208",
+   "text": "A frozen pea."
+  },
+  {
+   "id": "a209",
+   "text": "A very fluffy dog."
+  },
+  {
+   "id": "a210",
+   "text": "A smelly old boot."
+  },
+  {
+   "id": "a211",
+   "text": "A lifetime supply of bubblegum."
+  },
+  {
+   "id": "a212",
+   "text": "A chicken nugget shaped like a country."
+  },
+  {
+   "id": "a213",
+   "text": "A rocket made of cardboard."
+  },
+  {
+   "id": "a214",
+   "text": "A blanket fort."
+  },
+  {
+   "id": "a215",
+   "text": "Two left shoes."
+  },
+  {
+   "id": "a216",
+   "text": "The ice cream truck song."
+  },
+  {
+   "id": "a217",
+   "text": "A bear with a toothache."
+  },
+  {
+   "id": "a218",
+   "text": "A slice of cake from 1987."
+  },
+  {
+   "id": "a219",
+   "text": "A long nap."
+  },
+  {
+   "id": "a220",
+   "text": "A hot air balloon."
+  },
+  {
+   "id": "a221",
+   "text": "The noise a duck makes when it's sad."
+  },
+  {
+   "id": "a222",
+   "text": "A secret door behind the bookcase."
+  },
+  {
+   "id": "a223",
+   "text": "A fridge full of pickles."
+  },
+  {
+   "id": "a224",
+   "text": "An extremely long hot dog."
+  },
+  {
+   "id": "a225",
+   "text": "A sneaky ninja cat."
+  },
+  {
+   "id": "a226",
+   "text": "A grumpy old wizard."
+  },
+  {
+   "id": "a227",
+   "text": "A frog prince who's actually just a frog."
+  },
+  {
+   "id": "a228",
+   "text": "A mustache for every day of the week."
+  },
+  {
+   "id": "a229",
+   "text": "The underside of a school desk."
+  },
+  {
+   "id": "a230",
+   "text": "A cloud that looks like a sheep."
+  },
+  {
+   "id": "a231",
+   "text": "The sound of somebody eating chips."
+  },
+  {
+   "id": "a232",
+   "text": "Pirate treasure that's just chocolate coins."
+  },
+  {
+   "id": "a233",
+   "text": "A three-legged race."
+  },
+  {
+   "id": "a234",
+   "text": "A koala who won't let go."
+  },
+  {
+   "id": "a235",
+   "text": "Wearing a superhero cape to the grocery store."
+  },
+  {
+   "id": "a236",
+   "text": "A rubber duck the size of a boat."
+  },
+  {
+   "id": "a237",
+   "text": "A box of crayons, but they're all brown."
+  },
+  {
+   "id": "a238",
+   "text": "The world's biggest meatball."
+  },
+  {
+   "id": "a239",
+   "text": "A dentist who loves candy."
+  },
+  {
+   "id": "a240",
+   "text": "A disco ball."
+  },
+  {
+   "id": "a241",
+   "text": "An unexpected tuba solo."
+  },
+  {
+   "id": "a242",
+   "text": "Fish sticks and custard."
+  },
+  {
+   "id": "a243",
+   "text": "A mailbox full of glitter."
+  },
+  {
+   "id": "a244",
+   "text": "A camel with three humps."
+  },
+  {
+   "id": "a245",
+   "text": "A pogo stick."
+  },
+  {
+   "id": "a246",
+   "text": "A traffic cone."
+  },
+  {
+   "id": "a247",
+   "text": "A clown car."
+  },
+  {
+   "id": "a248",
+   "text": "Too many cooks."
+  },
+  {
+   "id": "a249",
+   "text": "A bubble bath with sharks."
+  },
+  {
+   "id": "a250",
+   "text": "Mom's \"I'm not mad, I'm disappointed\" face."
+  },
+  {
+   "id": "a251",
+   "text": "A very dramatic cat."
+  },
+  {
+   "id": "a252",
+   "text": "Soggy cereal."
+  },
+  {
+   "id": "a253",
+   "text": "A forgotten lunchbox from last year."
+  },
+  {
+   "id": "a254",
+   "text": "A sock drawer full of spiders."
+  },
+  {
+   "id": "a255",
+   "text": "A dragon's birthday party."
+  },
+  {
+   "id": "a256",
+   "text": "A pirate who gets seasick."
+  },
+  {
+   "id": "a257",
+   "text": "The tallest stack of pancakes ever."
+  },
+  {
+   "id": "a258",
+   "text": "A hamster that can do math."
+  },
+  {
+   "id": "a259",
+   "text": "Fireworks in the kitchen."
+  },
+  {
+   "id": "a260",
+   "text": "A squeaky shoe."
+  },
+  {
+   "id": "a261",
+   "text": "A pillow that hums."
+  },
+  {
+   "id": "a262",
+   "text": "A broom that flies, but only backwards."
+  },
+  {
+   "id": "a263",
+   "text": "Cotton candy hair."
+  },
+  {
+   "id": "a264",
+   "text": "A bubble that won't pop."
+  },
+  {
+   "id": "a265",
+   "text": "The great cookie heist."
+  },
+  {
+   "id": "a266",
+   "text": "A cheese that sings opera."
+  },
+  {
+   "id": "a267",
+   "text": "A grandparent who texts in all capitals."
+  },
+  {
+   "id": "a268",
+   "text": "A mysterious green goo."
+  },
+  {
+   "id": "a269",
+   "text": "A goose that chases everybody."
+  },
+  {
+   "id": "a270",
+   "text": "A puddle you didn't see."
+  },
+  {
+   "id": "a271",
+   "text": "Brussels sprouts."
+  },
+  {
+   "id": "a272",
+   "text": "A sandcastle that the tide took away."
+  },
+  {
+   "id": "a273",
+   "text": "A very patient sloth."
+  },
+  {
+   "id": "a274",
+   "text": "The robot uprising, but they're very polite about it."
+  },
+  {
+   "id": "a275",
+   "text": "A lost glove on a fence."
+  },
+  {
+   "id": "a276",
+   "text": "A wizard who only knows one spell."
+  },
+  {
+   "id": "a277",
+   "text": "A cat stuck in a tree."
+  },
+  {
+   "id": "a278",
+   "text": "Sticky fingers."
+  },
+  {
+   "id": "a279",
+   "text": "A popcorn explosion."
+  },
+  {
+   "id": "a280",
+   "text": "A singing birthday card that won't stop."
+  },
+  {
+   "id": "a281",
+   "text": "A raccoon wearing a mask, which is just its face."
+  },
+  {
+   "id": "a282",
+   "text": "A ladder to the moon."
+  },
+  {
+   "id": "a283",
+   "text": "An octopus that plays the drums."
+  },
+  {
+   "id": "a284",
+   "text": "A spoon."
+  },
+  {
+   "id": "a285",
+   "text": "A small but angry chicken."
+  },
+  {
+   "id": "a286",
+   "text": "A sock that ate the washing machine."
+  },
+  {
+   "id": "a287",
+   "text": "A crown that's slightly too big."
+  },
+  {
+   "id": "a288",
+   "text": "Being the only one dressed up for the costume party."
+  },
+  {
+   "id": "a289",
+   "text": "A walk in the rain without an umbrella."
+  },
+  {
+   "id": "a290",
+   "text": "A cardboard castle."
+  },
+  {
+   "id": "a291",
+   "text": "A tooth stuck in an apple."
+  },
+  {
+   "id": "a292",
+   "text": "A gingerbread house with a basement."
+  },
+  {
+   "id": "a293",
+   "text": "A shoe full of sand."
+  },
+  {
+   "id": "a294",
+   "text": "A dinosaur bone in the backyard."
+  },
+  {
+   "id": "a295",
+   "text": "A dancing banana."
+  },
+  {
+   "id": "a296",
+   "text": "A suspicious amount of cheese."
+  },
+  {
+   "id": "a297",
+   "text": "A detective dog with a magnifying glass."
+  },
+  {
+   "id": "a298",
+   "text": "Hot chocolate with too many marshmallows."
+  },
+  {
+   "id": "a299",
+   "text": "A unicycle."
+  },
+  {
+   "id": "a300",
+   "text": "A weekend with no homework."
+  },
+  {
+   "id": "a301",
+   "text": "A giant squid at the beach."
+  },
+  {
+   "id": "a302",
+   "text": "A mermaid's comb that's just a fork."
+  },
+  {
+   "id": "a303",
+   "text": "Grandpa's world-famous chili."
+  },
+  {
+   "id": "a304",
+   "text": "An umbrella hat."
+  },
+  {
+   "id": "a305",
+   "text": "A sock that's always damp."
+  },
+  {
+   "id": "a306",
+   "text": "A pirate's map to the fridge."
+  }
+ ]
+}

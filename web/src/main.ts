@@ -5,7 +5,7 @@ import { fitDialogs } from "./dialogs";
 import { avatarColor, SuitCode, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, Player, PlayerView, Summary, TABLE, ZoneView } from "./protocol";
-import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
+import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, promptColors, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
 import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
@@ -81,8 +81,10 @@ let view: PlayerView | null = null;
 (globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card, { dark: theme.dark }); // and this, to check card art
 // A card by its short name ("AS", "10H", "RJ", "tee/eagle"), as core Store.cover lists them: tools/make-store.py draws covers with it.
 (globalThis as { jcCardSvg?: (code: string) => string }).jcCardSvg = (code) => code === "back" ? backSvg(theme.card) : faceSvg(
-  code.includes("/") ? { rank: "X", face: code } : code === "RJ" || code === "BJ" ? { rank: "JK", red: code === "RJ" }
-    : { rank: code.slice(0, -1), suit: code.slice(-1) as SuitCode, red: "HD".includes(code.slice(-1)) }, theme.card, { dark: theme.dark });
+  // A text card: "text/<kind>:<words>" (core Store.coverCard).
+  code.startsWith("text/") ? { face: code.slice(0, code.indexOf(":")), kind: code.slice(5, code.indexOf(":")), text: code.slice(code.indexOf(":") + 1) }
+  : code.includes("/") ? { rank: "X", face: code } : code === "RJ" || code === "BJ" ? { rank: "JK", red: code === "RJ" }
+    : { rank: code.slice(0, -1), suit: code.slice(-1) as SuitCode, red: "HD".includes(code.slice(-1)) }, theme.card, { dark: theme.dark, prompt: promptColors(theme) });
 let me = "";
 let selected = new Set<string>();
 let slots: Slot[] = [];
@@ -178,7 +180,8 @@ function zoneName(id: string): string | undefined {
 function describe(s: Slot): string {
   const c = s.card;
   let name = "Face-down card";
-  if (c.face) name = faceName(c.face);
+  if (c.text !== undefined) name = `${c.kind === "prompt" ? "Prompt" : "Answer"}: ${c.text.replace(/_{3,}/g, "blank")}`;
+  else if (c.face) name = faceName(c.face);
   else if (c.rank === "JK") name = c.red ? "Red joker" : "Black joker";
   else if (c.rank) {
     const r = ({ A: "Ace", J: "Jack", Q: "Queen", K: "King" } as Record<string, string>)[c.rank] ?? c.rank;
@@ -226,7 +229,10 @@ function drawGame() {
   if (!g) return;
   $("gameStatus").textContent = g.status;
   const hint = $("hint");
-  const text = prefs.hints && g.hint ? g.hint.text : "";
+  // Say What?: the answers picked out, read into the prompt, to read aloud.
+  const group = blanksGame() ? slots.find((x) => selected.has(x.key) && x.zone.startsWith("group:"))?.zone : undefined;
+  const sentence = group ? g.vars[`fill:${group.slice(6)}`] : undefined;
+  const text = sentence ? `\u201c${sentence}\u201d` : prefs.hints && g.hint ? g.hint.text : "";
   hint.hidden = !text;
   if (text && hint.dataset.text !== text) {
     hint.dataset.text = text;
@@ -324,6 +330,9 @@ function drawLabels() {
   }
   // Free play: the place for a new row of your area, and the strip of piles beyond this screen's grid.
   else if (free) drawFree(seats);
+  // Say What?: a place for each player's answers while they come in, numbers on the answers once turned over,
+  // and whose each one was once the judge has picked.
+  else if (blanksGame()) drawBlanks(seats);
   // A pack's own zones: their names above them (yours and the shared ones; others' are small at their seats).
   else for (const [id, r] of areas.extra) {
     const zv = z(id);
@@ -357,7 +366,7 @@ function drawLabels() {
     el.className = "seat" + (away ? " away" : "") + (passTo === p.id || turn ? " target" : "");
     el.append(avatar(p.emoji, p.color, i));
     const t = document.createElement("span");
-    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name}${word === undefined && golfGame() ? "" : ` · ${word ?? n}`}${score}${away ? " · away" : ""}`;
+    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name}${word === undefined && (golfGame() || blanksGame()) ? "" : ` · ${word ?? n}`}${score}${away ? " · away" : ""}`;
     el.append(t);
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
@@ -389,6 +398,37 @@ function drawLabels() {
   const wl = $("waitingLine");
   wl.textContent = [watching, w.length ? `Waiting: ${w.map((p) => p.name).join(", ")}` : ""].filter((x) => x).join("  ·  ");
   wl.hidden = !wl.textContent;
+}
+
+function drawBlanks(seats: HTMLElement) {
+  if (!view?.game || !areas) return;
+  const g = view.game;
+  const name = (id?: string) => id === me ? "You" : view!.players.find((p) => p.id === id)?.name ?? "Someone";
+  const tag = (text: string, r: Rect, cls = "") => {
+    const d = document.createElement("div");
+    d.className = "seat zone-label" + cls;
+    d.textContent = text;
+    d.style.transform = `translate(${r.x}px, ${r.y - 19}px)`;
+    d.style.maxWidth = `${Math.max(r.w, 60)}px`;
+    seats.appendChild(d);
+  };
+  for (const [id, r] of areas.extra) {
+    if (id.startsWith("played:")) {
+      const pid = id.slice(7);
+      const n = view.zones.find((z) => z.id === id)?.cards.length ?? 0;
+      const o = document.createElement("div");
+      o.className = "outline zone-outline";
+      o.style.transform = `translate(${r.x}px, ${r.y}px)`;
+      o.style.width = `${r.w}px`; o.style.height = `${r.h}px`;
+      if (n === 0) seats.appendChild(o);
+      tag(name(pid), r);
+    } else if (id.startsWith("group:")) {
+      const k = id.slice(6);
+      const who = g.vars[`who:${k}`];
+      const won = g.vars.won === k;
+      tag(who ? `${won ? "★ " : ""}${name(who)}` : k, r, won ? " target" : "");
+    }
+  }
 }
 
 /**
@@ -635,6 +675,8 @@ function draggable(s: Slot) {
   if (s.zone === handId(me) || s.zone === TABLE) return true;
   // Free play: any pile's cards, and those in your own area.
   if (areas?.grid && tableZone(s.zone)) return true;
+  // Say What?: anyone may tap an answer that's been turned over, to read it out (the judge then picks it).
+  if (blanksGame() && s.zone.startsWith("group:")) return true;
   // Golf: your grid cards take taps (a press starts there); dropped anywhere, they go back.
   if (golfGame() && s.zone === `grid:${me}`) return true;
   // A card the game lets you play from elsewhere (Bridge: the declarer plays dummy's cards).
@@ -683,7 +725,7 @@ $("cards").addEventListener("pointermove", (e) => {
 
 /** The other player whose seat a card from [s] would be given to if dropped with its center at (cx, cy). */
 function seatAt(s: Slot, cx: number, cy: number): string | undefined {
-  if (!areas || (s.zone !== handId(me) && s.zone !== TABLE && !(areas.grid && tableZone(s.zone)))) return undefined;
+  if (!areas || blanksGame() || (s.zone !== handId(me) && s.zone !== TABLE && !(areas.grid && tableZone(s.zone)))) return undefined;
   const m = areas.cardW * 0.18;
   for (const [pid, r] of areas.seats) if (pid !== me && near(cx, cy, r, m)) return pid;
   return undefined;
@@ -727,6 +769,7 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
     return { type: "move", by: me, cards: runOf(s).map((x) => x.card.id!), to };
   }
   if (golfGame()) return golfDrop(s, cx, cy);
+  if (blanksGame()) return blanksDrop(s, cx, cy);
   if (areas.grid) return freeDrop(s, cx, cy);
   const hand = handId(me);
   const m = areas.cardW * 0.35;
@@ -746,6 +789,19 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (to === s.zone && (index === undefined || index === s.index)) return null;
   if (s.zone === DECK && s.card.id === undefined) return to === DECK ? null : { type: "draw", by: me, from: DECK, to };
   return { type: "move", by: me, ...ref([s.key]), to, index };
+}
+
+/**
+ * Say What?: an answer from your hand dropped in the middle is played (after any you played already); one of your
+ * played answers dropped back on your hand is taken back. Anything else goes back where it was.
+ */
+function blanksDrop(s: Slot, cx: number, cy: number): Action | null {
+  if (!areas || s.card.id === undefined) return null;
+  const inHand = near(cx, cy, areas.hand, areas.cardW * 0.2);
+  const mid = areas.extra.get("drop");
+  if (s.zone === handId(me) && mid && !inHand && near(cx, cy, mid, 0)) return { type: "move", by: me, cards: [s.card.id], to: `played:${me}` };
+  if (s.zone === `played:${me}` && inHand) return { type: "move", by: me, cards: [s.card.id], to: handId(me) };
+  return null;
 }
 
 /** Whether a free-play place is taken by a pile other than [except]. */
@@ -927,6 +983,7 @@ addEventListener("pointerdown", (e) => {
 addEventListener("keydown", (e) => { if (e.key === "Escape") $("pileMenu").hidden = true; });
 
 const golfGame = () => view?.game?.vars.layout === "golf";
+const blanksGame = () => view?.game?.vars.layout === "blanks";
 
 /** Golf: your card onto one of your grid cards swaps it in, onto the discard pile throws it away; a pile's top card onto your grid or your card's place takes it. */
 function golfDrop(s: Slot, cx: number, cy: number): Action | null {
@@ -970,6 +1027,15 @@ function tap(s: Slot) {
   }
   if (s.zone === DECK) { act({ type: "draw", by: me, from: DECK, to: handId(me) }); return; }
   if (s.zone === DISCARD) { act({ type: "move", by: me, ...ref([s.key]), to: handId(me) }); return; }
+  // Say What?: a tap on an answer turned over picks out its whole group (tap again to let go).
+  if (blanksGame() && s.zone.startsWith("group:")) {
+    const keys = slots.filter((x) => x.zone === s.zone).map((x) => x.key);
+    const on = selected.has(s.key);
+    selected.clear();
+    if (!on) keys.forEach((k) => selected.add(k));
+    draw();
+    return;
+  }
   // Selection stays in one zone.
   for (const k of [...selected]) if (slots.find((x) => x.key === k)?.zone !== s.zone) selected.delete(k);
   if (selected.has(s.key)) selected.delete(s.key); else selected.add(s.key);

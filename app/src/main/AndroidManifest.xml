@@ -6,6 +6,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- The turn alert "buzz" and other vibrations (Feel.buzz); a normal permission, granted at install. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- The connectedDevice foreground service type needs one of these; mDNS (Phase 2) needs multicast anyway. -->
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />

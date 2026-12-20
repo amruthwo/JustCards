@@ -35,8 +35,14 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-/** What a face shows; null rank means a back. [face] names a card from a deck file (tarot, Switcheroo). */
-data class Face(val rank: Rank?, val suit: Suit?, val red: Boolean, val face: String? = null, val back: String? = null)
+/**
+ * What a face shows; null rank means a back. [face] names a card from a deck file (tarot, Switcheroo). A text card
+ * (Say What?) has its words in [text], its [kind] ("prompt" or "answer") and, for a prompt, [pick] when given.
+ */
+data class Face(
+    val rank: Rank?, val suit: Suit?, val red: Boolean, val face: String? = null, val back: String? = null,
+    val text: String? = null, val kind: String? = null, val pick: Int? = null,
+)
 
 /**
  * Draws cards from design/cards.json, in card units (the geometry's width x height) scaled to the canvas.
@@ -78,6 +84,7 @@ class CardPainter(
                         if (r == null) drawBack() else translate(r.left - g.border / 2, r.top - g.border / 2) { drawBack(r.width + g.border, r.height + g.border, pack.radius(it = ref)) }
                     }
                 }
+                f.text != null -> drawText(f)
                 f.face?.startsWith("pack/") == true -> pack.drawFace(this, f.face)
                 f.face?.startsWith("tarot/") == true -> drawTarot(f.face)
                 f.face?.startsWith("switch/") == true -> drawSwitch(f.face)
@@ -115,6 +122,113 @@ class CardPainter(
         translate(x - w * sx / 2, baseline - layout.firstBaseline * k) {
             scale(k * sx, k, Offset.Zero) { drawText(layout) }
         }
+    }
+
+    // ---- Text cards (Say What?) ----
+
+    private val promptFill = hex(theme.ui.primaryContainer); private val promptInk = hex(theme.ui.onPrimaryContainer)
+    private val brandFont = io.github.amruthwo.justcards.ui.JcType.brand
+
+    /** A run of a line: words or a blank, at x (card units from TEXT.x) and w wide. */
+    private class Piece(val text: String?, val x: Float, val w: Float)
+    private class Fitted(val size: Float, val lines: List<List<Piece>>)
+    private val fitted = HashMap<String, Fitted>()
+    private val ems = HashMap<String, Float>()
+
+    /** A string's width in ems of the brand font at [weight] (independent of the screen's density). */
+    private fun DrawScope.em(t: String, weight: Int): Float = ems.getOrPut("$weight|$t") {
+        measurer.measure(t, TextStyle(fontFamily = brandFont, fontWeight = FontWeight(weight), fontSize = 100.sp)).size.width / 100.sp.toPx()
+    }
+
+    /** Mirrors textTokens in web/src/cards.ts: words, parts after a hyphen (joined), and long words cut when [split]. */
+    private fun DrawScope.tokens(text: String, size: Float, weight: Int, split: Boolean): List<Pair<String, Boolean>> {
+        val out = mutableListOf<Pair<String, Boolean>>()
+        for (word in text.split(Regex("\\s+")).filter { it.isNotEmpty() }) {
+            word.split(Regex("(?<=-)(?=.)")).forEachIndexed { k, part ->
+                if (split && !BLANK.containsMatchIn(part) && em(part, weight) * size > TEXT.w) {
+                    var cur = ""; var first = true
+                    for (ch in part) {
+                        if (cur.isNotEmpty() && em("$cur$ch-", weight) * size > TEXT.w) { out += "$cur-" to (!first || k > 0); first = false; cur = ch.toString() } else cur += ch
+                    }
+                    out += cur to (!first || k > 0)
+                } else out += part to (k > 0)
+            }
+        }
+        return out
+    }
+
+    /** Mirrors wrapText in web/src/cards.ts. */
+    private fun DrawScope.wrap(text: String, size: Float, weight: Int, split: Boolean): List<List<Piece>>? {
+        val space = em(" ", weight) * size
+        val lines = mutableListOf<List<Piece>>()
+        var line = mutableListOf<Piece>(); var x = 0f
+        for ((word, join) in tokens(text, size, weight, split)) {
+            val parts = mutableListOf<Piece>()
+            var wx = 0f; var at = 0
+            for (m in BLANK.findAll(word)) {
+                if (m.range.first > at) { val t = word.substring(at, m.range.first); val w = em(t, weight) * size; parts += Piece(t, wx, w); wx += w }
+                parts += Piece(null, wx, size * TEXT.blankEm); wx += size * TEXT.blankEm
+                at = m.range.last + 1
+            }
+            if (at < word.length) { val t = word.substring(at); val w = em(t, weight) * size; parts += Piece(t, wx, w); wx += w }
+            if (wx > TEXT.w) return null
+            val gap = if (join) 0f else space
+            if (line.isNotEmpty() && x + gap + wx > TEXT.w) { lines += line; line = mutableListOf(); x = 0f }
+            val base = if (line.isNotEmpty()) x + gap else 0f
+            for (p in parts) line += Piece(p.text, base + p.x, p.w)
+            x = base + wx
+        }
+        if (line.isNotEmpty()) lines += line
+        return lines
+    }
+
+    /** Mirrors fitText in web/src/cards.ts: whole words down to TEXT.keep, then breaking long words, down to TEXT.min. */
+    private fun DrawScope.fit(text: String, weight: Int): Fitted = fitted.getOrPut("$weight|$text") {
+        fun fits(sz: Float, split: Boolean) = wrap(text, sz, weight, split)?.takeIf { it.size * sz * TEXT.line <= TEXT.bottom - TEXT.top }
+        var sz = TEXT.max
+        while (sz >= TEXT.keep) { fits(sz, false)?.let { return@getOrPut Fitted(sz, it) }; sz -= TEXT.step }
+        sz = TEXT.max
+        while (sz >= TEXT.min) { fits(sz, true)?.let { return@getOrPut Fitted(sz, it) }; sz -= TEXT.step }
+        Fitted(TEXT.min, wrap(text, TEXT.min, weight, true).orEmpty())
+    }
+
+    private fun DrawScope.words(t: String, x: Float, baseline: Float, size: Float, weight: Int, color: Color, alpha: Float = 1f) {
+        val layout = measurer.measure(t, TextStyle(fontFamily = brandFont, fontWeight = FontWeight(weight), fontSize = 100.sp, color = color.copy(alpha = alpha)))
+        val k = size / 100.sp.toPx()
+        translate(x, baseline - layout.firstBaseline * k) { scale(k, k, Offset.Zero) { drawText(layout) } }
+    }
+
+    /**
+     * A text card: a prompt on the theme's primary container color with each blank as a rounded slot, or an answer on
+     * the card's paper, in JC Flex; a speech-bubble mark and "Say What?" at the foot ("PICK 2" in its place on a prompt
+     * that takes more than one). Mirrors textCardSvg in web/src/cards.ts.
+     */
+    private fun DrawScope.drawText(f: Face) {
+        val prompt = f.kind == "prompt"
+        val fill = if (prompt) promptFill else face
+        val inkC = if (prompt) promptInk else ink
+        val weight = if (prompt) 800 else 600
+        val text = f.text.orEmpty()
+        cardShape(fill)
+        val fitText = fit(text, weight)
+        val size = fitText.size
+        fitText.lines.forEachIndexed { i, ln ->
+            val y = TEXT.top + size * (0.9f + i * TEXT.line)
+            for (p in ln) {
+                if (p.text == null) drawRoundRect(inkC.copy(alpha = 0.22f), Offset(TEXT.x + p.x, y - size * 0.72f), Size(p.w, size * 0.86f), CornerRadius(size * 0.43f))
+                else words(p.text, TEXT.x + p.x, y, size, weight, inkC)
+            }
+        }
+        val m = TEXT.mark; val mx = TEXT.markX; val my = TEXT.markY
+        val markC = inkC.copy(alpha = 0.75f)
+        drawRoundRect(markC, Offset(mx, my), Size(m, m * 0.74f), CornerRadius(m * 0.3f))
+        drawPath(Path().apply { moveTo(mx + m * 0.22f, my + m * 0.68f); relativeLineTo(-m * 0.06f, m * 0.3f); relativeLineTo(m * 0.32f, -m * 0.3f); close() }, markC)
+        val picks = (f.pick ?: BLANK.findAll(text).count().coerceAtLeast(1)).coerceIn(1, 3)
+        if (prompt && picks > 1) {
+            drawRoundRect(inkC, Offset(TEXT.brandX, my - 4f), Size(84f, 30f), CornerRadius(15f))
+            val t = "PICK $picks"
+            words(t, TEXT.brandX + 42f - em(t, 800) * 18f / 2, my + 17f, 18f, 800, fill)
+        } else words("Say What?", TEXT.brandX, TEXT.brandY, TEXT.brand, 800, inkC, 0.75f)
     }
 
     private fun DrawScope.corner(f: Face, color: Color) {
@@ -353,3 +467,15 @@ private object LARGE {
     const val centreBaseline = 200f; const val centreRank = 118f; const val centreWidth = 112f
     const val centrePipY = 250f; const val centrePip = 76f
 }
+
+private val BLANK = Regex("_{3,}")
+
+/**
+ * Text card geometry and sizes, in card units (250 x 350). The same numbers are in web/src/cards.ts (TEXT): change both.
+ */
+private object TEXT {
+    const val x = 20f; const val w = 210f; const val top = 30f; const val bottom = 286f
+    const val max = 40f; const val keep = 32f; const val min = 20f; const val step = 2f; const val line = 1.18f; const val blankEm = 2.4f
+    const val markX = 20f; const val markY = 306f; const val mark = 24f; const val brandX = 52f; const val brandY = 326f; const val brand = 19f
+}
+

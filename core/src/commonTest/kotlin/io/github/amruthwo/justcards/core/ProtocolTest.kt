@@ -53,6 +53,11 @@ class ProtocolTest {
         val card = Wire.json.encodeToString(CardView.serializer(), CardView(true, 4, Rank.TEN, Suit.HEARTS, true))
         assertEquals("""{"up":true,"id":4,"rank":"10","suit":"H","red":true}""", card)
         assertEquals("""{"up":false}""", Wire.json.encodeToString(CardView.serializer(), CardView(false)))
+        // Text cards (protocol 5): words, kind and (only when given) pick.
+        assertEquals("""{"up":true,"id":9,"rank":"X","face":"text/prompt","text":"Pick ____.","kind":"prompt"}""",
+            Wire.json.encodeToString(CardView.serializer(), CardView(true, 9, Rank.SPECIAL, null, null, "text/prompt", text = "Pick ____.", kind = "prompt")).replace(",\"red\":null", ""))
+        val seen = Views.of(GameState(0, 1, 1, mapOf(0 to TextCards.prompt(0, "Hi ____.", pick = 2)), listOf(Zone("t", ZoneKind.TABLE, Visibility.PUBLIC, ZoneLayout.STACK, cards = listOf(Placed(0, true)))), emptyList()), null)
+        assertEquals(CardView(true, 0, Rank.SPECIAL, null, false, "text/prompt", text = "Hi ____.", kind = "prompt", pick = 2), seen.zones.single().cards.single())
     }
 
     @Test

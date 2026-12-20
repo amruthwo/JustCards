@@ -16,7 +16,7 @@ class StoreTest {
             assertTrue(g.id in Store.since, "${g.id} has no version in Store.since")
             val cover = Store.cover(g.id)
             assertEquals(3, cover.size, "${g.id}: three cover cards")
-            for (c in cover) assertTrue(c in known, "${g.id}: no deck has the card $c")
+            for (c in cover) assertTrue(c in known || Store.coverCard(c)?.text?.isNotBlank() == true, "${g.id}: no deck has the card $c")
         }
         assertTrue(Store.since.keys.all { id -> Games.all.any { it.id == id } }, "Store.since names a game that isn't built in")
     }
@@ -33,5 +33,13 @@ class StoreTest {
         assertEquals(Games.all.size, e.size)
         assertTrue(e.first { it.id == "golf" }.solo)
         assertTrue(!e.first { it.id == "bridge" }.solo)
+    }
+
+    @Test
+    fun gamesAfterTheLibraryStartAreAddOns() {
+        // Every built-in game is from 0.5.0 or older (new games are packs); a later one would be an add-on.
+        assertTrue(Games.all.none { Store.addOn(it.id) })
+        assertEquals(Games.all.size, Store.listed(Games.all, emptySet()).size)
+        assertEquals("text/prompt", Store.coverCard("text/prompt:Hello ____.")?.face)
     }
 }

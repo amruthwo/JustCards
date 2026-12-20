@@ -1,0 +1,109 @@
+# Third expansion (After Dark decks for Say What?, adults only).
+# Text from Cards Against Humanity (CC BY-NC-SA 2.0, cardsagainsthumanity.com), as listed at
+# https://mdsc.info/dropbox/cah/. Not endorsed by Cards Against Humanity, LLC.
+# One card per line. Blanks are 3+ underscores; '(pick N)' after a prompt asks for N answers.
+# tools/make-text-packs.py builds the gallery pack from this file.
+
+== Prompts ==
+In the seventh circle of Hell, sinners must endure ____ for all eternity.
+Call the law offices of Goldstein & Goldstein, because no one should have to tolerate ____ in the workplace.
+After months of practice with ____, I think I’m finally ready for ____.
+A successful job interview begins with a firm handshake and ends with ____.
+When you get right down to it, ____ is just ____.
+To prepare for his upcoming role, Daniel Day-Lewis immersed himself in the world of ____.
+Lovin’ you is easy ’cause you’re ____.
+Turns out that ____-Man was neither the hero we needed nor wanted.
+Finally! A service that delivers ____ right to your door.
+My life is ruled by a vicious cycle of ____ and ____.
+As part of his daily regimen, Anderson Cooper sets aside 15 minutes for ____.
+My gym teacher got fired for adding ____ to the obstacle course.
+The blind date was going horribly until we discovered our shared interest in ____.
+Money can’t buy me love, but it can buy me ____.
+Having problems with ____? Try ____!
+____. Awesome in theory, kind of a mess in practice.
+With enough time and pressure, ____ will turn into ____.
+As part of his contract, Prince won’t perform without ____ in his dressing room.
+I’m not like the rest of you. I’m too rich and busy for ____.
+And what did you bring for show and tell?
+Listen, son. If you want to get involved with ____, I won’t stop you. Just steer clear of ____.
+____: Hours of fun. Easy to use. Perfect for ____!
+During high school I never really fit in until I found ____ club.
+What left this stain on my couch?
+Hey baby, come back to my place and I’ll show you ____.
+
+== Answers ==
+That ass.
+Having sex on top of a pizza.
+Three months in the hole.
+Nothing.
+Indescribable loneliness.
+A botched circumcision.
+Shutting the fuck up.
+An ass disaster.
+The Land of Chocolate.
+The primal, ball-slapping sex your parents are having right now.
+All my friends dying.
+Slapping a racist old lady.
+A cat video so cute that your eyes roll back and your spine slides out of your anus.
+Putting an entire peanut buter and jelly sandwich into the VCR.
+A lamprey swimming up the toilet and latching onto your taint.
+Cock.
+Spending lots of money.
+Jumping out at people.
+A cop who is also a dog.
+Some douche with an acoustic guitar.
+A black male in his early 20s, last seen wearing a hoodie.
+Dying alone and in pain.
+Flying robots that kill people.
+Mufasa’s death scene.
+Gay aliens.
+A greased-up Matthew McConaughey.
+Bill Clinton, naked on a bearskin rug with a saxophone.
+The way white people is.
+An unstoppable wave of fire ants.
+Demonic possession.
+Reverse cowgirl.
+Not contributing to society in any meaningful way.
+The Harlem Globetrotters.
+The Quesadilla Explosion Salad from Chili’s.
+An all-midget production of Shakespeare’s Richard III.
+Vomiting mid-blowjob.
+Actually getting shot, for real.
+Screaming like a maniac.
+My manservant, Claude.
+Not having sex.
+The moist, demanding chasm of his mouth.
+Having shotguns for legs.
+Vietnam flashbacks.
+Filling every orifice with butterscotch pudding.
+Letting everyone down.
+Running naked through a mall, pissing and shitting everywhere.
+Unlimited soup, salad, and breadsticks.
+A spontaneous conga line.
+Warm, velvety muppet sex.
+Crying into the pages of Sylvia Plath.
+A vagina that leads to another dimension.
+Self-flagellation.
+Velcro.
+Disco fever.
+The systematic destruction of an entire people and their way of life.
+A PowerPoint presentation.
+Getting your dick stuck in a Chinese finger trap with another dick.
+Samuel L. Jackson.
+A surprising amount of hair.
+Fisting.
+A boo-boo.
+Eating Tom Selleck’s mustache to gain his powers.
+The thin veneer of situational causality that underlies porn.
+Going around punching people.
+Roland the Farter, flatulist to the king.
+Girls that always be textin’.
+The entire Internet.
+A pile of squirming bodies.
+Blowing some dudes in an alley.
+Some kind of bird-man.
+Buying the right pants to be cool.
+Drinking ten 5-hour ENERGYs to get fifty continuous hours of energy.
+Chugging a lava lamp.
+Blood farts.
+Sneezing, farting, and coming at the same time.

@@ -1,0 +1,109 @@
+# Second expansion (After Dark decks for Say What?, adults only).
+# Text from Cards Against Humanity (CC BY-NC-SA 2.0, cardsagainsthumanity.com), as listed at
+# https://mdsc.info/dropbox/cah/. Not endorsed by Cards Against Humanity, LLC.
+# One card per line. Blanks are 3+ underscores; '(pick N)' after a prompt asks for N answers.
+# tools/make-text-packs.py builds the gallery pack from this file.
+
+== Prompts ==
+During his midlife crisis, my dad got really into ____.
+Next time on Dr. Phil: How to talk to your child about ____.
+I went from ____ to ____, all thanks to ____.
+____ would be woefully incomplete without ____.
+Only two things in life are certain: death and ____.
+Members of New York's social elite are paying thousands of dollars just to experience ____.
+My new favorite porn star is Joey "____" McGee.
+Everyone down on the ground! We don't want to hurt anyone. We're just here for ____.
+This month's Cosmo: "Spice up your sex life by bringing ____ into the bedroom."
+Before I run for president, I must destroy all evidence of my involvement with ____.
+The healing process began when I joined a support group for victims of ____.
+Little Miss Muffet Sat on a tuffet, Eating her curds and ____.
+This is your captain speaking. Fasten your seatbelts and prepare for ____.
+The votes are in, and the new high school mascot is ____.
+If God didn't want us to enjoy ____, he wouldn't have given us ____.
+In his newest and most difficult stunt, David Blaine must escape from ____.
+Charades was ruined for me forever when my mom had to act out ____.
+My country, 'tis of thee, sweet land of ____.
+The Five Stages of Grief: denial, anger, bargaining, ____, acceptance.
+Before ____, all we had was ____.
+After months of debate, the Occupy Wall Street General Assembly could only agree on "More ____!"
+My mom freaked out when she looked at my browser history and found ____.com/____.
+Tonight on 20/20: What you don't know about ____ could kill you.
+I spent my whole life working toward ____, only to have it ruined by ____.
+You haven't truly lived until you've experienced ____ and ____ at the same time.
+
+== Answers ==
+A bigger, blacker dick.
+Upgrading homeless people to mobile hotspots.
+Mild autism.
+The mere concept of Applebee's.
+Wearing an octopus for a hat.
+Nunchuck moves.
+A sad fat dragon with no friends.
+An unhinged ferris wheel rolling toward the sea.
+Whipping a disobedient slave.
+Catastrophic urethral trauma.
+Living in a trashcan.
+An ether-soaked rag.
+Hillary Clinton's death stare.
+The corporations.
+A sweet spaceship.
+Existing.
+A magic hippie love cloud.
+A 55-gallon drum of lube.
+A piñata full of scorpions.
+Fuck Mountain.
+Special musical guest, Cher.
+Mooing.
+Survivor's guilt.
+The human body.
+Swiftly achieving orgasm.
+Getting hilariously gang-banged by the Blue Man Group.
+Boris the Soviet Love Hammer.
+Daddy's belt.
+Jeff Goldblum.
+The grey nutrient broth that sustains Mitt Romney.
+Me.
+Making a friend.
+Tiny nipples.
+Double penetration.
+A soulful rendition of "Ol' Man River."
+Oncoming traffic.
+Weapons-grade plutonium.
+Intimacy problems.
+A dollop of sour cream.
+Some really fucked-up shit.
+A sweaty, panting leather daddy.
+A slightly shittier parallel universe.
+Subduing a grizzly bear and making her your wife.
+Spring break!
+My first kill.
+Rising from the grave.
+Being awesome at sex.
+Graphic violence, adult language, and some sexual content.
+The mixing of the races.
+Dining with cardboard cutouts of the cast of "Friends."
+Fetal alcohol syndrome.
+Taking a man's eyes and balls out and putting his eyes where his balls go and then his balls in the eye holes.
+Another shot of morphine.
+The day the birds attacked.
+Scrotal frostbite.
+Beefin' over turf.
+One Ring to rule them all.
+All of this blood.
+A squadron of moles wearing aviator goggles.
+Grandpa's ashes.
+Loki, the trickster god.
+Bullshit.
+Basic human decency.
+Whining like a little bitch.
+Pretty Pretty Princess Dress-Up Board Game®.
+A Burmese tiger pit.
+Pumping out a baby every nine months.
+The new Radiohead album.
+Death by Steven Seagal.
+Tongue.
+An army of skeletons.
+The Google.
+Finding Waldo.
+A man in yoga pants with a ponytail and feather earrings.
+Power.

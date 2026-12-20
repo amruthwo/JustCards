@@ -104,7 +104,7 @@ object Gallery {
         try {
             if (conn.responseCode != 200) throw IllegalStateException("House of Cards answered ${conn.responseCode}.")
             conn.inputStream.use { s ->
-                val b = s.readNBytes(max + 1)
+                val b = s.readUpTo(max + 1)
                 if (b.size > max) throw IllegalStateException("The download is too big.")
                 return b
             }

@@ -6,6 +6,8 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import io.github.amruthwo.justcards.Settings
+import io.github.amruthwo.justcards.core.BlanksGame
+import io.github.amruthwo.justcards.core.pack.Packs
 import io.github.amruthwo.justcards.core.Nudges
 import io.github.amruthwo.justcards.core.Action
 import io.github.amruthwo.justcards.core.Bots
@@ -116,7 +118,11 @@ object HostTable {
         val seats = Bots.fill(game, ordered, Settings.tableSize(game))
         // Free play: a saved layout if one is chosen, else an empty table with the chosen deck.
         start = if (game === Freestyle) Settings.chosenLayout()?.let { Layouts.start(seed, seats, it.copy(deck = Settings.freeDeck.value)) }
-            ?: FreePlay.table(seed, seats, Settings.freeDeck.value) else game.setup(seed, seats)
+            ?: FreePlay.table(seed, seats, Settings.freeDeck.value) else if (game is BlanksGame) {
+                // Fill-in-the-blank games: the points to win and the decks mixed in, chosen in the game list.
+                val mix = if (game.parts.mix) Packs.mix(Settings.blanksMix(game), game) else null
+                game.withGoal(game.setup(seed, seats, mix), Settings.blanksGoal(game))
+            } else game.setup(seed, seats)
         actions.clear()
         _table.value = Table(start)
         save()

@@ -1,0 +1,407 @@
+{
+ "id": "cards",
+ "name": "After Dark: Second expansion",
+ "kind": "text",
+ "cards": [
+  {
+   "id": "p1",
+   "text": "During his midlife crisis, my dad got really into ____."
+  },
+  {
+   "id": "p2",
+   "text": "Next time on Dr. Phil: How to talk to your child about ____."
+  },
+  {
+   "id": "p3",
+   "text": "I went from ____ to ____, all thanks to ____."
+  },
+  {
+   "id": "p4",
+   "text": "____ would be woefully incomplete without ____."
+  },
+  {
+   "id": "p5",
+   "text": "Only two things in life are certain: death and ____."
+  },
+  {
+   "id": "p6",
+   "text": "Members of New York's social elite are paying thousands of dollars just to experience ____."
+  },
+  {
+   "id": "p7",
+   "text": "My new favorite porn star is Joey \"____\" McGee."
+  },
+  {
+   "id": "p8",
+   "text": "Everyone down on the ground! We don't want to hurt anyone. We're just here for ____."
+  },
+  {
+   "id": "p9",
+   "text": "This month's Cosmo: \"Spice up your sex life by bringing ____ into the bedroom.\""
+  },
+  {
+   "id": "p10",
+   "text": "Before I run for president, I must destroy all evidence of my involvement with ____."
+  },
+  {
+   "id": "p11",
+   "text": "The healing process began when I joined a support group for victims of ____."
+  },
+  {
+   "id": "p12",
+   "text": "Little Miss Muffet Sat on a tuffet, Eating her curds and ____."
+  },
+  {
+   "id": "p13",
+   "text": "This is your captain speaking. Fasten your seatbelts and prepare for ____."
+  },
+  {
+   "id": "p14",
+   "text": "The votes are in, and the new high school mascot is ____."
+  },
+  {
+   "id": "p15",
+   "text": "If God didn't want us to enjoy ____, he wouldn't have given us ____."
+  },
+  {
+   "id": "p16",
+   "text": "In his newest and most difficult stunt, David Blaine must escape from ____."
+  },
+  {
+   "id": "p17",
+   "text": "Charades was ruined for me forever when my mom had to act out ____."
+  },
+  {
+   "id": "p18",
+   "text": "My country, 'tis of thee, sweet land of ____."
+  },
+  {
+   "id": "p19",
+   "text": "The Five Stages of Grief: denial, anger, bargaining, ____, acceptance."
+  },
+  {
+   "id": "p20",
+   "text": "Before ____, all we had was ____."
+  },
+  {
+   "id": "p21",
+   "text": "After months of debate, the Occupy Wall Street General Assembly could only agree on \"More ____!\""
+  },
+  {
+   "id": "p22",
+   "text": "My mom freaked out when she looked at my browser history and found ____.com/____."
+  },
+  {
+   "id": "p23",
+   "text": "Tonight on 20/20: What you don't know about ____ could kill you."
+  },
+  {
+   "id": "p24",
+   "text": "I spent my whole life working toward ____, only to have it ruined by ____."
+  },
+  {
+   "id": "p25",
+   "text": "You haven't truly lived until you've experienced ____ and ____ at the same time."
+  },
+  {
+   "id": "a1",
+   "text": "A bigger, blacker dick."
+  },
+  {
+   "id": "a2",
+   "text": "Upgrading homeless people to mobile hotspots."
+  },
+  {
+   "id": "a3",
+   "text": "Mild autism."
+  },
+  {
+   "id": "a4",
+   "text": "The mere concept of Applebee's."
+  },
+  {
+   "id": "a5",
+   "text": "Wearing an octopus for a hat."
+  },
+  {
+   "id": "a6",
+   "text": "Nunchuck moves."
+  },
+  {
+   "id": "a7",
+   "text": "A sad fat dragon with no friends."
+  },
+  {
+   "id": "a8",
+   "text": "An unhinged ferris wheel rolling toward the sea."
+  },
+  {
+   "id": "a9",
+   "text": "Whipping a disobedient slave."
+  },
+  {
+   "id": "a10",
+   "text": "Catastrophic urethral trauma."
+  },
+  {
+   "id": "a11",
+   "text": "Living in a trashcan."
+  },
+  {
+   "id": "a12",
+   "text": "An ether-soaked rag."
+  },
+  {
+   "id": "a13",
+   "text": "Hillary Clinton's death stare."
+  },
+  {
+   "id": "a14",
+   "text": "The corporations."
+  },
+  {
+   "id": "a15",
+   "text": "A sweet spaceship."
+  },
+  {
+   "id": "a16",
+   "text": "Existing."
+  },
+  {
+   "id": "a17",
+   "text": "A magic hippie love cloud."
+  },
+  {
+   "id": "a18",
+   "text": "A 55-gallon drum of lube."
+  },
+  {
+   "id": "a19",
+   "text": "A piñata full of scorpions."
+  },
+  {
+   "id": "a20",
+   "text": "Fuck Mountain."
+  },
+  {
+   "id": "a21",
+   "text": "Special musical guest, Cher."
+  },
+  {
+   "id": "a22",
+   "text": "Mooing."
+  },
+  {
+   "id": "a23",
+   "text": "Survivor's guilt."
+  },
+  {
+   "id": "a24",
+   "text": "The human body."
+  },
+  {
+   "id": "a25",
+   "text": "Swiftly achieving orgasm."
+  },
+  {
+   "id": "a26",
+   "text": "Getting hilariously gang-banged by the Blue Man Group."
+  },
+  {
+   "id": "a27",
+   "text": "Boris the Soviet Love Hammer."
+  },
+  {
+   "id": "a28",
+   "text": "Daddy's belt."
+  },
+  {
+   "id": "a29",
+   "text": "Jeff Goldblum."
+  },
+  {
+   "id": "a30",
+   "text": "The grey nutrient broth that sustains Mitt Romney."
+  },
+  {
+   "id": "a31",
+   "text": "Me."
+  },
+  {
+   "id": "a32",
+   "text": "Making a friend."
+  },
+  {
+   "id": "a33",
+   "text": "Tiny nipples."
+  },
+  {
+   "id": "a34",
+   "text": "Double penetration."
+  },
+  {
+   "id": "a35",
+   "text": "A soulful rendition of \"Ol' Man River.\""
+  },
+  {
+   "id": "a36",
+   "text": "Oncoming traffic."
+  },
+  {
+   "id": "a37",
+   "text": "Weapons-grade plutonium."
+  },
+  {
+   "id": "a38",
+   "text": "Intimacy problems."
+  },
+  {
+   "id": "a39",
+   "text": "A dollop of sour cream."
+  },
+  {
+   "id": "a40",
+   "text": "Some really fucked-up shit."
+  },
+  {
+   "id": "a41",
+   "text": "A sweaty, panting leather daddy."
+  },
+  {
+   "id": "a42",
+   "text": "A slightly shittier parallel universe."
+  },
+  {
+   "id": "a43",
+   "text": "Subduing a grizzly bear and making her your wife."
+  },
+  {
+   "id": "a44",
+   "text": "Spring break!"
+  },
+  {
+   "id": "a45",
+   "text": "My first kill."
+  },
+  {
+   "id": "a46",
+   "text": "Rising from the grave."
+  },
+  {
+   "id": "a47",
+   "text": "Being awesome at sex."
+  },
+  {
+   "id": "a48",
+   "text": "Graphic violence, adult language, and some sexual content."
+  },
+  {
+   "id": "a49",
+   "text": "The mixing of the races."
+  },
+  {
+   "id": "a50",
+   "text": "Dining with cardboard cutouts of the cast of \"Friends.\""
+  },
+  {
+   "id": "a51",
+   "text": "Fetal alcohol syndrome."
+  },
+  {
+   "id": "a52",
+   "text": "Taking a man's eyes and balls out and putting his eyes where his balls go and then his balls in the eye holes."
+  },
+  {
+   "id": "a53",
+   "text": "Another shot of morphine."
+  },
+  {
+   "id": "a54",
+   "text": "The day the birds attacked."
+  },
+  {
+   "id": "a55",
+   "text": "Scrotal frostbite."
+  },
+  {
+   "id": "a56",
+   "text": "Beefin' over turf."
+  },
+  {
+   "id": "a57",
+   "text": "One Ring to rule them all."
+  },
+  {
+   "id": "a58",
+   "text": "All of this blood."
+  },
+  {
+   "id": "a59",
+   "text": "A squadron of moles wearing aviator goggles."
+  },
+  {
+   "id": "a60",
+   "text": "Grandpa's ashes."
+  },
+  {
+   "id": "a61",
+   "text": "Loki, the trickster god."
+  },
+  {
+   "id": "a62",
+   "text": "Bullshit."
+  },
+  {
+   "id": "a63",
+   "text": "Basic human decency."
+  },
+  {
+   "id": "a64",
+   "text": "Whining like a little bitch."
+  },
+  {
+   "id": "a65",
+   "text": "Pretty Pretty Princess Dress-Up Board Game®."
+  },
+  {
+   "id": "a66",
+   "text": "A Burmese tiger pit."
+  },
+  {
+   "id": "a67",
+   "text": "Pumping out a baby every nine months."
+  },
+  {
+   "id": "a68",
+   "text": "The new Radiohead album."
+  },
+  {
+   "id": "a69",
+   "text": "Death by Steven Seagal."
+  },
+  {
+   "id": "a70",
+   "text": "Tongue."
+  },
+  {
+   "id": "a71",
+   "text": "An army of skeletons."
+  },
+  {
+   "id": "a72",
+   "text": "The Google."
+  },
+  {
+   "id": "a73",
+   "text": "Finding Waldo."
+  },
+  {
+   "id": "a74",
+   "text": "A man in yoga pants with a ponytail and feather earrings."
+  },
+  {
+   "id": "a75",
+   "text": "Power."
+  }
+ ]
+}

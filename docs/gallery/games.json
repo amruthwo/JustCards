@@ -15,7 +15,8 @@
     "AS",
     "KH"
    ],
-   "solo": false
+   "solo": false,
+   "addOn": false
   },
   {
    "id": "crazy-eights",
@@ -30,7 +31,8 @@
     "8H",
     "8S"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "switcheroo",
@@ -45,7 +47,8 @@
     "switch/wild",
     "switch/teal-skip"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "ladder-rummy",
@@ -60,7 +63,8 @@
     "RJ",
     "7D"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "go-fish",
@@ -75,7 +79,8 @@
     "4H",
     "4S"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "blackjack",
@@ -90,7 +95,8 @@
     "AS",
     "KH"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "holdem",
@@ -105,7 +111,8 @@
     "AH",
     "AS"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "draw",
@@ -120,7 +127,8 @@
     "JS",
     "QS"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "hearts",
@@ -135,7 +143,8 @@
     "QS",
     "AH"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "spades",
@@ -150,7 +159,8 @@
     "AS",
     "KS"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "euchre",
@@ -165,7 +175,8 @@
     "JH",
     "JD"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "bridge",
@@ -180,7 +191,8 @@
     "AC",
     "KC"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "oh-hell",
@@ -195,7 +207,8 @@
     "KH",
     "9S"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "king",
@@ -210,7 +223,8 @@
     "KH",
     "KS"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "cheat",
@@ -225,7 +239,8 @@
     "5D",
     "5S"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "president",
@@ -240,7 +255,8 @@
     "2S",
     "2H"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "old-maid",
@@ -255,7 +271,8 @@
     "QS",
     "QD"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "kings-corner",
@@ -270,7 +287,8 @@
     "KS",
     "QH"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "golf",
@@ -285,7 +303,8 @@
     "AS",
     "KC"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "tee-time",
@@ -300,7 +319,8 @@
     "tee/eagle",
     "tee/mulligan"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "klondike",
@@ -315,7 +335,8 @@
     "KH",
     "QS"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "freecell",
@@ -330,7 +351,8 @@
     "AC",
     "3C"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "spider",
@@ -345,7 +367,8 @@
     "KS",
     "JS"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "tarot-reading",
@@ -360,7 +383,8 @@
     "tarot/major-0",
     "tarot/major-19"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   },
   {
    "id": "french-tarot",
@@ -375,7 +399,8 @@
     "tarot/major-21",
     "tarot/cups-knight"
    ],
-   "solo": true
+   "solo": true,
+   "addOn": false
   }
  ]
 }

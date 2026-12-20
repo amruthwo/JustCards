@@ -205,3 +205,8 @@ for folder in sorted(os.listdir(OUT)):
     m = json.load(open(mp, encoding="utf-8"))
     m["thumbnail"] = "thumb.webp"
     write(folder, "manifest.json", m)
+
+# Say What? is written from design/say-what.txt by its own tool.
+import subprocess  # noqa: E402
+subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-say-what.py")], check=True)
+subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-text-packs.py")], check=True)

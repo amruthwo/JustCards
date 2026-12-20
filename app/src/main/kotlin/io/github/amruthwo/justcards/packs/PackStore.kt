@@ -48,7 +48,7 @@ object PackStore {
     /** Reads [uri] (a file opened or shared from another app) and checks it, without adding it. */
     fun read(c: Context, uri: Uri): Incoming {
         val bytes = try {
-            c.contentResolver.openInputStream(uri)?.use { it.readNBytes((PackReader.MAX_PACK + 1).toInt()) } ?: return Incoming.Refused("That file couldn't be opened.")
+            c.contentResolver.openInputStream(uri)?.use { it.readUpTo((PackReader.MAX_PACK + 1).toInt()) } ?: return Incoming.Refused("That file couldn't be opened.")
         } catch (e: Exception) {
             Log.w(TAG, "Couldn't read $uri", e)
             return Incoming.Refused("That file couldn't be opened.")

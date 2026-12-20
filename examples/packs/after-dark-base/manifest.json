@@ -1,0 +1,25 @@
+{
+ "format": "1.2",
+ "kind": "deck",
+ "id": "justcards.after-dark-base",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "After Dark: Base set",
+ "summary": "The base set of the party game everyone knows: crude, rude and adults only. 114 prompts and 540 answers to mix into Say What?.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC-BY-NC-SA-2.0",
+ "audience": "adults",
+ "tags": [
+  "party",
+  "words",
+  "say-what"
+ ],
+ "requires": [
+  "cards:text@1"
+ ],
+ "thumbnail": "thumb.webp"
+}

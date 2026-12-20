@@ -2,7 +2,7 @@
 // Wire types. These mirror core/.../Protocol.kt, Views.kt and Actions.kt; ProtocolTest.jsonShapeIsStable pins the JSON.
 import type { SuitCode } from "./design";
 
-export const PROTOCOL_VERSION = 4;
+export const PROTOCOL_VERSION = 5;
 export const CLOSE_REPLACED = 4000;
 export const CLOSE_REMOVED = 4001;
 /** The host stopped hosting and forgot the players: don't reconnect until the person asks to. */
@@ -12,7 +12,11 @@ export type Rank = "A" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" | "10" | 
 export type ZoneKind = "deck" | "discard" | "hand" | "table";
 
 /** A card as you see it: no id, rank or suit when you aren't allowed to see its face. */
-export interface CardView { up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean; face?: string; back?: string }
+export interface CardView {
+  up: boolean; id?: number; rank?: Rank; suit?: SuitCode; red?: boolean; face?: string; back?: string;
+  /** A text card (protocol 5): its words, "prompt" or "answer", and how many answers a prompt takes when that isn't its blanks. */
+  text?: string; kind?: string; pick?: number;
+}
 /** [vars] (protocol 4, free play): "cell" ("col,row" on the grid), "look" (stack, row, column), "land" (up, down). */
 export interface ZoneView { id: string; kind: ZoneKind; layout: string; visibility: string; owner?: string; cards: CardView[]; vars?: Record<string, string> }
 export interface Player { id: string; name: string; emoji: string; color: number }

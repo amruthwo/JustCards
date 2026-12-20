@@ -1,0 +1,13 @@
+{
+ "mode": "rules",
+ "template": "blanks@1",
+ "decks": [],
+ "parts": {
+  "prompts": "family-prompts",
+  "answers": "family-answers",
+  "hand": 10,
+  "goal": 7,
+  "swap": 1,
+  "mix": true
+ }
+}

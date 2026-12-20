@@ -53,6 +53,19 @@ object Settings {
     val freeLayout: StateFlow<String?> = _freeLayout.asStateFlow()
     /** The chosen layout, if it still exists. */
     fun chosenLayout() = _freeLayout.value?.let { id -> _layouts.value.firstOrNull { it.id == id } }
+    private val _added = MutableStateFlow<Set<String>>(emptySet())
+    /** Games added from House of Cards (games after 0.5.0 are listed only once added; see core Store.listed). */
+    val added: StateFlow<Set<String>> = _added.asStateFlow()
+    fun setAdded(id: String, on: Boolean) {
+        val next = if (on) _added.value + id else _added.value - id
+        _added.value = next
+        prefs.edit().putStringSet("added", next).apply()
+    }
+    /** Fill-in-the-blank games: points to win for [game] (0 = keep playing), and the text decks mixed in. */
+    fun blanksGoal(game: io.github.amruthwo.justcards.core.BlanksGame): Int = prefs.getInt("goal:${game.id}", game.parts.goal)
+    fun setBlanksGoal(game: io.github.amruthwo.justcards.core.BlanksGame, v: Int) { prefs.edit().putInt("goal:${game.id}", v).apply() }
+    fun blanksMix(game: io.github.amruthwo.justcards.core.BlanksGame): Set<String> = prefs.getStringSet("mix:${game.id}", emptySet())?.toSet().orEmpty()
+    fun setBlanksMix(game: io.github.amruthwo.justcards.core.BlanksGame, v: Set<String>) { prefs.edit().putStringSet("mix:${game.id}", v).apply() }
     private val _gameSort = MutableStateFlow("group")
     /** How the game list is ordered: "group", "name" or "players". */
     val gameSort: StateFlow<String> = _gameSort.asStateFlow()
@@ -103,6 +116,7 @@ object Settings {
         _rotation.value = runCatching { io.github.amruthwo.justcards.core.Rotation.valueOf(prefs.getString("rotation", "STAY")!!) }.getOrDefault(io.github.amruthwo.justcards.core.Rotation.STAY)
         _seatLimit.value = prefs.getInt("seatLimit", 0)
         _gameSort.value = prefs.getString("gameSort", "group") ?: "group"
+        _added.value = prefs.getStringSet("added", emptySet())?.toSet().orEmpty()
         _freeDeck.value = prefs.getString("freeDeck", "standard") ?: "standard"
         _layouts.value = io.github.amruthwo.justcards.core.Layouts.decode(prefs.getString("layouts", null))
         _freeLayout.value = prefs.getString("freeLayout", null)?.takeIf { id -> _layouts.value.any { it.id == id } }

@@ -96,7 +96,8 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
     fun deck(): DrawDeck = DrawDeck(
         deck.id, deck.name.get(lang, fallback), deck.shape,
         builtinOr(deck.back, "the deck's back") { face(it, null, "the deck's back") },
-        deck.cards.map { card(it) },
+        // A text deck's cards are drawn from their words (TextCards), not from faces.
+        if (deck.text) emptyList() else deck.cards.map { card(it) },
     )
 
     private fun builtinOr(face: JsonObject, where: String, f: (JsonObject) -> DrawFace): DrawFace? =
@@ -113,7 +114,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
                 else -> suits.getValue(s).let { sd -> deck.symbols.getValue(sd.symbol).let { DrawCorner(label, path = it.path, viewBox = it.viewBox, colour = sd.color) } }
             }
         }
-        return DrawCard(c.id, cardName(c), corner, face(c.face, c, where), c.back?.let { b -> builtinOr(b, "$where back") { face(it, c, "$where back") } })
+        return DrawCard(c.id, cardName(c), corner, face(c.face ?: throw PackError("$where needs a face"), c, where), c.back?.let { b -> builtinOr(b, "$where back") { face(it, c, "$where back") } })
     }
 
     private fun cornerLabel(c: CardDef): String? = c.label ?: c.rank?.let { r ->
@@ -122,6 +123,7 @@ class Faces(private val deck: DeckDef, private val images: Map<String, ImageInfo
 
     fun cardName(c: CardDef): String {
         c.name?.let { return it.get(lang, fallback) }
+        c.text?.let { return it }
         if (c.rank == "joker") return "Joker"
         // A rank the deck defines itself is named by the deck (or its label), even if its id is a standard one.
         val r = c.rank?.let { ranks[it]?.let { d -> d.name?.get(lang, fallback) ?: d.label } ?: STANDARD_RANK_NAMES[it] ?: it }

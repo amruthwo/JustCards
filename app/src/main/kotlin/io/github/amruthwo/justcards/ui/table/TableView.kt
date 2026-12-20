@@ -170,7 +170,7 @@ fun TableView(
         val turnOrder = state.players.indexOfFirst { it.id == me }.let { i -> if (i < 0) state.players else state.players.drop(i + 1) + state.players.take(i) }
             .map { it.id }.let { if (ccw) it.reversed() else it }
         // Over the hand, the hand opens a gap that follows the finger; elsewhere the preview shows where the card goes.
-        val handGap = held?.takeIf { game?.vars?.get("layout") != "golf" }?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
+        val handGap = held?.takeIf { game?.vars?.get("layout") != "golf" && game?.vars?.get("layout") != "blanks" }?.let { (hid, c) -> if (inHandArea(c, areas)) hid to layout.gapAt(state, hid, c.x) else null }
         val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
         // While a card is held over another player's seat, their label says it will be given to them.
         val passTarget = (pending as? Action.Move)?.to?.takeIf { it.startsWith("hand:") && it != GameState.handId(me) }?.removePrefix("hand:")
@@ -182,6 +182,8 @@ fun TableView(
         val latestActions by rememberUpdatedState(actions)
         // Golf: taps on your grid swap or turn cards; your card's place has an outline (GolfGame, TableLayout.golf).
         val golf = game?.vars?.get("layout") == "golf"
+        // Say What?: the hand is a grid, the middle takes your answers (TableLayout.blanks); labels are its own.
+        val blanks = game?.vars?.get("layout") == "blanks"
         val onTable = hex(theme.ui.onTable)
         val line = hex(theme.table.line)
 
@@ -197,7 +199,10 @@ fun TableView(
             if (golf && areas.hand.width > 0f) drawRoundRect(line, areas.hand.topLeft, areas.hand.size, r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
             // Free play: the place for a new row of your area.
             areas.newRow?.let { (_, nr) -> drawRoundRect(line.copy(alpha = 0.6f), nr.topLeft, nr.size, r, style = Stroke(1.5.dp.toPx(), pathEffect = dash)) }
-            if (!golf && areas.grid == null) for ((zid, er) in areas.extra) {
+            // Say What?: an outline where each answer that hasn't come in yet will go.
+            if (blanks) for ((zid, er) in areas.extra) if (zid.startsWith("played:") && state.zone(zid)?.cards?.isEmpty() == true)
+                drawRoundRect(line.copy(alpha = 0.7f), er.topLeft, Size(min(er.width, er.height / Design.tokens.layout.cardAspect), er.height), r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+            if (!golf && !blanks && areas.grid == null) for ((zid, er) in areas.extra) {
                 val z = state.zone(zid) ?: continue
                 if (z.owner != null && z.owner != me) continue
                 // Kings in the Corner: a pile's area also covers its cascade; outline one card's place.
@@ -227,7 +232,21 @@ fun TableView(
         // A pack's zones: their names above them (game vars "zones": "pile=Pile;tokens=Tokens").
         val zoneNames = game?.vars?.get("zones")?.split(";")?.mapNotNull { kv -> kv.split("=").takeIf { it.size == 2 }?.let { it[0] to it[1] } }?.toMap().orEmpty()
         if (golf && areas.hand.width > 0f) Label("Your card", areas.hand, onTable)
-        if (game?.vars?.get("layout") != "corners" && !golf && areas.grid == null) for ((zid, er) in areas.extra) {
+        // Say What?: whose answer goes where while they come in; the group numbers once turned over, then whose each was.
+        if (blanks) for ((zid, er) in areas.extra) {
+            val tag = Rect(er.left, er.top - 26 * density.density, er.right, er.top - 26 * density.density)
+            fun nameOf(pid: String?) = if (pid == me) "You" else state.players.firstOrNull { it.id == pid }?.name ?: "Someone"
+            when {
+                zid.startsWith("played:") -> Label(nameOf(zid.removePrefix("played:")), tag, onTable)
+                zid.startsWith("group:") -> {
+                    val k = zid.removePrefix("group:")
+                    val who = game?.vars?.get("who:$k")
+                    val won = game?.vars?.get("won") == k
+                    Label(if (who != null) (if (won) "★ " else "") + nameOf(who) else k, tag, onTable)
+                }
+            }
+        }
+        if (game?.vars?.get("layout") != "corners" && !golf && !blanks && areas.grid == null) for ((zid, er) in areas.extra) {
             val z = state.zone(zid) ?: continue
             if (z.owner != null && z.owner != me) continue
             val name = zoneNames[zid.substringBefore(":")] ?: zid.substringBefore(":")
@@ -245,7 +264,7 @@ fun TableView(
             val turn = game?.turn == pid
             // A game's own word for the seat (a blackjack total and result) takes the place of the card count.
             val badge = game?.badges?.get(pid)
-            val text = "${if (turn) "▶ " else ""}${p.name}${if (badge == null && golf) "" else " · ${badge ?: n}"}$score${if (!online) " · away" else ""}"
+            val text = "${if (turn) "▶ " else ""}${p.name}${if (badge == null && (golf || blanks)) "" else " · ${badge ?: n}"}$score${if (!online) " · away" else ""}"
             val target = passTarget == pid || turn
             val ring = areas.ringText > 0f
             val dragged = seatDrag?.takeIf { it.first == pid }?.second ?: Offset.Zero
@@ -396,7 +415,7 @@ fun TableView(
             val visible = Views.canSee(zone, placed, me)
             val backRef = io.github.amruthwo.justcards.core.Masker.backOf(card)
             val backFace = Face(null, null, false, back = backRef)
-            val face = if (visible) Face(card.rank, card.suit, card.red, card.face) else backFace
+            val face = if (visible) Face(card.rank, card.suit, card.red, card.face, text = card.text, kind = card.kind, pick = card.pick) else backFace
 
             val pos = remember { Animatable(Offset(slot.x, slot.y), Offset.VectorConverter) }
             val rot = remember { Animatable(slot.rotation) }
@@ -548,6 +567,7 @@ fun TableView(
                                         return@detectDragGestures
                                     }
                                     val next = if (golf) golfDrop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = null }
+                                    else if (blanks) blanksDrop(id, s, centre, latestAreas, me).also { preview = it }
                                     else if (inHandArea(centre, latestAreas)) {
                                         val at = layout.gapAt(latestState, id, centre.x).roundToInt()
                                         preview = null
@@ -629,6 +649,16 @@ private fun golfDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: M
 private fun inHandArea(centre: Offset, a: TableAreas) = centre.y > a.hand.top + a.handWidth * 0.25f
 
 /** Turns a drag that ended with the card's center at [centre] into an action, or null if nothing should happen. */
+/** Say What?: a card from your hand dropped in the middle is played; one of yours from the middle dropped on your hand comes back. Mirrors blanksDrop in main.ts. */
+private fun blanksDrop(id: Int, from: Slot, centre: Offset, a: TableAreas, me: String): Action? {
+    val hand = GameState.handId(me)
+    val inHand = a.hand.inflate(a.handWidth * 0.2f).contains(centre)
+    val mid = a.extra["drop"]
+    if (from.zone == hand && mid != null && !inHand && mid.contains(centre)) return Action.Move(me, listOf(id), "played:$me")
+    if (from.zone == "played:$me" && inHand) return Action.Move(me, listOf(id), hand)
+    return null
+}
+
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {
     if (a.grid != null) return freeDrop(id, from, centre, s, slots, a, me)
     val hand = GameState.handId(me)

@@ -1,0 +1,424 @@
+# Say What? family deck
+#
+# The built-in deck for Say What?, written for Just Cards (GPL-3.0-or-later, like the rest of the app).
+# For a mixed table: kids, parents, grandparents. Silly, never mean, nothing grown-up.
+#
+# How this file works (edit it freely; the app reads it when it is built):
+# - Lines starting with # are notes, and blank lines are skipped.
+# - Prompts go under "== Prompts ==", answers under "== Answers ==", one card per line, at most 200 characters.
+# - A blank is three or more underscores: ____ . A prompt takes as many answers as it has blanks (at most 3).
+#   A prompt with no blank takes one answer. Add "(pick 2)" at the end of a line to ask for more.
+# - Answers are things that fit any blank: start with a capital letter and end with a period. When the app reads an
+#   answer into a sentence it drops the period, and words like "a" and "the" go lower case.
+
+== Prompts ==
+
+Grandma's secret ingredient: ____.
+The school play this year is about ____.
+What's that smell? ____.
+I can't come to school today because of ____.
+The new playground has a slide, some swings and ____.
+The dog ate ____.
+Breaking news: scientists discover ____ on the moon.
+My secret superpower is ____.
+What did the cat drag in this time? ____.
+The worst thing to find in your sandwich: ____.
+Coming soon to a cinema near you: ____, the movie.
+Dad's new hobby is ____.
+The tooth fairy left ____ under my pillow.
+The best part of any birthday party is ____.
+____: it's what's for dinner.
+My invention will change the world: ____.
+Our family road trip was ruined by ____.
+The secret to a happy life is ____.
+What's in the box? ____.
+My teacher would be very surprised to learn about ____.
+The museum's newest exhibit: ____.
+I asked for a pony and got ____.
+Nobody expected the wedding cake to look like ____.
+The pirate's treasure chest was full of ____.
+Today's weather: sunny, with a chance of ____.
+The robot's first words were "Please give me ____."
+Wizard school taught me one useful spell: ____.
+Why is the baby giggling? ____.
+The most popular animal at the zoo is now ____.
+I blew out my candles, made a wish, and got ____.
+What woke me up at three in the morning? ____.
+____ is the reason I'm late.
+The brave knight set out on a quest to find ____.
+My hamster's diary says: "Today I saw ____."
+On the first day of camp, I unpacked ____.
+The library has a whole shelf about ____.
+The ice cream shop's new flavor: ____.
+If you hold a seashell to your ear, you can hear ____.
+The haunted house turned out to be ____.
+Grandpa's favorite story is the one about ____.
+The aliens came all the way to Earth looking for ____.
+A good name for a boat: ____.
+The talent show was won by ____.
+House rule number one: no ____ at the dinner table.
+What's hiding under my bed? ____.
+The best thing about Mondays: ____.
+For my science project, I'm studying ____.
+The dragon sleeps on a pile of ____.
+Today in gym class we practiced ____.
+I'm not sleepy, I'm just thinking about ____.
+Fun fact: penguins can't get enough of ____.
+The genie gave me three wishes, and I used one on ____.
+My snowman came to life and asked for ____.
+The family group chat has been quiet ever since ____.
+Scientists agree: the best snack in the world is ____.
+It's not a party until someone brings ____.
+The princess kissed the frog, and it turned into ____.
+The mystery of the missing socks is solved: ____.
+Lost: ____. If found, please return to the front desk.
+The title of my life story: ____.
+Our new class pet is ____.
+Never feed ____ to the goldfish.
+The spaceship ran out of fuel, so we used ____.
+My fortune cookie said: "Beware of ____."
+By royal order, every home must now have ____.
+I taught my dog to fetch ____.
+The best way to win an argument: ____.
+The castle's moat is full of ____.
+Never go camping without ____.
+The secret ingredient in the school lunch: ____.
+Our neighbor's garden gnome has been replaced by ____.
+A good excuse for not doing my chores: ____.
+My first ever job was ____.
+The detective's only clue: ____.
+At the bottom of the swimming pool, we found ____.
+Why did the chicken cross the road? ____.
+Every superhero has a weakness. Mine is ____.
+Tonight's bedtime story: The Tale of ____.
+The magician reached into his hat and pulled out ____.
+The sleepover went wild when someone brought ____.
+The volcano erupted, and out came ____.
+In the future, cars will run on ____.
+The official sport of our family: ____.
+The perfect present for a grandparent: ____.
+What's that noise coming from the attic? ____.
+I'd like to thank the academy, my parents and ____.
+The mayor has promised that every citizen will get ____.
+The class photo was ruined by ____.
+My parents said I can't have a phone until I stop ____.
+Things that are better with sprinkles: ____.
+____ and ____: best friends forever.
+I traded ____ for ____. Worst deal ever.
+My two biggest fears: ____ and ____.
+Step one: ____. Step two: ____. Step three: become famous!
+The new game show: ____ against ____.
+When life gives you ____, make ____.
+The recipe needs ____, but all we had was ____.
+The wizard waved his wand and turned ____ into ____.
+If I ruled the world, there would be more ____ and less ____.
+I packed my backpack with ____, ____ and a banana.
+
+== Answers ==
+
+A very confused penguin.
+Grandma's false teeth.
+A sock with a hole in it.
+A pancake shaped like a dinosaur.
+Dad's dance moves.
+Too much glitter.
+A suspiciously quiet toddler.
+The world's longest burp.
+A goat in a raincoat.
+Cold spaghetti.
+A sneeze that lasted three days.
+My little brother's science experiment.
+An unusually polite crocodile.
+Forty-seven rubber ducks.
+The last slice of pizza.
+A haunted vacuum cleaner.
+Socks with sandals.
+A llama with a fancy haircut.
+The smell of wet dog.
+A sandwich that's mostly mustard.
+Uncle Bernard's magic tricks.
+A bucket of slime.
+Breakfast for dinner.
+A hamster on a tiny skateboard.
+An extremely loud kazoo.
+Mom's secret cookie stash.
+A cat who thinks it's a dog.
+Pajamas with feet.
+A very small horse.
+A castle made of cheese.
+Running into a glass door.
+The squeaky step on the stairs.
+An octopus wearing eight mittens.
+Bubble wrap.
+A ghost who is afraid of the dark.
+Tickling.
+A mountain of mashed potatoes.
+A sloth in a hurry.
+Forgetting the words to the national anthem.
+A unicorn with hiccups.
+Spinach stuck in your teeth.
+The neighbor's very loud rooster.
+A broccoli forest.
+A wizard who can't find his glasses.
+Wearing your shirt inside out all day.
+A trampoline on the roof.
+A dragon with a cold.
+Grandpa's snoring.
+An emergency supply of marshmallows.
+Licking a frozen pole.
+A robot who only speaks in rhymes.
+A worm named Kevin.
+Too many balloons.
+A toilet that sings.
+An enormous pickle.
+Getting lost in a corn maze.
+The class hamster's great escape.
+A shark who's a vegetarian.
+A really bad haircut.
+Homework that the dog actually ate.
+A carousel of angry geese.
+Stepping on a toy brick in bare feet.
+A volcano made of baking soda.
+A bear who loves to knit.
+Chocolate pudding everywhere.
+An alarm clock that won't stop.
+A pirate with a parrot that won't stop talking.
+A kangaroo with an empty pocket.
+Belly button fluff.
+A giant cardboard box.
+A snail race.
+A piano falling from the sky.
+The world's smelliest cheese.
+A frog in a top hat.
+Accidentally calling the teacher "Mom".
+Dancing like nobody's watching.
+A runaway shopping cart.
+A cupcake the size of a car.
+A seagull that stole my fries.
+A sock puppet with an attitude.
+The tooth fairy's day off.
+A snowball fight in July.
+Twelve cats in a trench coat.
+A zebra with no stripes.
+A burrito the size of a baby.
+A trumpet solo at the worst moment.
+A slug in my shoe.
+Three raccoons pretending to be a person.
+The longest line in the world.
+A homemade time machine.
+A grumpy garden gnome.
+Jelly in my hair.
+The floor is lava.
+A bathtub full of spaghetti.
+A walrus with a mustache.
+A dinosaur in a tutu.
+Hiccups that won't go away.
+Eating soup with a fork.
+A rubber chicken.
+The mystery meat.
+An umbrella that only works indoors.
+A squirrel with a plan.
+Riding a bicycle backwards.
+A talking toaster.
+A frisbee that never comes back.
+A snowman with a sunburn.
+Flip-flops in the snow.
+A spoonful of mayonnaise.
+A cow on a trampoline.
+A penguin in a bow tie.
+The great pillow fort of last summer.
+A tiny wizard hat.
+Tripping over nothing.
+A whole bag of jellybeans.
+The last puzzle piece.
+A moose in the kitchen.
+Underwear on the head.
+Bad jokes from Dad.
+A dog who can open the fridge.
+A juggling chicken.
+A pumpkin that's way too big.
+Thirty-two scoops of ice cream.
+A swamp monster with good manners.
+An invisible friend named Steve.
+A banana peel at the top of the stairs.
+A giraffe stuck in an elevator.
+A very serious meeting of ducks.
+The leftovers from last Tuesday.
+Ketchup on everything.
+A ninja who's terrible at hiding.
+A tap-dancing turtle.
+Fifty-seven paper airplanes.
+A hedgehog at a balloon party.
+A secret handshake that takes ten minutes.
+A beard made of whipped cream.
+A wobbly tooth.
+A mermaid who can't swim.
+A pirate ship in the bathtub.
+A drum set for my baby sister.
+A boomerang that keeps coming back.
+The crunchy bit at the edge of the lasagna.
+A dragon who's scared of mice.
+The world's tallest sandcastle.
+A grandmother on a skateboard.
+A cookie jar alarm.
+Sneezing on the birthday cake.
+A suitcase full of frogs.
+Monster trucks.
+A rainbow-colored poodle.
+A lemonade stand that sells only lemons.
+A bus full of clowns.
+An extremely fancy hat.
+A pet rock.
+Burnt toast.
+A wizard's beard caught in a door.
+Elevator music.
+A haunted teddy bear.
+A cactus that wants a hug.
+A sandwich with no bread.
+The world's slowest snail.
+A box of mysterious buttons.
+Somebody's dirty gym socks.
+A goldfish with big dreams.
+An avalanche of laundry.
+A wet willy.
+The loudest sneeze in history.
+A party hat for a hippo.
+A giant inflatable flamingo.
+Noodles up the nose.
+A very sticky floor.
+A castle in the clouds.
+Stinky feet.
+A grandmother who is a karate expert.
+A sock monkey army.
+An elephant on roller skates.
+Waking up with a mustache drawn on your face.
+A suspicious puddle.
+A tuba.
+A hairy caterpillar.
+A treehouse with a hot tub.
+The emergency chocolate.
+A pigeon with a briefcase.
+An owl who stays up too late.
+A basket of very small kittens.
+Mud pies.
+A crown made of french fries.
+A pirate's peg leg.
+A bouncy castle in a thunderstorm.
+A skunk at a picnic.
+Pineapple on pizza.
+A purple cow.
+A teacher with eyes in the back of her head.
+A spaghetti mustache.
+A potato with a face.
+The tickle monster.
+A haunted lunchbox.
+A hamster wheel for humans.
+A wizard duel.
+A bowl of cereal with orange juice instead of milk.
+A goat that eats homework.
+A pair of googly eyes.
+Grandma's knitted sweaters.
+A family of raccoons in the attic.
+A carrot nose.
+A surprise snow day.
+A trombone in the library.
+A tiny tea party.
+A frozen pea.
+A very fluffy dog.
+A smelly old boot.
+A lifetime supply of bubblegum.
+A chicken nugget shaped like a country.
+A rocket made of cardboard.
+A blanket fort.
+Two left shoes.
+The ice cream truck song.
+A bear with a toothache.
+A slice of cake from 1987.
+A long nap.
+A hot air balloon.
+The noise a duck makes when it's sad.
+A secret door behind the bookcase.
+A fridge full of pickles.
+An extremely long hot dog.
+A sneaky ninja cat.
+A grumpy old wizard.
+A frog prince who's actually just a frog.
+A mustache for every day of the week.
+The underside of a school desk.
+A cloud that looks like a sheep.
+The sound of somebody eating chips.
+Pirate treasure that's just chocolate coins.
+A three-legged race.
+A koala who won't let go.
+Wearing a superhero cape to the grocery store.
+A rubber duck the size of a boat.
+A box of crayons, but they're all brown.
+The world's biggest meatball.
+A dentist who loves candy.
+A disco ball.
+An unexpected tuba solo.
+Fish sticks and custard.
+A mailbox full of glitter.
+A camel with three humps.
+A pogo stick.
+A traffic cone.
+A clown car.
+Too many cooks.
+A bubble bath with sharks.
+Mom's "I'm not mad, I'm disappointed" face.
+A very dramatic cat.
+Soggy cereal.
+A forgotten lunchbox from last year.
+A sock drawer full of spiders.
+A dragon's birthday party.
+A pirate who gets seasick.
+The tallest stack of pancakes ever.
+A hamster that can do math.
+Fireworks in the kitchen.
+A squeaky shoe.
+A pillow that hums.
+A broom that flies, but only backwards.
+Cotton candy hair.
+A bubble that won't pop.
+The great cookie heist.
+A cheese that sings opera.
+A grandparent who texts in all capitals.
+A mysterious green goo.
+A goose that chases everybody.
+A puddle you didn't see.
+Brussels sprouts.
+A sandcastle that the tide took away.
+A very patient sloth.
+The robot uprising, but they're very polite about it.
+A lost glove on a fence.
+A wizard who only knows one spell.
+A cat stuck in a tree.
+Sticky fingers.
+A popcorn explosion.
+A singing birthday card that won't stop.
+A raccoon wearing a mask, which is just its face.
+A ladder to the moon.
+An octopus that plays the drums.
+A spoon.
+A small but angry chicken.
+A sock that ate the washing machine.
+A crown that's slightly too big.
+Being the only one dressed up for the costume party.
+A walk in the rain without an umbrella.
+A cardboard castle.
+A tooth stuck in an apple.
+A gingerbread house with a basement.
+A shoe full of sand.
+A dinosaur bone in the backyard.
+A dancing banana.
+A suspicious amount of cheese.
+A detective dog with a magnifying glass.
+Hot chocolate with too many marshmallows.
+A unicycle.
+A weekend with no homework.
+A giant squid at the beach.
+A mermaid's comb that's just a fork.
+Grandpa's world-famous chili.
+An umbrella hat.
+A sock that's always damp.
+A pirate's map to the fridge.

@@ -193,7 +193,7 @@ fun StoreScreen(onClose: () -> Unit) {
                 }
                 if (words.isEmpty() && kind.isEmpty()) {
                     // The shop window: shelves.
-                    shelf("new", "New in ${Store.newestVersion}", "Built in: update the app and they're there.".takeUnless { short }, pad) {
+                    shelf("new", "New in ${Store.newestVersion}", "Free with the app: Add puts them in your games.".takeUnless { short }, pad) {
                         items(Store.newest(), key = { it.id }) { g -> Tile(Item.BuiltIn(g), if (short) tile else tile * 1.25f, painter, felt, have, busy, canPlay, { open = it }, ::getPack) }
                     }
                     val packGames = packs.filter { it.kind == "game" }
@@ -320,7 +320,12 @@ private fun Tile(
 @Composable
 private fun Action(item: Item, have: (Gallery.Entry) -> Int?, busy: String?, compact: Boolean, getPack: (Gallery.Entry) -> Unit) {
     when (item) {
-        is Item.BuiltIn -> Text("Included · Free", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+        is Item.BuiltIn -> if (Store.addOn(item.g.id)) {
+            // Games after 0.5.0 come with the app but stay off the game list until added here.
+            val added by Settings.added.collectAsState()
+            if (item.g.id in added) OutlinedButton(onClick = { Settings.setAdded(item.g.id, false) }) { Text("Remove") }
+            else FilledTonalButton(onClick = { Settings.setAdded(item.g.id, true) }) { Text("Add") }
+        } else Text("Included · Free", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
         is Item.Soon -> Text("Coming soon", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.tertiary)
         is Item.Pack -> {
             val h = have(item.p)
@@ -372,6 +377,7 @@ private fun Fan(cards: List<Face>, painter: CardPainter, felt: Color, modifier: 
 
 /** "AS", "10H", "RJ", or a face ("tarot/major-0"): as [io.github.amruthwo.justcards.core.Card.toString] writes them. */
 private fun faceOf(code: String): Face = when {
+    code.startsWith(io.github.amruthwo.justcards.core.TextCards.PREFIX) -> io.github.amruthwo.justcards.core.Store.coverCard(code)!!.let { Face(Rank.SPECIAL, null, false, it.face, text = it.text, kind = it.kind) }
     '/' in code -> Face(Rank.SPECIAL, null, false, code)
     code == "RJ" || code == "BJ" -> Face(Rank.JOKER, null, code == "RJ")
     else -> {
@@ -409,7 +415,8 @@ private fun Details(
                         is Item.Soon -> item.s.summary
                     }, style = MaterialTheme.typography.bodyMedium)
                     Text(when (item) {
-                        is Item.BuiltIn -> if (canPlay) "Free and already in the app. Play starts it at your table." else "Free and already in the app: open your table and pick it in Choose a game."
+                        is Item.BuiltIn -> if (Store.addOn(item.g.id)) "Free and in the app. Add puts it in Choose a game; Remove takes it off the list again."
+                            else if (canPlay) "Free and already in the app. Play starts it at your table." else "Free and already in the app: open your table and pick it in Choose a game."
                         is Item.Pack -> "Free. The pack is checked before it is added, and nothing in it can run."
                         is Item.Soon -> "Free, like everything here. It comes in a future update of the app."
                     }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -430,6 +437,15 @@ private fun Details(
         },
         confirmButton = {
             when {
+                item is Item.BuiltIn && Store.addOn(item.g.id) && item.g.id !in Settings.added.collectAsState().value -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Play adds it too.
+                    if (canPlay) OutlinedButton(onClick = { Settings.setAdded(item.g.id, true); play(item.g) }) { Text("Add and play") }
+                    Button(onClick = { Settings.setAdded(item.g.id, true) }) { Text("Add") }
+                }
+                item is Item.BuiltIn && Store.addOn(item.g.id) -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { Settings.setAdded(item.g.id, false) }) { Text("Remove") }
+                    if (canPlay) Button(onClick = { play(item.g) }) { Text("Play") }
+                }
                 item is Item.BuiltIn && canPlay -> Button(onClick = { play(item.g) }) { Text("Play") }
                 item is Item.Pack && !(have(item.p).let { it != null && it >= item.p.version }) -> Action(item, have, busy, compact = false, getPack = getPack)
                 else -> TextButton(onClick = onDismiss) { Text(if (item is Item.Soon) "Close" else "Done") }

@@ -23,3 +23,4 @@ Just-Cards-Plan.md
 
 # Spike result exports pulled from phones.
 spike-results/
+__pycache__/

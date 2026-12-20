@@ -235,12 +235,22 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         override fun holdDeck() { Feel.buzz(Feel.Buzz.TURN); askTable = true }
         override fun toggle(id: Int) {
             val zone = state.zoneOf(id)?.id
+            // Say What?: a tap on an answer turned over picks out its whole group (tap again to let go).
+            if (zone != null && zone.startsWith("group:") && table.game?.vars?.get("layout") == "blanks") {
+                val all = state.zone(zone)!!.cards.map { it.id }.toSet()
+                selected = if (id in selected) emptySet() else all
+                return
+            }
             // Selection stays within one zone: picking a table card clears hand picks and the other way round.
             val same = selected.filter { state.zoneOf(it)?.id == zone }.toSet()
             selected = if (id in same) same - id else same + id
         }
     }
     val inHand = selected.filter { state.zoneOf(it)?.id == GameState.handId(me) }
+    // Say What?: the answers picked out, read into the prompt, to read aloud (in place of the hint).
+    val readOut = table.game?.takeIf { it.vars["layout"] == "blanks" }?.let { g ->
+        selected.firstNotNullOfOrNull { state.zoneOf(it)?.id?.takeIf { z -> z.startsWith("group:") } }?.let { z -> g.vars["fill:${z.removePrefix("group:")}"] }
+    }?.let { "\u201c$it\u201d" }
     val onTable = selected.filter { state.zoneOf(it)?.let(::onTableZone) == true }
 
     JustCardsTheme(theme) {
@@ -334,7 +344,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                     }
                     RoundButton("?", "How to play", hex(theme.ui.onTable)) { showGuide = game.id }
                 }
-                if (hints) game.hint?.let { HintBubble(it.text, Modifier.padding(top = 4.dp, bottom = 2.dp)) }
+                (readOut ?: game.hint?.text?.takeIf { hints })?.let { HintBubble(it, Modifier.padding(top = 4.dp, bottom = 2.dp)) }
                 game.vars["reading"]?.let { ReadingPanel(it, hex(theme.ui.onTable), Modifier.padding(top = 6.dp)) }
             } else if (source.isHost && state.players.size >= 1 && table.last == null && state.seq == 0L) Row(m.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("No rules here.", Modifier.weight(1f), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium)
@@ -408,7 +418,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         SplitToolbar(menuEntries, vertical = true, actions = state.players.any { it.id == me } || game == null) {
                             actionButtons(Modifier.fillMaxWidth(), true)
                         }
-                        if (hints) game?.hint?.let { HintBubble(it.text, compact = true) }
+                        (readOut ?: game?.hint?.text?.takeIf { hints })?.let { HintBubble(it, compact = true) }
                     }
                 }
             } else Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -683,6 +693,8 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     Triple("Sound", sound, Settings::setSound), Triple("Vibration", haptics, Settings::setHaptics), Triple("Shake", shake, Settings::setShake),
                     Triple("Hints", hints, Settings::setHints), Triple("Four-color suits", fourColor, Settings::setFourColor),
                     Triple("Large print", Settings.largePrint.collectAsState().value, Settings::setLargePrint),
+                    // Also on the My packs page: packs rated for adults (games and the decks to mix in) stay hidden until this is on.
+                    Triple("Adult packs", Settings.adultPacks.collectAsState().value, Settings::setAdultPacks),
                     // This device as the table: no seat, everyone round the edge (also: hold the deck 5 seconds).
                     Triple("Use as the table", (if (source.isHost) !Settings.hostPlays.collectAsState().value else Settings.tableMode.collectAsState().value)) { on: Boolean -> setTable(source, on) },
                 ))
@@ -703,7 +715,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                 if (twoCol) {
                     ThemePicker(themeId)
                 }
-                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colors: clubs green, diamonds blue.",
+                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colors: clubs green, diamonds blue. Adult packs shows games and decks rated for adults.",
                     style = MaterialTheme.typography.bodySmall)
                 if (source.isHost) {
                     HorizontalDivider()
@@ -738,8 +750,9 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
     fun everyonePlays(g: Game) = (seated >= g.players.first || bots(g) > 0) && seated <= g.players.last
     val adult by Settings.adultPacks.collectAsState()
     val packs by io.github.amruthwo.justcards.packs.PackStore.packs.collectAsState()
-    val found = remember(query, fits, adult, packs, seated) {
-        Games.search(query).filter { !fits || everyonePlays(it) }
+    val added by Settings.added.collectAsState()
+    val found = remember(query, fits, adult, packs, seated, added) {
+        io.github.amruthwo.justcards.core.Store.listed(Games.search(query), added).filter { !fits || everyonePlays(it) }
             .filter { g -> adult || (g as? io.github.amruthwo.justcards.core.pack.CustomGame)?.pack?.manifest?.audience != "adults" }
     }
     val sections: List<Pair<String?, List<Game>>> = when (sort) {
@@ -802,6 +815,127 @@ private fun GamePicker(seated: Int, onDismiss: () -> Unit, guide: (Game) -> Unit
     )
 }
 
+/**
+ * Every choice for game [g] in one dialog, opened by the options button in its row: how many play (with computer
+ * players), a fill-in-the-blank game's points to win and decks, free play's deck and layout. All remembered per game.
+ */
+@Composable
+private fun GameOptionsDialog(g: Game, seated: Int, onDismiss: () -> Unit) {
+    JcDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("${g.name} options") },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                val sizes = io.github.amruthwo.justcards.core.Bots.sizes(g, seated)
+                if (sizes.count() > 1) {
+                    var size by remember { mutableStateOf(Settings.tableSize(g).coerceIn(sizes.first, sizes.last)) }
+                    Text("How many play", style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (n in sizes) FilterChip(n == maxOf(seated, size), { size = n; Settings.setTableSize(g, n) }, label = { Text("$n") })
+                    }
+                    val cpu = maxOf(seated, size) - seated
+                    Text(if (cpu > 0) "$seated at the table and $cpu computer ${if (cpu == 1) "player" else "players"}." else "Just the people at the table.",
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (g is io.github.amruthwo.justcards.core.BlanksGame) {
+                    var goal by remember { mutableStateOf(Settings.blanksGoal(g)) }
+                    Text("Points to win", style = MaterialTheme.typography.labelLarge)
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        for (n in io.github.amruthwo.justcards.core.Blanks.goals)
+                            FilterChip(n == goal, { goal = n; Settings.setBlanksGoal(g, n) }, label = { Text(if (n == 0) "Keep playing" else "$n") })
+                    }
+                    if (g.parts.mix) {
+                        Text("Decks to mix in", style = MaterialTheme.typography.labelLarge)
+                        val choices = blanksDeckChoices(g)
+                        if (choices.isEmpty()) Text("${g.name}'s own cards only. Get more decks in House of Cards (Get more), then tick them here." +
+                            if (!Settings.adultPacks.collectAsState().value) " Decks rated for adults show once Adult packs is on in Settings." else "",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else BlanksDeckList(g, choices)
+                    }
+                }
+                if (g === Freestyle) {
+                    val deck by Settings.freeDeck.collectAsState()
+                    Text("Deck", style = MaterialTheme.typography.labelLarge)
+                    for (d in remember { io.github.amruthwo.justcards.core.FreePlay.choices() }) Row(
+                        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable { Settings.setFreeDeck(d.id) }.padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        androidx.compose.material3.RadioButton(d.id == deck, null)
+                        Column { Text(d.name, style = MaterialTheme.typography.titleSmall); Text(d.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    }
+                    FreeLayoutChoice()
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
+    )
+}
+
+/** The text decks [g] can mix in: installed text decks from other packs, adult ones only when allowed. */
+@Composable
+private fun blanksDeckChoices(g: io.github.amruthwo.justcards.core.BlanksGame): List<io.github.amruthwo.justcards.core.pack.TextDeckChoice> {
+    val adult by Settings.adultPacks.collectAsState()
+    val packs by io.github.amruthwo.justcards.packs.PackStore.packs.collectAsState()
+    return remember(g.id, packs, adult) {
+        val own = io.github.amruthwo.justcards.core.pack.Packs.get(g.id.removePrefix("pack:"))?.id
+        io.github.amruthwo.justcards.core.pack.Packs.textDecks().filter { it.key.substringBefore("/") != own && (adult || !it.adults) }
+    }
+}
+
+/** Checkboxes for the decks [choices] to mix into [g], saved as they change. */
+@Composable
+private fun BlanksDeckList(g: io.github.amruthwo.justcards.core.BlanksGame, choices: List<io.github.amruthwo.justcards.core.pack.TextDeckChoice>) {
+    var mix by remember(g.id) { mutableStateOf(Settings.blanksMix(g)) }
+    Column {
+        for (c in choices) Row(
+            Modifier.fillMaxWidth().clip(MaterialTheme.shapes.medium).clickable {
+                mix = if (c.key in mix) mix - c.key else mix + c.key; Settings.setBlanksMix(g, mix)
+            }.padding(vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            androidx.compose.material3.Checkbox(c.key in mix, null)
+            Column(Modifier.weight(1f)) {
+                Text(c.name, style = MaterialTheme.typography.titleSmall)
+                Text(listOfNotNull(c.pack.takeIf { it != c.name }, "${c.prompts} prompts", "${c.answers} answers", "Adults".takeIf { c.adults }).joinToString(" · "),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+/**
+ * A fill-in-the-blank game's choices in the game list, remembered for each game: "Play to 7 points ▾" and, when the
+ * game lets the host mix decks, "Decks: Say What? + 2 more ▾", which lists every installed text deck to tick.
+ */
+@Composable
+private fun BlanksChoices(g: io.github.amruthwo.justcards.core.BlanksGame, ver: Int) {
+    Box {
+        var goal by remember(g.id, ver) { mutableStateOf(Settings.blanksGoal(g)) }
+        var goalMenu by remember { mutableStateOf(false) }
+        fun said(n: Int) = if (n == 0) "Keep playing" else "Play to $n points"
+        Text("${said(goal)} ▾", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.clickable { goalMenu = true }.semantics { contentDescription = "${said(goal)}. Change it"; role = Role.Button })
+        androidx.compose.material3.DropdownMenu(goalMenu, { goalMenu = false }) {
+            for (n in io.github.amruthwo.justcards.core.Blanks.goals) androidx.compose.material3.DropdownMenuItem(
+                text = { Text(if (n == 0) "Keep playing (no winner)" else "$n points") },
+                onClick = { goal = n; Settings.setBlanksGoal(g, n); goalMenu = false },
+                trailingIcon = if (n == goal) ({ Text("✓") }) else null,
+            )
+        }
+    }
+    if (!g.parts.mix) return
+    val choices = blanksDeckChoices(g)
+    if (choices.isEmpty()) return
+    var closed by remember { mutableStateOf(0) }
+    val mix = remember(g.id, ver, closed) { Settings.blanksMix(g) }
+    var open by remember { mutableStateOf(false) }
+    val on = choices.filter { it.key in mix }
+    val line = "Decks: ${g.name}" + when (on.size) { 0 -> " only"; 1 -> " + ${on[0].name}"; else -> " + ${on.size} more" }
+    Text("$line ▾", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 2,
+        modifier = Modifier.clickable { open = true }.semantics { contentDescription = "$line. Change the decks"; role = Role.Button })
+    if (open) GameOptionsDialog(g, 0) { open = false; closed++ }
+}
+
 /** One compact row in the game list: name, who plays, how-to-play, Play. */
 @Composable
 private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, modifier: Modifier, guide: () -> Unit, start: () -> Unit) {
@@ -811,6 +945,11 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
     val sizes = io.github.amruthwo.justcards.core.Bots.sizes(g, seated)
     var size by remember(g.id) { mutableStateOf(Settings.tableSize(g)) }
     var sizeMenu by remember { mutableStateOf(false) }
+    // The options button (beside ? and Play): every choice for this game in one place. [ver] refreshes the lines below
+    // the name after it closes.
+    var options by remember { mutableStateOf(false) }
+    var ver by remember { mutableStateOf(0) }
+    val hasOptions = sizes.count() > 1 || g is io.github.amruthwo.justcards.core.BlanksGame || g === Freestyle
     val bots = io.github.amruthwo.justcards.core.Bots.needed(g, seated, size)
     val seats = maxOf(seated, size.coerceIn(g.fillTo, g.players.last))
     val note = when {
@@ -839,6 +978,10 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
                             )
                         }
                     }
+                } else if (g is io.github.amruthwo.justcards.core.BlanksGame) Column {
+                    Text(note ?: count, style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                        color = if (note != null && seated < r.first) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                    BlanksChoices(g, ver)
                 } else if (g === Freestyle) Column {
                     FreeLayoutChoice()
                     // Free play: which deck, remembered. "Deck: Standard, 52 cards ▾" opens the list. Choosing a layout picks
@@ -862,11 +1005,18 @@ private fun GameRow(g: Game, current: Boolean, seated: Int, twoCol: Boolean, mod
                     color = if (note != null && seated < r.first && bots == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (g !== Freestyle) RoundButton("?", "How to play ${g.name}", MaterialTheme.colorScheme.onSurface) { guide() }
+            if (hasOptions) androidx.compose.material3.FilledTonalIconButton(
+                onClick = { options = true }, shapes = androidx.compose.material3.IconButtonDefaults.shapes(),
+                modifier = Modifier.semantics { contentDescription = "Options for ${g.name}" },
+                colors = androidx.compose.material3.IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f), contentColor = MaterialTheme.colorScheme.onSurface),
+            ) { androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(io.github.amruthwo.justcards.R.drawable.ic_sym_tune), null) }
             Spacer(Modifier.width(4.dp))
             Button(onClick = start, enabled = seated >= r.first || bots > 0, shapes = androidx.compose.material3.ButtonDefaults.shapes(),
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp)) { Text(if (current) "Restart" else "Play", maxLines = 1) }
         }
     }
+    if (options) GameOptionsDialog(g, seated) { options = false; ver++; size = Settings.tableSize(g) }
 }
 
 /**
