@@ -1287,3 +1287,9 @@ Checklist (Say What? as a download):
 - Tests: TricksTemplateTest (Oh Hell! parity over 5,000+ moves, knockout, Whist teams, Black Lady penalties and
   breaks, refusals). Web checked headlessly with devhost: Knockout Whist with three computers, trump buttons by tap.
 - To check on devices: the three packs (import or Get more), trump choice, a knocked-out player, Whist partners.
+
+### Next: solitaire downloads (approved 2026-12-20, build in a fresh session)
+- Plan: docs/patience-draft.md, all six recommendations accepted. `patience@1` (columns and foundations; Klondike as
+  parts must match the built-in) for Yukon, Russian Solitaire and Golf solitaire (kings stop, no wrap); `pairs@1`
+  for Pyramid (three passes, clearing the pyramid wins) with a new "pyramid" layout in both clients. Format 1.4.
+- Also done 2026-12-20: join page note about the browser's "Not secure" label (ec812a2).
