@@ -1276,7 +1276,7 @@ Checklist (Say What? as a download):
 - Needs repository secrets JUSTCARDS_KEYSTORE_BASE64, JUSTCARDS_KEYSTORE_PASSWORD, JUSTCARDS_KEY_ALIAS,
   JUSTCARDS_KEY_PASSWORD (none set as of 2026-12-20; the user adds them). 0.6.1 and earlier were built on the laptop.
 
-### Trick-taking packs: `tricks@1`, format 1.3 (2026-12-20, not committed)
+### Trick-taking packs: `tricks@1`, format 1.3 (2026-12-20, released in 0.6.2)
 - Approved: docs/tricks-draft.md (all six recommendations), folded into jcdx-format.md 13.9.
 - core pack/TrickTemplate.kt (Tricks parts/problems/guide, PackTrickGame on TrickGame). TrickGame gained `dealtTo`
   and `markLastDealt` (var lastDealt). Choices `trump` and `bid`. Knockout keeps no scores (clients hide them).
@@ -1288,7 +1288,7 @@ Checklist (Say What? as a download):
   breaks, refusals). Web checked headlessly with devhost: Knockout Whist with three computers, trump buttons by tap.
 - To check on devices: the three packs (import or Get more), trump choice, a knocked-out player, Whist partners.
 
-### Solitaire packs: `patience@1` and `pairs@1`, format 1.4 (2026-12-20, not committed)
+### Solitaire packs: `patience@1` and `pairs@1`, format 1.4 (2026-12-20, released in 0.6.3)
 - Approved: docs/patience-draft.md (all six recommendations), folded into jcdx-format.md 13.10 and 13.11.
 - core pack/PatienceTemplate.kt (Patience parts/problems/guide, PackPatienceGame : Solitaire) and
   pack/PairsTemplate.kt (Pairs, PackPairsGame : Solitaire). Solitaire gained `layout`, `partners`, `pairMove`.
@@ -1311,7 +1311,9 @@ Checklist (Say What? as a download):
   verdict, options, hint and status; Yukon, Russian, Golf, three-card draw with two passes, Pyramid, refusals).
 - Lint: three StateFlowValueCalledInComposition errors in App.kt and PacksScreen.kt (not from this change, files
   untouched); no NewApi.
-- Debug build installed on the S24 and the SM-P200 with the four packs in Download/JustCardsPacks.
+- Debug build installed on the S24 and the SM-P200 with the four packs in Download/JustCardsPacks; the user tested
+  them on the S24. Committed ccb4ba6; released v0.6.3 2026-12-20 from GitHub (versionCode 18, APK sha256 56d16b63…,
+  same cert), installed on the S24 and the SM-P200.
 - To check on devices: import the four packs; Yukon group moves; Russian refusing a same-color other-suit move;
   Golf kings stopping the pile and the stock turning onto it; Pyramid taps, drags, stock pairs, three passes,
   win cascade; the pyramid upright and on its side on phone and tablet.
