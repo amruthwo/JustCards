@@ -1288,8 +1288,31 @@ Checklist (Say What? as a download):
   breaks, refusals). Web checked headlessly with devhost: Knockout Whist with three computers, trump buttons by tap.
 - To check on devices: the three packs (import or Get more), trump choice, a knocked-out player, Whist partners.
 
-### Next: solitaire downloads (approved 2026-12-20, build in a fresh session)
-- Plan: docs/patience-draft.md, all six recommendations accepted. `patience@1` (columns and foundations; Klondike as
-  parts must match the built-in) for Yukon, Russian Solitaire and Golf solitaire (kings stop, no wrap); `pairs@1`
-  for Pyramid (three passes, clearing the pyramid wins) with a new "pyramid" layout in both clients. Format 1.4.
+### Solitaire packs: `patience@1` and `pairs@1`, format 1.4 (2026-12-20, not committed)
+- Approved: docs/patience-draft.md (all six recommendations), folded into jcdx-format.md 13.10 and 13.11.
+- core pack/PatienceTemplate.kt (Patience parts/problems/guide, PackPatienceGame : Solitaire) and
+  pack/PairsTemplate.kt (Pairs, PackPairsGame : Solitaire). Solitaire gained `layout`, `partners`, `pairMove`.
+  Views: layout "pyramid" with vars grid and pairs (and lift/auto as before). PackReader checkSolitaire (1.4, one
+  standard deck, one player). Limited passes count in state var "pass".
+- Stuck check: Klondike's one-move lookahead for "run"/"one"; for "any-group" (Yukon, Russian) a search of column
+  shuffles (depth 12, 4,000 positions, then gives up and does not end the game). The test confirms every lost Yukon
+  and Russian deal with a separate 6-deep search.
+- Pyramid: the stock's top card lies face up and is free, as the draft said; a tap on the stock turns it unless the
+  picked card pairs with it (tap the partner first, or drag). Selection on Android: TableScreen keeps only free
+  cards, one at a time, for a pairs game.
+- Layout "pyramid" in both clients (TableLayout.pyramid, table.ts pyramid; PYRAMID_STEP 0.5): top row of stock,
+  waste and taken cards upright; stock and waste down the left and taken cards on the right on its side.
+  Measured: PyramidLayoutTest (Android: phones upright 44 to 51 dp cards, S24 on its side 65, tablet 107/124,
+  table screen 130) and tools/webtest/pyramid.py (web, 8 sizes, plus real pointer taps: king alone, two taps for a
+  pair, drag onto a partner, stock tap).
+- Packs: tools/make-solitaire-packs.py -> examples/packs/{yukon,russian-solitaire,golf-solitaire,pyramid} (CC0,
+  kids, thumbs with --thumbs); gallery has 21 packs; Pyramid, Yukon and Golf solitaire left soon.json (6 left).
+- Tests: PatienceTemplateTest (Klondike parity: 80 deals, 10,000+ steps, every card's lift and tap, every move's
+  verdict, options, hint and status; Yukon, Russian, Golf, three-card draw with two passes, Pyramid, refusals).
+- Lint: three StateFlowValueCalledInComposition errors in App.kt and PacksScreen.kt (not from this change, files
+  untouched); no NewApi.
+- Debug build installed on the S24 and the SM-P200 with the four packs in Download/JustCardsPacks.
+- To check on devices: import the four packs; Yukon group moves; Russian refusing a same-color other-suit move;
+  Golf kings stopping the pile and the stock turning onto it; Pyramid taps, drags, stock pairs, three passes,
+  win cascade; the pyramid upright and on its side on phone and tablet.
 - Also done 2026-12-20: join page note about the browser's "Not secure" label (ec812a2).

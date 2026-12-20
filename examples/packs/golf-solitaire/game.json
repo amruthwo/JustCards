@@ -1,0 +1,28 @@
+{
+ "mode": "rules",
+ "template": "patience@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "columns": {
+   "count": 7,
+   "cards": 5,
+   "down": 0
+  },
+  "build": {
+   "by": "none"
+  },
+  "move": "one",
+  "empty": "none",
+  "foundations": {
+   "kind": "single",
+   "kingStops": true
+  },
+  "stock": {
+   "kind": "foundation"
+  }
+ }
+}

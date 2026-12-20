@@ -4,7 +4,8 @@ package io.github.amruthwo.justcards.core
 /**
  * What a client needs to lay out and play a one-player patience game without knowing its rules: which zones are
  * columns (cascading down) and which sit in the row along the top, what tapping the stock does, which cards can be
- * picked up and what comes with them, and where a tap sends a card. Klondike, FreeCell and Spider.
+ * picked up and what comes with them, and where a tap sends a card. Klondike, FreeCell, Spider, and the packs on
+ * patience@1 and pairs@1.
  */
 interface Solitaire : Game {
     override val group: String get() = Games.SOLITAIRE
@@ -32,6 +33,15 @@ interface Solitaire : Game {
 
     /** Where a tap on [card] sends it (home if it can go, else the best column), or null. */
     fun autoTarget(s: GameState, card: Int): Action.Move?
+
+    /** How clients lay it out: "solitaire" (columns under a top row) or "pyramid" (pairs@1). */
+    val layout: String get() = "solitaire"
+
+    /** A pairs game: the free cards that come off together with [card]. */
+    fun partners(s: GameState, card: Int): List<Int> = emptyList()
+
+    /** A pairs game: the move that takes [a] and [b] off together, or null if they don't pair. */
+    fun pairMove(s: GameState, a: Int, b: Int): Action.Move? = null
 
     companion object {
         fun of(id: String?): Solitaire? = Games.byId(id ?: return null) as? Solitaire

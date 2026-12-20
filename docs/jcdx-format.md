@@ -1,10 +1,11 @@
 # The `.jcdx` format
 
-Status: **version 1.3, approved 2026-12-20** (the trick-taking template, docs/tricks-draft.md). Version 1.0 was
+Status: **version 1.4, approved 2026-12-20** (the solitaire templates, docs/patience-draft.md). Version 1.0 was
 approved 2026-12-12; 1.1 (2026-12-13) adds rule templates (section 13, starting with `shedding@1`), deal counts by
 players (section 6), and American spellings for the three words 1.0 spelled the British way (section 10); 1.2 adds text
 cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8), approved 2026-12-19; 1.3 adds the
-trick-taking template `tricks@1` (section 13.9). None of them changes what an older file
+trick-taking template `tricks@1` (section 13.9); 1.4 adds the solitaire templates `patience@1` and `pairs@1`
+(sections 13.10 and 13.11). None of them changes what an older file
 means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
@@ -412,7 +413,7 @@ Other checks:
 
 ## 10. Versioning and features
 
-- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.3 file, ignoring
+- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.4 file, ignoring
   what it doesn't know. A **major** version changes meaning; a reader refuses a major version it doesn't know and says to
   update the app.
 - Anything a game cannot be played correctly without goes in `requires`, even inside a minor version. A reader refuses a pack
@@ -434,6 +435,8 @@ Feature names defined so far:
 | `cards:text@1` | 1.2. Text decks and text cards (section 13.7). |
 | `rules:blanks@1` | 1.2. The fill-in-the-blank template, version 1 (section 13.8). |
 | `rules:tricks@1` | 1.3. The trick-taking template, version 1 (section 13.9). |
+| `rules:patience@1` | 1.4. The columns-and-foundations solitaire template, version 1 (section 13.10). |
+| `rules:pairs@1` | 1.4. The pairs solitaire template, version 1 (section 13.11). |
 | `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
@@ -566,7 +569,9 @@ Jokers in the standard deck have the rank `joker` and no suit.
 | `shedding@1` | 1.1 | Crazy Eights, Switcheroo, and other family games where you match the pile and the first out wins. |
 | `blanks@1` | 1.2 | Say What? and other fill-in-the-blank party games (13.8). |
 | `tricks@1` | 1.3 | Knockout Whist, Whist, Black Lady, Oh Hell! and other trick games (13.9). |
-| collecting, rummy, patience | planned | Go Fish; Gin Rummy; Yukon, Pyramid. Each gets its own review first. |
+| `patience@1` | 1.4 | Yukon, Russian Solitaire, Golf solitaire, Klondike and other column solitaires (13.10). |
+| `pairs@1` | 1.4 | Pyramid (13.11). |
+| collecting, rummy | planned | Go Fish; Gin Rummy. Each gets its own review first. |
 
 Games that don't fit a template stay freestyle, with the turn and score helpers.
 
@@ -765,6 +770,73 @@ from the parts after the pack's rule sheet, computer players (play to win tricks
 Oh Hell!'s do; choose the suit they hold most of), hints, sounds and the score sheet. Choices on the wire: `trump`
 (value `S H D C`) and `bid` (a number). Oh Hell! written as parts plays exactly as the built-in game
 (TricksTemplateTest). Not in version 1: passing cards, a stock to draw from, honors, bidding for trump or in partners.
+
+### 13.10 The columns-and-foundations template (`patience@1`) (1.4)
+
+One-player solitaires dealt into columns that are built on and played off, onto foundations. A pack says
+`"format": "1.4"`, lists `rules:patience@1` in `requires`, and has `"players": {"min": 1, "max": 1}` (or none).
+`decks` is exactly one `builtin:standard`; `deal`, `zones` and `tokens` are refused, the template deals.
+
+```json
+{ "mode": "rules", "template": "patience@1", "decks": [{ "deck": "builtin:standard" }],
+  "parts": {
+    "columns":     { "count": 7, "cards": [1, 6, 7, 8, 9, 10, 11], "down": [0, 1, 2, 3, 4, 5, 6] },
+    "build":       { "by": "alternate" },
+    "move":        "any-group",
+    "empty":       "king",
+    "foundations": { "kind": "suits" },
+    "stock":       { "kind": "none" } } }
+```
+
+That is Yukon.
+
+| Part | Settings | Default |
+|---|---|---|
+| `columns` | `count` 1 to 10. `cards`: how many each column gets, a list (one per column) or one number for all. `down`: how many of those lie face down, a list, a number, or `"klondike"` (column *n*, counted from 0, has *n*). The deal takes 52 cards at most. | 7 columns, Klondike's deal (1 to 7 cards, `"klondike"`) |
+| `build` | `by`: a card goes on a column card one rank higher: `"alternate"` (colors), `"suit"`, `"any"`, or `"none"` (columns are never built on). | `"alternate"` |
+| `move` | What can be picked up from a column: `"run"` (a face-up card and the ordered cards on it), `"any-group"` (any face-up card and everything on it, in order or not), `"one"` (the top card only). | `"run"` |
+| `empty` | What an empty column takes: `"king"` (a king, or a group starting with one), `"any"`, `"none"`. | `"king"` |
+| `foundations` | `kind` `"suits"`: four piles, ace up to king by suit; won when all 52 are home. `"single"`: one pile that takes a column's top card one rank above or below its own in any suit, with `wrap` (ace and king are next to each other) or `kingStops` (nothing goes on a king), not both; won when every column is empty. `"single"` needs `build` `"none"`. | `"suits"` |
+| `stock` | `kind` `"none"` (the deal must use all 52); `"waste"`: a tap turns `count` (1 or 3) cards onto a waste pile, whose top card can be played; `passes`, times through the stock, 1 to 10 or `"unlimited"`; `"foundation"`: a tap turns one card onto the single foundation, and one starts it (Golf; needs `"single"` foundations). The stock holds the cards the columns didn't take. | `"waste"`, 1, `"unlimited"` |
+
+Uncovered face-down cards turn over. A suits game moves cards between columns and foundations (and back); a single
+pile only takes. The score is the cards home (suits) or the cards left in the columns (single). The game ends lost when
+nothing can ever make progress again (for `"any-group"` the app searches the possible shuffles, and gives up, not
+ending the game, when the search grows too big).
+
+**For free:** the solitaire layout (columns under a top row of stock, waste and foundations), taps that send a card
+home or to the best column, Finish (when every card is face up and the rest can go home), hints, status lines, How to
+play sections written from the parts, the win cascade and sounds. Klondike written as parts (Klondike's deal,
+`"alternate"`, `"run"`, `"king"`, `"suits"`, a waste of 1 with unlimited passes) plays exactly as the built-in game
+(PatienceTemplateTest compares every move of 80 deals). Not in version 1: free cells, two decks, runs taken off whole
+(FreeCell and Spider stay built in), foundations that start at another rank, and redeals.
+
+### 13.11 The pairs template (`pairs@1`) (1.4)
+
+One-player solitaires where cards come off in pairs that add up to a number. A pack says `"format": "1.4"`, lists
+`rules:pairs@1` in `requires`, and plays with one `builtin:standard` deck, one player, no `deal`, `zones` or `tokens`.
+
+```json
+{ "mode": "rules", "template": "pairs@1", "decks": [{ "deck": "builtin:standard" }],
+  "parts": { "layout": "pyramid", "sum": 13, "stock": { "passes": 3 }, "win": "pyramid" } }
+```
+
+| Part | Settings | Default |
+|---|---|---|
+| `layout` | `"pyramid"` only in version 1: 28 cards face up in seven rows, each overlapping the row above. A card is free when neither card below it is still there. | `"pyramid"` |
+| `sum` | 2 to 26. Two free cards adding up to it come off together (ace 1, jack 11, queen 12, king 13); a card worth it on its own (the king, for 13) comes off alone. | 13 |
+| `stock` | The other 24 cards, the top one face up. A tap turns it onto a waste pile. The tops of the stock and the waste are free too. `passes`: times through, 1 to 10 or `"unlimited"`. | 3 passes |
+| `win` | `"pyramid"` (clear the pyramid) or `"all"` (every card, stock and waste included). | `"pyramid"` |
+
+Playing: tap a card worth the sum to take it off; otherwise tap one card, then its partner, or drag one onto the
+other. A tap on the stock turns it, unless the card already picked pairs with the stock's top card. The score is the
+cards taken off; the game ends lost when no pair can ever be made again.
+
+**On the wire** (protocol unchanged): the view's game vars have `layout` `"pyramid"`, `grid` (the pyramid's card ids
+by place, row by row from the top, as dealt; a card no longer in zone `pyramid` has come off), `lift` (the free cards),
+`auto` (the cards that come off alone) and `pairs` (`id:partner|partner,...` for each free card that has a partner).
+A pair is a move of both cards to zone `out`. Both clients draw the pyramid (Android TableLayout.pyramid, web
+table.ts pyramid), with the rows half a card apart.
 
 ## 14. Examples
 

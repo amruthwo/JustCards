@@ -1,0 +1,29 @@
+{
+ "format": "1.4",
+ "kind": "game",
+ "id": "justcards.yukon",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Yukon",
+ "summary": "Like Klondike with every card dealt: move any face-up group, however mixed, onto a card one higher of the other color.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "solitaire",
+  "classic"
+ ],
+ "requires": [
+  "rules:patience@1"
+ ],
+ "players": {
+  "min": 1,
+  "max": 1
+ },
+ "minutes": 10,
+ "thumbnail": "thumb.webp"
+}

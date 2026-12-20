@@ -1,0 +1,17 @@
+{
+ "mode": "rules",
+ "template": "pairs@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "layout": "pyramid",
+  "sum": 13,
+  "stock": {
+   "passes": 3
+  },
+  "win": "pyramid"
+ }
+}

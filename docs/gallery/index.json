@@ -245,6 +245,36 @@
    "thumbnail": "thumbs/justcards.crazy-eights-rules.webp"
   },
   {
+   "id": "justcards.golf-solitaire",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Golf solitaire",
+   "summary": "Clear seven columns onto one pile, a card one higher or lower each time, before the stock runs out.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 1,
+    "max": 1
+   },
+   "audience": "kids",
+   "tags": [
+    "solitaire",
+    "quick"
+   ],
+   "minutes": 5,
+   "requires": [
+    "rules:patience@1"
+   ],
+   "uses": [],
+   "format": "1.4",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.golf-solitaire-1.jcdx",
+   "size": 11933,
+   "sha256": "5c775dc8985c0b2ed2d0ea47c8f7b864b3f831d8fe54d2f1e3d3fe206237b854",
+   "thumbnail": "thumbs/justcards.golf-solitaire.webp"
+  },
+  {
    "id": "justcards.knockout-whist",
    "version": 1,
    "versionName": "1.0",
@@ -326,6 +356,66 @@
    "size": 22376,
    "sha256": "7f6f85916d92b57f2e4169f4d22fcecb12f33f214f0939188f6d5cd39c41956d",
    "thumbnail": "thumbs/justcards.number-climb.webp"
+  },
+  {
+   "id": "justcards.pyramid",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Pyramid",
+   "summary": "Clear a pyramid of 28 cards by pairing any two that add up to thirteen. Kings go on their own.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 1,
+    "max": 1
+   },
+   "audience": "kids",
+   "tags": [
+    "solitaire",
+    "quick"
+   ],
+   "minutes": 5,
+   "requires": [
+    "rules:pairs@1"
+   ],
+   "uses": [],
+   "format": "1.4",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.pyramid-1.jcdx",
+   "size": 15508,
+   "sha256": "d9ec9975f430cce36d3e0fbdda1700f0069db06e1c87245569a3a919eba3d121",
+   "thumbnail": "thumbs/justcards.pyramid.webp"
+  },
+  {
+   "id": "justcards.russian-solitaire",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Russian Solitaire",
+   "summary": "Yukon's harder sister: the same deal and the same free moves, but the columns build down by suit.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 1,
+    "max": 1
+   },
+   "audience": "kids",
+   "tags": [
+    "solitaire",
+    "classic"
+   ],
+   "minutes": 10,
+   "requires": [
+    "rules:patience@1"
+   ],
+   "uses": [],
+   "format": "1.4",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.russian-solitaire-1.jcdx",
+   "size": 24093,
+   "sha256": "2c9f367bc082dfe2942d4f710893efe36ae62b29ae19a53ac0c66c711c195d31",
+   "thumbnail": "thumbs/justcards.russian-solitaire.webp"
   },
   {
    "id": "justcards.say-what",
@@ -471,6 +561,36 @@
    "size": 26359,
    "sha256": "e7e22a1f5752fe9f121c59afa7c0cd326f238e9b4c0f4b89f35359e22b6abaef",
    "thumbnail": "thumbs/justcards.whist.webp"
+  },
+  {
+   "id": "justcards.yukon",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Yukon",
+   "summary": "Like Klondike with every card dealt: move any face-up group, however mixed, onto a card one higher of the other color.",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 1,
+    "max": 1
+   },
+   "audience": "kids",
+   "tags": [
+    "solitaire",
+    "classic"
+   ],
+   "minutes": 10,
+   "requires": [
+    "rules:patience@1"
+   ],
+   "uses": [],
+   "format": "1.4",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.yukon-1.jcdx",
+   "size": 31109,
+   "sha256": "b5942cbcbab4d838b6c484cdf16f90e7e302bea85667e50641012153196c4f29",
+   "thumbnail": "thumbs/justcards.yukon.webp"
   }
  ]
 }

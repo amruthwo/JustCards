@@ -103,6 +103,7 @@ export function othersOf(v: PlayerView, me: string): string[] {
 
 export function layout(v: PlayerView, me: string, w: number, h: number, selected: Set<string>, places: Record<string, number> = {}, scroll = 0): { slots: Slot[]; areas: Areas } {
   if (v.game?.vars.layout === "solitaire") return solitaire(v, w, h);
+  if (v.game?.vars.layout === "pyramid") return pyramid(v, w, h);
   if (v.game?.vars.layout === "golf") return golf(v, me, w, h, places);
   if (v.game?.vars.layout === "blanks") return blanks(v, me, w, h, selected);
   if (!v.game) return freePlay(v, me, w, h, selected, places, scroll);
@@ -889,6 +890,67 @@ function solitaire(v: PlayerView, w: number, h: number): { slots: Slot[]; areas:
   });
   const off = { x: 0, y: h * 2, w, h: 0 };
   return { slots, areas: { deck, discard, table: { x: 0, y: colTop, w, h: h - colTop }, hand: off, seats: new Map(), handW: cw, cardW: cw, extra } };
+}
+
+/** How far down each row of the pyramid lies, as a share of a card's height (Android TableLayout PYRAMID_STEP). */
+export const PYRAMID_STEP = 0.5;
+
+/**
+ * A pairs solitaire (pairs@1): the pyramid of seven rows, each overlapping the one above by half a card, with the
+ * stock, the waste and the cards taken off in a row along the top (upright) or down the sides (on its side).
+ * "grid" in the game's vars gives each card's place. A port of TableLayout.pyramid: change both together.
+ */
+function pyramid(v: PlayerView, w: number, h: number): { slots: Slot[]; areas: Areas } {
+  const rows = 7, step = PYRAMID_STEP, gap = 6, pad = 12;
+  const landscape = w > h * 1.15;
+  let cw: number, py: number, pl: number, deck: Rect, discard: Rect, out: Rect;
+  if (landscape) {
+    cw = Math.min((w - 16 - gap * 6 - pad * 4) / 9, (h - pad * 2) / (ASPECT * (1 + (rows - 1) * step)), 130);
+    const ch = cw * ASPECT;
+    const total = cw * 9 + gap * 6 + pad * 4;
+    const x0 = (w - total) / 2;
+    py = (h - ch * (1 + (rows - 1) * step)) / 2;
+    pl = x0 + cw + pad * 2;
+    deck = { x: x0, y: py, w: cw, h: ch };
+    discard = { x: x0, y: py + ch + gap * 2, w: cw, h: ch };
+    out = { x: x0 + total - cw, y: py, w: cw, h: ch };
+  } else {
+    cw = Math.min((w - 16 - gap * 6) / 7, (h - pad * 3.5) / (ASPECT * (2 + (rows - 1) * step)), 110);
+    const ch = cw * ASPECT;
+    const totalH = ch + pad * 1.5 + ch * (1 + (rows - 1) * step);
+    const top = Math.max(pad, (h - totalH) / 2);
+    pl = (w - (cw * 7 + gap * 6)) / 2;
+    const x = (i: number) => pl + i * (cw + gap);
+    deck = { x: x(0), y: top, w: cw, h: ch };
+    discard = { x: x(1), y: top, w: cw, h: ch };
+    out = { x: x(6), y: top, w: cw, h: ch };
+    py = top + ch + pad * 1.5;
+  }
+  const ch = cw * ASPECT;
+  const slots: Slot[] = [];
+  const pile = (zid: string, r: Rect) => {
+    const z = v.zones.find((q) => q.id === zid);
+    z?.cards.forEach((c, k) => {
+      const nudge = Math.min(Math.floor(k / 10), 3) * 0.6;
+      slots.push({ key: keyOf(z, k), card: c, zone: zid, index: k, w: cw, x: r.x - nudge, y: r.y - nudge, rot: 0, z: 100 + k, shown: z.cards.length - 1 - k < 3 });
+    });
+  };
+  pile(DECK, deck); pile(DISCARD, discard); pile("out", out);
+  const grid = (v.game?.vars.grid ?? "").split(",").filter(Boolean).map(Number);
+  const z = v.zones.find((q) => q.id === "pyramid");
+  if (z) {
+    const at = new Map(z.cards.map((c, k) => [c.id, k] as [number | undefined, number]));
+    let i = 0;
+    for (let r = 0; r < rows; r++) for (let k = 0; k <= r; k++) {
+      const id = grid[i++];
+      const index = at.get(id);
+      if (index === undefined) continue;
+      slots.push({ key: keyOf(z, index), card: z.cards[index], zone: "pyramid", index, w: cw, x: pl + (rows - 1 - r) * (cw + gap) / 2 + k * (cw + gap), y: py + r * step * ch, rot: 0, z: 200 + r * 10 + k, shown: true });
+    }
+  }
+  const table = { x: pl, y: py, w: cw * 7 + gap * 6, h: ch * (1 + (rows - 1) * step) };
+  const off = { x: 0, y: h * 2, w, h: 0 };
+  return { slots, areas: { deck, discard, table, hand: off, seats: new Map(), handW: cw, cardW: cw, extra: new Map([["out", out]]) } };
 }
 
 /**

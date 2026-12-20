@@ -13,12 +13,6 @@
   {"id": "canasta", "name": "Canasta", "group": "Rummy", "players": {"min": 2, "max": 4},
    "summary": "Meld sets of a rank with two decks and wild cards, and close canastas of seven for big points. Partners at four."},
   {"id": "cribbage", "name": "Cribbage", "group": "Rummy", "players": {"min": 2, "max": 2},
-   "summary": "Count fifteens, pairs and runs, and peg your way round the board. The crib and the pegging board drawn for you."},
-  {"id": "pyramid", "name": "Pyramid", "group": "Solitaire", "players": {"min": 1, "max": 1},
-   "summary": "Clear a pyramid of 28 cards by pairing any two that add up to thirteen. Kings go on their own."},
-  {"id": "yukon", "name": "Yukon", "group": "Solitaire", "players": {"min": 1, "max": 1},
-   "summary": "Like Klondike with every card dealt: move any face-up group, however mixed, onto a card one higher of the other color."},
-  {"id": "golf-solitaire", "name": "Golf solitaire", "group": "Solitaire", "players": {"min": 1, "max": 1},
-   "summary": "Clear seven columns onto one pile, a card one higher or lower each time, before the stock runs out."}
+   "summary": "Count fifteens, pairs and runs, and peg your way round the board. The crib and the pegging board drawn for you."}
  ]
 }

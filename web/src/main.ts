@@ -12,7 +12,6 @@ import { onPacksLoaded } from "./packs";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
 /** One-player patience games, played on the host's phone. */
-const SOLITAIRE = ["klondike", "freecell", "spider"];
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -655,7 +654,13 @@ const DRAG_START = 8;
 let press: { key: string; x0: number; y0: number; slot: Slot; dx: number; dy: number; moved: boolean; id: number; run: Slot[] } | null = null;
 
 /** A solitaire: the game lists, in its vars, the cards that can be picked up and where a tap sends one. */
-function solitaire() { return view?.game?.vars.layout === "solitaire"; }
+function solitaire() { return view?.game?.vars.layout === "solitaire" || pyramid(); }
+/** A pairs solitaire (pairs@1): "pairs" in its vars lists, for each free card, the free cards it comes off with. */
+function pyramid() { return view?.game?.vars.layout === "pyramid"; }
+function partnersOf(id: number): Set<number> {
+  const e = (view?.game?.vars.pairs ?? "").split(",").find((kv) => kv.startsWith(`${id}:`));
+  return new Set(e ? e.slice(e.indexOf(":") + 1).split("|").map(Number) : []);
+}
 function soloIds(name: string) { return new Set((view?.game?.vars[name] ?? "").split(",").filter(Boolean).map((x) => Number(x.split(":")[0]))); }
 /** The cards that move when [s] is picked up in a solitaire: it and those on top of it in a column. */
 function runOf(s: Slot): Slot[] {
@@ -759,6 +764,17 @@ function near(x: number, y: number, r: Rect, m: number) { return x > r.x - m && 
 
 function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (!areas) return null;
+  if (pyramid()) {
+    // Onto a partner: the one nearest the card's center among those it overlaps.
+    const id = s.card.id;
+    if (id === undefined) return null;
+    const ps = partnersOf(id);
+    const hit = slots.filter((x) => x.card.id !== undefined && ps.has(x.card.id) && near(cx, cy, { x: x.x, y: x.y, w: x.w, h: x.w * 1.4 }, x.w * 0.15))
+      .sort((a, b) => Math.hypot(a.x + a.w / 2 - cx, a.y + a.w * 0.7 - cy) - Math.hypot(b.x + b.w / 2 - cx, b.y + b.w * 0.7 - cy))[0];
+    if (!hit) return null;
+    selected.clear();
+    return { type: "move", by: me, cards: [id, hit.card.id!], to: "out" };
+  }
   if (solitaire()) {
     // The pile under the card's center, or failing that the nearest one it overlaps.
     const m = areas.cardW * 0.3;
@@ -1007,6 +1023,19 @@ function golfDrop(s: Slot, cx: number, cy: number): Action | null {
 
 function tap(s: Slot) {
   tick();
+  if (pyramid()) {
+    // Pairs: a card worth the sum comes off; else the second of a pair; the stock turns; else pick the card.
+    const id = s.card.id;
+    const auto = (view?.game?.vars.auto ?? "").split(",").some((kv) => kv.split(":")[0] === String(id));
+    const selKey = [...selected][0];
+    const sel = selKey && selKey !== s.key ? slots.find((x) => x.key === selKey)?.card.id : undefined;
+    if (id !== undefined && auto) { selected.clear(); act({ type: "move", by: me, cards: [id], to: "out" }); }
+    else if (id !== undefined && sel !== undefined && partnersOf(sel).has(id)) { selected.clear(); act({ type: "move", by: me, cards: [sel, id], to: "out" }); }
+    else if (s.zone === DECK) { selected.clear(); stockTap(); }
+    else if (selected.has(s.key)) { selected.clear(); draw(); }
+    else { selected.clear(); selected.add(s.key); draw(); }
+    return;
+  }
   if (solitaire()) {
     // A tap sends a card where the game says it goes: home if it can, else the best column.
     const auto = new Map((view?.game?.vars.auto ?? "").split(",").filter(Boolean).map((kv) => { const i = kv.indexOf(":"); return [Number(kv.slice(0, i)), kv.slice(i + 1)] as [number, string]; }));
@@ -1066,9 +1095,9 @@ function effects(prev: PlayerView, v: PlayerView) {
   if (g?.over && !pg?.over) {
     const names = v.players.filter((p) => g.winners.includes(p.id)).map((p) => p.name);
     const seated = v.players.some((p) => p.id === me);
-    if (g.winners.includes(me)) { play("jingle"); confetti(); toast(SOLITAIRE.includes(g.id) ? "Solved!" : "You won!", "win"); }
+    if (g.winners.includes(me)) { play("jingle"); confetti(); toast(solitaire() ? "Solved!" : "You won!", "win"); }
     else if (names.length) { if (seated) play("womp", 0.7); toast(`${names.join(" and ")} won this one`); }
-    else if (SOLITAIRE.includes(g.id)) { if (seated) play("womp", 0.7); toast(g.status, "nope"); }
+    else if (solitaire()) { if (seated) play("womp", 0.7); toast(g.status, "nope"); }
   }
   if (g?.id === "blackjack" && g.vars.phase === "done" && pg?.vars.phase !== "done") {
     // Your own hand: a jingle and confetti for a win, a womp for a loss, chips for a push.

@@ -90,20 +90,25 @@ object Views {
      * [Solitaire] directly): layout "solitaire"; "columns" (zone ids, left to right); "top" (zone:slot, ...);
      * "across" (card widths); "stock" (the action a tap on the stock sends, as JSON); "lift" (ids of the cards
      * that can be picked up, each with the run above it in a column); "auto" (id:zone, where a tap sends a card).
+     * A pairs game (pairs@1) has layout "pyramid", and also "grid" (the pyramid's card ids by place, row by row from
+     * the top, as dealt; a card no longer in zone "pyramid" has come off) and "pairs" (id:partner|partner,... for each
+     * free card that pairs with another free card).
      */
     private fun solitaire(game: Solitaire, s: GameState, viewer: String?): Map<String, String> {
         val v = mutableMapOf(
-            "layout" to "solitaire",
+            "layout" to game.layout,
             "columns" to game.columns.joinToString(","),
             "top" to game.topRow.entries.joinToString(",") { "${it.key}:${it.value}" },
             "across" to game.across.toString(),
         )
+        if (game is io.github.amruthwo.justcards.core.pack.PackPairsGame) v["grid"] = game.grid(s).joinToString(",")
         val me = viewer?.takeIf { p -> s.players.any { it.id == p } } ?: return v
         if (s.over) return v
         game.stockTap(s, me)?.let { v["stock"] = Wire.json.encodeToString(Action.serializer(), it) }
         val lift = s.zones.flatMap { z -> z.cards.map { it.id } }.filter { game.canLift(s, it) }
         v["lift"] = lift.joinToString(",")
         v["auto"] = lift.mapNotNull { id -> game.autoTarget(s, id)?.let { "$id:${it.to}" } }.joinToString(",")
+        if (game.layout == "pyramid") v["pairs"] = lift.mapNotNull { id -> game.partners(s, id).takeIf { it.isNotEmpty() }?.let { "$id:${it.joinToString("|")}" } }.joinToString(",")
         return v
     }
 

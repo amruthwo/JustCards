@@ -180,6 +180,7 @@ fun TableView(
         // The same for the actions: a card's gesture handlers are made once (keyed by its id), and the actions they call
         // carry the screen's state of that moment (tapping a card drawn later dropped the cards selected before it).
         val latestActions by rememberUpdatedState(actions)
+        val latestSelected by rememberUpdatedState(selected)
         // Golf: taps on your grid swap or turn cards; your card's place has an outline (GolfGame, TableLayout.golf).
         val golf = game?.vars?.get("layout") == "golf"
         // Say What?: the hand is a grid, the middle takes your answers (TableLayout.blanks); labels are its own.
@@ -521,6 +522,18 @@ fun TableView(
                                 val s = latestState
                                 val zid = latestSlots[id]?.zone ?: return@detectTapGestures
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                if (patience != null && patience.layout == "pyramid") {
+                                    // Pairs: a card worth the sum comes off; else the second of a pair; the stock turns; else pick it.
+                                    val sel = latestSelected.singleOrNull()?.takeIf { it != id }
+                                    val clear = { latestSelected.forEach { latestActions.toggle(it) } }
+                                    val move = patience.autoTarget(s, id) ?: sel?.let { patience.pairMove(s, it, id) }
+                                    when {
+                                        move != null -> { clear(); latestActions.act(move) }
+                                        zid == GameState.DECK -> { clear(); patience.stockTap(s, me)?.let { latestActions.act(it) } }
+                                        else -> latestActions.toggle(id)
+                                    }
+                                    return@detectTapGestures
+                                }
                                 if (patience != null) {
                                     patience.autoTarget(s, id)?.let { latestActions.act(it) }
                                     return@detectTapGestures
@@ -564,6 +577,17 @@ fun TableView(
                                     val size = Size(s.width, s.width * Design.tokens.layout.cardAspect)
                                     val centre = Offset(s.x + drag.x + size.width / 2, s.y + drag.y + size.height / 2)
                                     held = id to centre
+                                    if (patience != null && patience.layout == "pyramid") {
+                                        // Pairs: onto a partner, the one nearest the card's center among those it overlaps.
+                                        val aspect = Design.tokens.layout.cardAspect
+                                        val partners = patience.partners(latestState, id)
+                                        val next = partners.mapNotNull { pid -> latestSlots[pid]?.let { pid to it } }
+                                            .filter { (_, sl) -> Rect(sl.x, sl.y, sl.x + sl.width, sl.y + sl.width * aspect).inflate(sl.width * 0.15f).contains(centre) }
+                                            .minByOrNull { (_, sl) -> (Offset(sl.x + sl.width / 2, sl.y + sl.width * aspect / 2) - centre).getDistance() }
+                                            ?.let { (pid, _) -> patience.pairMove(latestState, id, pid) }
+                                        if (next != pending) { if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove); pending = next }
+                                        return@detectDragGestures
+                                    }
                                     if (solitaire) {
                                         group = group?.copy(second = drag)
                                         val next = latestAreas.piles.entries.firstOrNull { (pid, r) -> pid != s.zone && r.inflate(latestAreas.cardWidth * 0.3f).contains(centre) }

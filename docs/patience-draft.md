@@ -1,8 +1,8 @@
 # Solitaire templates `patience@1` and `pairs@1`: draft for review
 
 Status: **approved 2026-12-20, all six recommendations (two templates; Golf kings stop, no wrap; Pyramid three
-passes, clearing the pyramid wins; Russian Solitaire as a fourth pack; build in a fresh session).** Not built yet.
-Once built it goes into [jcdx-format.md](jcdx-format.md) as format 1.4, sections 13.10 and 13.11.
+passes, clearing the pyramid wins; Russian Solitaire as a fourth pack; build in a fresh session).** Built 2026-12-20 and folded into
+[jcdx-format.md](jcdx-format.md) as format 1.4, sections 13.10 and 13.11, which are now the reference.
 
 ## 1. The idea
 

@@ -61,6 +61,9 @@ data class Grid(val left: Float, val top: Float, val cellW: Float, val cellH: Fl
  * Lays out every card of [state] for the player [me] in a [w] x [h] px area: other players along the top, the
  * deck, discard pile and table in the middle, and [me]'s hand fanned along the bottom.
  */
+/** How far down each row of the pyramid lies, as a share of a card's height (web table.ts PYRAMID_STEP). */
+const val PYRAMID_STEP = 0.5f
+
 class TableLayout(private val w: Float, private val h: Float, private val density: Float, private val me: String) {
     private val aspect = Design.tokens.layout.cardAspect
     private val maxRotate = Design.tokens.layout.handMaxRotate
@@ -86,7 +89,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
      */
     fun layout(state: GameState, selected: Set<Int>, game: GameView? = null, ccw: Boolean = false, places: Map<String, Int> = emptyMap(), scroll: Float = 0f): Pair<Map<Int, Slot>, TableAreas> {
         spanL = 0f; spanR = w
-        Solitaire.of(state.game)?.let { return solitaire(state, it) }
+        Solitaire.of(state.game)?.let { return if (it.layout == "pyramid") pyramid(state, game) else solitaire(state, it) }
         if (game == null && state.game == io.github.amruthwo.justcards.core.Freestyle.id) return freePlay(state, selected, ccw, places, scroll)
         if (game?.vars?.get("layout") == "golf" || state.vars["layout"] == "golf") return golf(state, game?.vars ?: state.vars, ccw, places)
         if (game?.vars?.get("layout") == "blanks") return blanks(state, game, selected, ccw)
@@ -912,6 +915,60 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         }
         val offHand = Rect(0f, h * 2, w, h * 2)
         return slots to TableAreas(deckRect, wasteRect, Rect(0f, colTop, w, h), offHand, emptyMap(), handW, cw, piles)
+    }
+
+    /**
+     * A pairs solitaire (pairs@1): the pyramid of seven rows, each overlapping the one above by half a card, with the
+     * stock, the waste and the cards taken off in a row along the top (upright) or down the sides (on its side).
+     * "grid" in the game's vars gives each card's place. Mirrors pyramid in web/src/table.ts: change both together.
+     */
+    private fun pyramid(state: GameState, game: GameView?): Pair<Map<Int, Slot>, TableAreas> {
+        val slots = HashMap<Int, Slot>(64)
+        val rows = io.github.amruthwo.justcards.core.pack.Pairs.ROWS
+        val step = PYRAMID_STEP
+        val gap = dp(6f)
+        val cw: Float
+        val py: Float
+        val pl: Float // the pyramid's left edge (its bottom row)
+        val deckR: Rect; val wasteR: Rect; val outR: Rect
+        if (landscape) {
+            cw = minOf((w - dp(16f) - gap * 6 - pad * 4) / 9f, (h - pad * 2) / (aspect * (1 + (rows - 1) * step)), dp(130f))
+            val ch = cw * aspect
+            val total = cw * 9 + gap * 6 + pad * 4
+            val x0 = (w - total) / 2
+            py = (h - ch * (1 + (rows - 1) * step)) / 2
+            pl = x0 + cw + pad * 2
+            deckR = Rect(x0, py, x0 + cw, py + ch)
+            wasteR = Rect(x0, py + ch + gap * 2, x0 + cw, py + ch * 2 + gap * 2)
+            outR = Rect(x0 + total - cw, py, x0 + total, py + ch)
+        } else {
+            cw = minOf((w - dp(16f) - gap * 6) / 7f, (h - pad * 3.5f) / (aspect * (2 + (rows - 1) * step)), dp(110f))
+            val ch = cw * aspect
+            val totalH = ch + pad * 1.5f + ch * (1 + (rows - 1) * step)
+            val top = max(pad, (h - totalH) / 2)
+            pl = (w - (cw * 7 + gap * 6)) / 2
+            fun x(i: Int) = pl + i * (cw + gap)
+            deckR = Rect(x(0), top, x(0) + cw, top + ch)
+            wasteR = Rect(x(1), top, x(1) + cw, top + ch)
+            outR = Rect(x(6), top, x(6) + cw, top + ch)
+            py = top + ch + pad * 1.5f
+        }
+        val ch = cw * aspect
+        for ((zid, r) in listOf(GameState.DECK to deckR, GameState.DISCARD to wasteR, io.github.amruthwo.justcards.core.pack.PackPairsGame.OUT to outR))
+            state.zone(zid)?.let { stackAt(it.id, it.cards.map { c -> c.id }, r, cw, slots) }
+        val grid = (game?.vars?.get("grid") ?: state.vars[io.github.amruthwo.justcards.core.pack.PackPairsGame.GRID])?.split(",")?.mapNotNull { it.toIntOrNull() }.orEmpty()
+        val zone = state.zone(io.github.amruthwo.justcards.core.pack.PackPairsGame.PYRAMID)
+        val left = zone?.cards?.map { it.id }?.toSet().orEmpty()
+        var i = 0
+        for (r in 0 until rows) for (k in 0..r) {
+            val id = grid.getOrNull(i++) ?: continue
+            if (id !in left) continue
+            val x = pl + (rows - 1 - r) * (cw + gap) / 2 + k * (cw + gap)
+            slots[id] = Slot(x, py + r * step * ch, cw, 0f, 200f + r * 10 + k, io.github.amruthwo.justcards.core.pack.PackPairsGame.PYRAMID, zone!!.cards.indexOfFirst { it.id == id })
+        }
+        val pyr = Rect(pl, py, pl + cw * 7 + gap * 6, py + ch * (1 + (rows - 1) * step))
+        val offHand = Rect(0f, h * 2, w, h * 2)
+        return slots to TableAreas(deckR, wasteR, pyr, offHand, emptyMap(), handW, cw, mapOf(io.github.amruthwo.justcards.core.pack.PackPairsGame.OUT to outR))
     }
 
     private val OFF = Rect(-100_000f, -100_000f, -99_000f, -99_000f)

@@ -138,7 +138,10 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     // Free play: on the table means any pile or a row of your own area.
     fun onTableZone(z: io.github.amruthwo.justcards.core.Zone) = z.kind == io.github.amruthwo.justcards.core.ZoneKind.TABLE &&
         io.github.amruthwo.justcards.core.FreePlay.areaOf(z.id).let { it == null || it.first == me }
-    val live = selected.filter { id -> state.zoneOf(id)?.let { it.id == GameState.handId(me) || onTableZone(it) } == true }.toSet()
+    // A pairs solitaire (the pyramid): one free card at a time, the stock's and the waste's top cards included.
+    val pairs = io.github.amruthwo.justcards.core.Solitaire.of(state.game)?.takeIf { it.layout == "pyramid" }
+    val live = if (pairs != null) selected.filter { pairs.canLift(state, it) }.toSet()
+        else selected.filter { id -> state.zoneOf(id)?.let { it.id == GameState.handId(me) || onTableZone(it) } == true }.toSet()
     if (live != selected) selected = live
 
     // Back (the ‹ button or the phone's back gesture). A host that is hosting has to stop first: while hosting, the
@@ -241,6 +244,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 selected = if (id in selected) emptySet() else all
                 return
             }
+            if (pairs != null) { selected = if (id in selected) selected - id else setOf(id); return }
             // Selection stays within one zone: picking a table card clears hand picks and the other way round.
             val same = selected.filter { state.zoneOf(it)?.id == zone }.toSet()
             selected = if (id in same) same - id else same + id

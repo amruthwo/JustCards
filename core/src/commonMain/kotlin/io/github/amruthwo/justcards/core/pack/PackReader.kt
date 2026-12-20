@@ -36,7 +36,7 @@ object PackReader {
     const val MAX_ZONES = 12
     const val MAX_TOKENS = 8
     /** Features this app knows (section 10). Format 1.0 needs none. */
-    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE, Tricks.FEATURE)
+    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE, Tricks.FEATURE, Patience.FEATURE, Pairs.FEATURE)
     /** Text cards (format 1.2). */
     const val TEXT_FEATURE = "cards:text@1"
     const val MAX_TEXT_DECK_CARDS = 1000
@@ -277,6 +277,8 @@ object PackReader {
         if (g.mode != "freestyle" && g.mode != "rules") fail("game.json: mode must be \"freestyle\" or \"rules\".")
         if (g.mode == "rules" && g.template == io.github.amruthwo.justcards.core.Blanks.TEMPLATE) return checkBlanks(g, decks, m, minor)
         if (g.mode == "rules" && g.template == Tricks.TEMPLATE) return checkTricks(g, m, minor)
+        if (g.mode == "rules" && g.template == Patience.TEMPLATE) return checkSolitaire(g, m, minor, Patience.TEMPLATE, Patience.FEATURE) { Patience.problems(Patience.parts(it)) }
+        if (g.mode == "rules" && g.template == Pairs.TEMPLATE) return checkSolitaire(g, m, minor, Pairs.TEMPLATE, Pairs.FEATURE) { Pairs.problems(Pairs.parts(it)) }
         if (g.mode == "rules" && g.decks.any { u -> decks[u.deck]?.text == true }) fail("game.json: ${Shedding.TEMPLATE} can't play with text decks.")
         if (g.mode == "rules") {
             if (minor < 1) fail("A game with rules needs \"format\": \"1.1\" in the manifest.")
@@ -371,6 +373,19 @@ object PackReader {
         if (g.zones.isNotEmpty() || g.deal.isNotEmpty() || g.tokens.isNotEmpty()) fail("game.json: a ${Tricks.TEMPLATE} game has no zones, deal or tokens: the template deals.")
         val parts = try { Tricks.parts(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
         Tricks.problems(parts, m.players?.let { it.min..it.max } ?: 2..7).firstOrNull()?.let { fail("game.json: $it") }
+    }
+
+    /** A one-player solitaire (format 1.4): the standard deck, dealt by the template. */
+    private fun checkSolitaire(g: GameDef, m: Manifest, minor: Int, template: String, feature: String, problems: (kotlinx.serialization.json.JsonObject?) -> List<String>) {
+        if (minor < 4) fail("A $template game needs \"format\": \"1.4\" in the manifest.")
+        if (feature !in m.requires) fail("The manifest must list \"$feature\" in requires.")
+        val d = g.decks.singleOrNull()
+        if (d == null || d.deck != "builtin:standard" || d.copies != 1 || d.jokers != 0 || d.ranks != null || d.suits != null)
+            fail("game.json: a $template game plays with one standard deck, {\"deck\": \"builtin:standard\"}.")
+        if (g.zones.isNotEmpty() || g.deal.isNotEmpty() || g.tokens.isNotEmpty()) fail("game.json: a $template game has no zones, deal or tokens: the template deals.")
+        m.players?.let { if (it.min != 1 || it.max != 1) fail("players: a $template game is for one player (min 1, max 1).") }
+        val found = try { problems(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
+        found.firstOrNull()?.let { fail("game.json: $it") }
     }
 
     /** A fill-in-the-blank game (format 1.2): its parts name the text decks for prompts and answers. */
