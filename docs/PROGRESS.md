@@ -1267,3 +1267,11 @@ Checklist (Say What? as a download):
 - Web solo page (docs/play): games with a choice of table size have an options button (sliders, icons.ts "tune") beside
   them. The game button starts at once with the remembered size (jcSeats:<id>, default the usual number); the options
   page picks the size (saved) with Back and "Play with N". Checked headlessly at 360x740 and 1440x900 with real taps.
+
+### Releases built on GitHub (2026-12-20)
+- `.github/workflows/release.yml`: on a pushed tag v<version>, checks the tag against gradle.properties and that
+  docs/release-notes/<tag>.md exists, decodes the keystore from secrets, builds :app:assembleRelease, refuses to publish
+  unless the APK's signer is the release certificate (sha256 a54f0a24…), and creates the release with
+  JustCards-<version>.apk and the notes (or replaces the APK if the release exists). Run workflow rebuilds a tag.
+- Needs repository secrets JUSTCARDS_KEYSTORE_BASE64, JUSTCARDS_KEYSTORE_PASSWORD, JUSTCARDS_KEY_ALIAS,
+  JUSTCARDS_KEY_PASSWORD (none set as of 2026-12-20; the user adds them). 0.6.1 and earlier were built on the laptop.

@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Builds, signs and publishes a release when a version tag (v1.2.3) is pushed. The release notes come from
+# docs/release-notes/<tag>.md. The signing key comes from the repository secrets JUSTCARDS_KEYSTORE_BASE64,
+# JUSTCARDS_KEYSTORE_PASSWORD, JUSTCARDS_KEY_ALIAS and JUSTCARDS_KEY_PASSWORD (app/build.gradle.kts reads the
+# JUSTCARDS_* environment variables). The APK must be signed by the same certificate as every release so far, or the
+# job fails before publishing: a release signed with any other key could not update the app in place.
+#
+# To release: bump justcards.versionName and versionCode in gradle.properties, write docs/release-notes/v<version>.md,
+# commit, then `git tag -a v<version> -m "Just Cards <version>"` and push the tag. "Run workflow" on a tag rebuilds it.
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: release-${{ github.ref }}
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_name }}
+      # The release certificate's SHA-256 (apksigner verify --print-certs), the same since 0.1.0.
+      CERT_SHA256: a54f0a24f9bb1ff21da3c96a6ed9669bb15d550bbd6683ccce0fe9795ca9690d
+    steps:
+      - uses: actions/checkout@v7
+      - name: The tag, the version and the notes agree
+        run: |
+          case "$TAG" in v*) ;; *) echo "Run this on a version tag (v1.2.3), not $TAG."; exit 1;; esac
+          version=$(sed -n 's/^justcards.versionName=//p' gradle.properties)
+          [ "v$version" = "$TAG" ] || { echo "gradle.properties says $version but the tag is $TAG."; exit 1; }
+          [ -f "docs/release-notes/$TAG.md" ] || { echo "docs/release-notes/$TAG.md is missing."; exit 1; }
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: The signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.JUSTCARDS_KEYSTORE_BASE64 }}
+        run: |
+          [ -n "$KEYSTORE_BASE64" ] || { echo "The JUSTCARDS_KEYSTORE_BASE64 secret is missing."; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          echo "JUSTCARDS_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Build the release APK
+        env:
+          JUSTCARDS_KEYSTORE_PASSWORD: ${{ secrets.JUSTCARDS_KEYSTORE_PASSWORD }}
+          JUSTCARDS_KEY_ALIAS: ${{ secrets.JUSTCARDS_KEY_ALIAS }}
+          JUSTCARDS_KEY_PASSWORD: ${{ secrets.JUSTCARDS_KEY_PASSWORD }}
+        run: ./gradlew --no-configuration-cache :app:assembleRelease
+      - name: Signed with the release key
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          signer=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner
+          cert=$("$signer" verify --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [ "$cert" = "$CERT_SHA256" ] || { echo "The APK is signed by $cert, not the release certificate."; exit 1; }
+          cp "$apk" "JustCards-$VERSION.apk"
+          sha256sum "JustCards-$VERSION.apk" | tee "$RUNNER_TEMP/sha256.txt"
+          rm -f "$RUNNER_TEMP/release.jks"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "JustCards-$VERSION.apk" --clobber
+          else
+            gh release create "$TAG" "JustCards-$VERSION.apk" --title "Just Cards $VERSION" --notes-file "docs/release-notes/$TAG.md" --verify-tag
+          fi
+          echo "### Just Cards $VERSION" >> "$GITHUB_STEP_SUMMARY"
+          echo "APK sha256: \`$(cut -d' ' -f1 "$RUNNER_TEMP/sha256.txt")\`" >> "$GITHUB_STEP_SUMMARY"
