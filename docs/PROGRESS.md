@@ -1339,7 +1339,7 @@ Checklist (Say What? as a download):
   a kind burns, last one holding cards loses) and `sevens@1` (Fan Tan with chips, the 7 of diamonds starts) with a new
   "sevens" layout in both clients and table cards in front of each seat. Format 1.5. Then rummy@1 (Gin, Canasta).
 
-### Palace and Fan Tan: built (2026-12-20, not committed, waiting for device testing)
+### Palace and Fan Tan: built 2026-12-20, user tested, committed 53d71fb, released in v0.6.4 (2026-12-21)
 - core pack/BeatingTemplate.kt (beating@1, PackBeatingGame) and pack/SevensTemplate.kt (sevens@1, PackSevensGame),
   registered in PackReader (format 1.5, checkDealt), Packs.game, Store.packGroup (Family). BeatingSevensTest: rules,
   bots finish 160 Palace and 120 Fan Tan games, chips conserved, refusals. Pick up the pile is not offered when the pile is empty.
@@ -1354,7 +1354,7 @@ Checklist (Say What? as a download):
 - Packs: tools/make-family-packs.py (run by make-example-packs.py) -> examples/packs/palace (2-5) and fan-tan (3-8),
   in the gallery (index rebuilt), removed from soon.json. jcdx-format.md 1.5, sections 13.12 and 13.13. The builder
   doesn't list the newer templates, unchanged.
-- Debug build installed on the S24 and the SM-P200 with both packs in Download/JustCardsPacks. Lint: no NewApi; three
+- Debug build was installed on the S24 and the SM-P200 for testing; v0.6.4 (versionCode 19, APK sha256 c88e206c…) is now installed on both. Lint: no NewApi; three
   older StateFlowValueCalledInComposition errors (App.kt, PacksScreen.kt) fail :app:lintDebug as before.
 - Test checklist:
   1. My packs: import both packs from Download/JustCardsPacks; they show under Family games.
@@ -1366,7 +1366,7 @@ Checklist (Say What? as a download):
   7. A round ends and the winner takes the pot; Next deals again. Rows readable upright and on the side, on the tablet too.
   8. A web guest (phone browser) at a Palace and a Fan Tan table.
 
-### Add to Play solo (2026-12-20, not committed; user asked for it)
+### Add to Play solo (2026-12-20, user asked for it; pushed 62e7474, live on Pages; iPhone checked by the user)
 - The problem: on an iPhone the gallery's Download saved packs as .jcdx.html, and Play solo never loaded gallery packs.
 - House of Cards (docs/gallery/index.html): game packs one person can play (index.json `"solo": true`, from core
   Games.solo, written by devhost Gallery) get "Add to Play solo" / "Remove from Play solo" (localStorage jcSoloPacks)
