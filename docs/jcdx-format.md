@@ -1,11 +1,11 @@
 # The `.jcdx` format
 
-Status: **version 1.4, approved 2026-12-20** (the solitaire templates, docs/patience-draft.md). Version 1.0 was
+Status: **version 1.5, approved 2026-12-20** (the beating and sevens templates, docs/next-games-draft.md). Version 1.0 was
 approved 2026-12-12; 1.1 (2026-12-13) adds rule templates (section 13, starting with `shedding@1`), deal counts by
 players (section 6), and American spellings for the three words 1.0 spelled the British way (section 10); 1.2 adds text
 cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8), approved 2026-12-19; 1.3 adds the
 trick-taking template `tricks@1` (section 13.9); 1.4 adds the solitaire templates `patience@1` and `pairs@1`
-(sections 13.10 and 13.11). None of them changes what an older file
+(sections 13.10 and 13.11); 1.5 adds `beating@1` and `sevens@1` (sections 13.12 and 13.13). None of them changes what an older file
 means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
@@ -413,7 +413,7 @@ Other checks:
 
 ## 10. Versioning and features
 
-- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.4 file, ignoring
+- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.5 file, ignoring
   what it doesn't know. A **major** version changes meaning; a reader refuses a major version it doesn't know and says to
   update the app.
 - Anything a game cannot be played correctly without goes in `requires`, even inside a minor version. A reader refuses a pack
@@ -437,6 +437,8 @@ Feature names defined so far:
 | `rules:tricks@1` | 1.3. The trick-taking template, version 1 (section 13.9). |
 | `rules:patience@1` | 1.4. The columns-and-foundations solitaire template, version 1 (section 13.10). |
 | `rules:pairs@1` | 1.4. The pairs solitaire template, version 1 (section 13.11). |
+| `rules:beating@1` | 1.5. The beating template (Palace), version 1 (section 13.12). |
+| `rules:sevens@1` | 1.5. The sevens template (Fan Tan), version 1 (section 13.13). |
 | `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
@@ -571,6 +573,8 @@ Jokers in the standard deck have the rank `joker` and no suit.
 | `tricks@1` | 1.3 | Knockout Whist, Whist, Black Lady, Oh Hell! and other trick games (13.9). |
 | `patience@1` | 1.4 | Yukon, Russian Solitaire, Golf solitaire, Klondike and other column solitaires (13.10). |
 | `pairs@1` | 1.4 | Pyramid (13.11). |
+| `beating@1` | 1.5 | Palace and other beat-the-pile games with table cards (13.12). |
+| `sevens@1` | 1.5 | Fan Tan, Sevens, Card Dominoes (13.13). |
 | collecting, rummy | planned | Go Fish; Gin Rummy. Each gets its own review first. |
 
 Games that don't fit a template stay freestyle, with the turn and score helpers.
@@ -837,6 +841,91 @@ by place, row by row from the top, as dealt; a card no longer in zone `pyramid` 
 `auto` (the cards that come off alone) and `pairs` (`id:partner|partner,...` for each free card that has a partner).
 A pair is a move of both cards to zone `out`. Both clients draw the pyramid (Android TableLayout.pyramid, web
 table.ts pyramid), with the rows half a card apart.
+
+### 13.12 The beating template (`beating@1`) (1.5)
+
+Shedding games where each play must beat the pile, with cards on the table in front of each player: Palace and its
+cousins. A pack says `"format": "1.5"`, lists `rules:beating@1` in `requires`, gives `players` (2 to 8; the app's
+default is 2 to 5), and plays with one `builtin:standard` deck; `deal`, `zones` and `tokens` are refused, the template
+deals.
+
+```json
+{ "mode": "rules", "template": "beating@1", "decks": [{ "deck": "builtin:standard" }],
+  "parts": {
+    "table":    { "down": 3, "up": 3, "swap": true },
+    "hand":     { "cards": 3, "refill": true },
+    "beat":     { "by": "equal-or-higher", "aces": "high" },
+    "same":     true,
+    "cards":    [{ "cards": { "rank": "2" }, "effect": "reset" }, { "cards": { "rank": "10" }, "effect": "burn" }],
+    "burnFour": true,
+    "end":      "last-loses" } }
+```
+
+That is Palace, and also what a pack gets with no parts at all.
+
+| Part | Settings | Default |
+|---|---|---|
+| `table` | `down`, 0 to 5: cards dealt face down in front of each player. `up`, 0 to 5: cards dealt face up on top of them. `swap`: before play, everyone may swap cards between their hand and their face-up cards, then taps Ready. | 3, 3, `true` |
+| `hand` | `cards`, 1 to 10: the hand dealt to each player. `refill`: while the deck lasts, a player draws back up to that many after playing; `false` deals the whole deck into the hands. `(down + up + cards)` times the most players must be 52 or less. | 3, `true` |
+| `beat` | `by`: a card goes on the pile if it is `"equal-or-higher"` or strictly `"higher"` than its top card. `aces`: `"high"` or `"low"`. | `"equal-or-higher"`, `"high"` |
+| `same` | Several cards of the same rank may be played together. | `true` |
+| `cards` | Up to 13 special cards, each a card choice (section 13.4: `suit` and/or `rank`) with an `effect`: `"reset"` (goes on anything, and anything goes on it), `"burn"` (goes on anything; the pile is out of the game and the same player goes again), `"lower"` (goes on anything; the next card must be the same rank or lower), `"invisible"` (goes on anything; the next card must beat the card under it). | 2 resets, 10 burns |
+| `burnFour` | Four cards of the same rank on top of the pile, played by anyone, burn it too. | `true` |
+| `end` | `"last-loses"`: players drop out as they run out of cards; the last one holding any loses and everyone else wins. `"first-wins"`: the first one out wins. | `"last-loses"` |
+
+Playing: the player with the lowest plain card starts. On your turn, play from your hand; when it is empty and the
+deck is gone, from your face-up cards; then your face-down ones, blind, one at a time by place. A blind card that
+doesn't go is picked up with the pile. Instead of playing you may always pick up the pile. A player who leaves has
+their cards burned.
+
+**On the wire** (protocol unchanged): zone `discard` is the pile, `burned` the burned cards (face down), and each
+player has `down:<id>` (hidden, by place) and `up:<id>` (public). Game vars: `layout` `"palace"`, `phase` (`swap`,
+`play`), `ready:<id>`, `out` (the players out, in order), `blind` (the turn player's `down:` zone when they must play
+blind). A swap is a move of one hand card to `up:<id>` at an index; a play is a move of the selected cards to
+`discard` (Option `selection`), a blind card a move `from`/`at`; Choose `ready` and `take`. Both clients draw each
+player's table cards face up over face down, overlapping by `PALACE_DROP` of a card (Android TableLayout.palaceRows,
+web table.ts palaceRows), with a third pile for the burned cards.
+
+**For free:** computer players, hints (what to play, which cards to put face up), status lines, badges (ready, out
+1st, loses), How to play sections written from the parts, and sounds. Not in version 1: jokers, two decks, playing
+out of turn, and special cards that skip or reverse.
+
+### 13.13 The sevens template (`sevens@1`) (1.5)
+
+Layout games where the cards are built out from a middle rank in four suit rows: Fan Tan (Sevens, Card Dominoes). A
+pack says `"format": "1.5"`, lists `rules:sevens@1` in `requires`, gives `players` (2 to 8; the app's default is 3 to
+8), and plays with one `builtin:standard` deck; no `deal`, `zones` or `tokens`. All 52 cards are dealt.
+
+```json
+{ "mode": "rules", "template": "sevens@1", "decks": [{ "deck": "builtin:standard" }],
+  "parts": {
+    "start": { "rank": "7", "first": { "suit": "D", "rank": "7" } },
+    "pass":  { "when": "stuck", "chips": 1 },
+    "score": { "kind": "chips", "chips": 20, "perCard": 1 } } }
+```
+
+That is Fan Tan, and also what a pack gets with no parts at all.
+
+| Part | Settings | Default |
+|---|---|---|
+| `start` | `rank`: the rank each row starts from. `first`: the card whose holder plays first, one card of that rank (`{"suit": "D", "rank": "7"}`), or `"any"`: the player left of the dealer starts a row with any card of the rank. | `"7"`, the 7 of diamonds |
+| `pass` | `when`: `"stuck"` (you may pass only when nothing fits) or `"any"`. `chips`, 0 to 10: what a pass pays into the pot (chips scoring only). | `"stuck"`, 1 |
+| `score` | `kind` `"chips"`: everyone starts with `chips` (1 to 1000); the first one out takes the pot and `perCard` (0 to 10) chips from each player for every card they still hold; deal again until someone has none, then the most chips wins. `"cards-left"`: everyone else scores the cards they hold, to a `goal` (1 to 10000) or for a number of `rounds` (1 to 50), not both, lowest total winning; with neither, one round. | `"chips"`, 20, 1 |
+
+Playing: a card goes on its suit's row next to the card at either end, one rank lower or higher; a row is started by
+its card of the starting rank. If nobody at all can play, the round ends and the player with the fewest cards goes out
+first.
+
+**On the wire** (protocol unchanged): zones `row:S`, `row:H`, `row:C`, `row:D` (public), each in rank order. Game
+vars: `layout` `"sevens"`, `start` (the starting rank as a number), `phase` (`play`, `scored`), `pot`, `round`,
+`passed` (who passed last time round). A play is a move of one card to its row (any move of a single card to a row,
+`table` or `discard` is sent to the right row); Choose `pass` and `next`. Both clients draw the rows as fans with a
+place for every rank, ace on the left, so every card's index shows (Android TableLayout.sevens, web table.ts sevens):
+one under another, or two by two when that gives bigger cards, overlapping by up to `SEVENS_OVERLAP` on a short screen.
+
+**For free:** computer players, hints, status lines, a pot line over the rows, How to play sections written from the
+parts, and sounds. Not in version 1: other starting cards per suit, rows that wrap round from king to ace, and
+two decks.
 
 ## 14. Examples
 

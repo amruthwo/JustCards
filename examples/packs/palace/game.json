@@ -1,0 +1,41 @@
+{
+ "mode": "rules",
+ "template": "beating@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "table": {
+   "down": 3,
+   "up": 3,
+   "swap": true
+  },
+  "hand": {
+   "cards": 3,
+   "refill": true
+  },
+  "beat": {
+   "by": "equal-or-higher",
+   "aces": "high"
+  },
+  "same": true,
+  "cards": [
+   {
+    "cards": {
+     "rank": "2"
+    },
+    "effect": "reset"
+   },
+   {
+    "cards": {
+     "rank": "10"
+    },
+    "effect": "burn"
+   }
+  ],
+  "burnFour": true,
+  "end": "last-loses"
+ }
+}

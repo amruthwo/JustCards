@@ -2,10 +2,6 @@
  "format": 1,
  "_comment": "House of Cards: games on the way, written by hand. id = the game's id once it is built in; an app that has it leaves it out of Coming soon.",
  "soon": [
-  {"id": "palace", "name": "Palace", "group": "Family games", "players": {"min": 2, "max": 5},
-   "summary": "Three cards face down, three face up, the rest in hand. Play equal or higher, burn the pile with a ten, and don't be the last one holding cards."},
-  {"id": "fan-tan", "name": "Fan Tan", "group": "Family games", "players": {"min": 3, "max": 8},
-   "summary": "Build each suit out from the sevens, up and down. Can't play? Pass. First to empty their hand wins."},
   {"id": "spite-and-malice", "name": "Spite and Malice", "group": "Family games", "players": {"min": 2, "max": 4},
    "summary": "Race to clear your pay-off pile onto shared building piles from ace to queen, with kings wild."},
   {"id": "gin-rummy", "name": "Gin Rummy", "group": "Rummy", "players": {"min": 2, "max": 2},

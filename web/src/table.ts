@@ -13,6 +13,14 @@ export interface Rect { x: number; y: number; w: number; h: number }
 export interface Slot { key: string; x: number; y: number; w: number; rot: number; z: number; zone: string; index: number; card: CardView; shown: boolean }
 /** Narrowest seat (CSS px) before the others' seats wrap onto a second row. The same in TableLayout.kt (dp). */
 const SEAT_MIN = 100;
+/** Palace (beating@1): how far a face-up table card lies down over the face-down one, as a share of a card's height (TableLayout.kt PALACE_DROP). */
+export const PALACE_DROP = 0.22;
+/** Fan Tan (sevens@1): the least share of a card's width each card of a row shows (TableLayout.kt SEVENS_STEP). */
+export const SEVENS_STEP = 0.34;
+/** Fan Tan: on a short screen, how much of a row the row below may cover at most (TableLayout.kt SEVENS_OVERLAP). */
+export const SEVENS_OVERLAP = 0.45;
+/** Room under a pile for its label ("Burned · 3"), kept clear of what lies below it. */
+const PILE_LABEL = 20;
 
 export interface Areas {
   deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect>; ring?: boolean;
@@ -24,6 +32,8 @@ export interface Areas {
   newRow?: { id: string; r: Rect };
   /** Free play: the strip of piles beyond this screen's grid, and how far it can scroll. */
   strip?: Rect; stripMax?: number;
+  /** Extra piles some games have (Palace's burned cards). */
+  piles?: Map<string, Rect>;
 }
 
 /** Free play's grid: cols x rows cells of cellW x cellH from (left, top); a card cw wide lies at the top middle of its cell. Mirrors Grid in TableLayout.kt. */
@@ -116,8 +126,17 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   // (Not on a phone on its side: with the status rail the middle gets too small.)
   const ring = big > 1 && w >= 600 && h >= 440 && v.players.length > 0;
   // Room for a seat above and below the middle and a card in it: rows of 0.62 card + labels, twice, plus a card.
-  const cardW = Math.min(handW * 0.82, 104 * big, ring ? (h - 80) / 2.5 / ASPECT : Infinity);
-  const handH = handW * ASPECT, cardH = cardW * ASPECT, pad = 12;
+  let cardW = Math.min(handW * 0.82, 104 * big, ring ? (h - 80) / 2.5 / ASPECT : Infinity);
+  const pad = 12;
+  // Palace: each player's table cards, face up over face down, in front of their seat.
+  const palace = v.game?.vars.layout === "palace";
+  // Round the table, seats above and below take their table cards too: the piles in between get what's left.
+  if (palace && ring) {
+    const label = Math.max(15, Math.min(2.2 * Math.min(w, h) / 100, 32)) * 1.6 + 4;
+    cardW = Math.min(cardW, (h - 2 * (label + 4 + 44 * ASPECT * (1 + PALACE_DROP) + 6) - pad * 4 - 30) / (2.24 * ASPECT));
+  }
+  const handH = handW * ASPECT;
+  let cardH = cardW * ASPECT;
   const slots: Slot[] = [];
   const zone = (id: string) => v.zones.find((z) => z.id === id);
   // The others in turn order, starting with whoever plays after you, left to right across the top.
@@ -155,12 +174,18 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   const hasOwned = plain && v.zones.some((z) => isExtra(z) && z.owner && z.owner !== me);
   // The seat's name line: 24px, or on a table screen as tall as its larger text (style.css body.screen .seat).
   const labelH = ring ? Math.max(15, Math.min(2.2 * Math.min(w, h) / 100, 32)) * 1.6 + 4 : 24;
-  const rowH = others.length ? cardH * 0.62 + labelH + 4 + (hasOwned ? ownedSmall * ASPECT + 6 : 0) : 0;
   // A crowded table (seats narrower than SEAT_MIN, so five or more others on a phone held upright): two rows of
   // seats, the first half of the turn order above, the rest below and centered. Mirrors TableLayout.kt.
   const rows = others.length > 1 && w / others.length < SEAT_MIN ? 2 : 1;
   const perRow = Math.ceil(others.length / rows);
   const seatW = ring ? Math.max(150, Math.min(w * (others.length <= 4 ? 0.22 : 0.17), 340)) : w / perRow;
+  // Palace: a seat wide enough for both has its table cards beside the hand rather than under it.
+  // On a tight seat they may shrink by up to a quarter to fit there.
+  const besideSmall = Math.min(ownedSmall, (seatW - pad * 2 - Math.min(cardW * 0.5, seatW * 0.5) * 1.5) / (1.08 * 2 + 1));
+  const palaceBeside = palace && !ring && besideSmall >= ownedSmall * 0.75;
+  const palaceSmall = palaceBeside ? besideSmall : ownedSmall;
+  const palaceRowW = palaceSmall * (1.08 * 2 + 1);
+  const rowH = others.length ? cardH * 0.62 + labelH + 4 + (hasOwned && !palaceBeside ? ownedSmall * ASPECT * (palace ? 1 + PALACE_DROP : 1) + 6 : 0) : 0;
   const seatH = ring ? 0 : rowH * rows;
   const seats = new Map<string, Rect>();
   const placed = ring ? arrange(others.map((p) => p.id), places) : [];
@@ -173,11 +198,13 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     if (!z || p.id === dummyOf(v)) return;
     const ow = Math.min(cardW * 0.5, seatW * 0.5);
     const n = z.cards.length;
-    const step = n <= 1 ? 0 : Math.min(ow * 0.32, (r.w - pad * 2 - ow) / (n - 1));
+    const beside = palaceBeside ? palaceRowW + pad : 0;
+    const step = n <= 1 ? 0 : Math.min(ow * 0.32, (r.w - pad * 2 - ow - beside) / (n - 1));
     const total = step * (n - 1) + ow;
+    const cx = r.x + (r.w - beside) / 2;
     z.cards.forEach((c, k) => slots.push({
       key: keyOf(z, k), card: c, zone: z.id, index: k, w: ow, shown: true,
-      x: r.x + r.w / 2 - total / 2 + k * step, y: r.y + labelH, rot: 0, z: 10 + k,
+      x: cx - total / 2 + k * step, y: r.y + labelH, rot: 0, z: 10 + k,
     }));
   });
 
@@ -188,6 +215,13 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     ? { x: seatW + pad * 2, y: rowH + pad * 2, w: w - 2 * (seatW + pad * 2), h: h - 2 * (rowH + pad * 2) }
     : { x: pad, y: midTop, w: w - pad * 2, h: midBottom - midTop };
   let deck: Rect, discard: Rect, table: Rect;
+  // Palace: three piles across the middle (upright or round the table) must fit its width, and round the table its height.
+  if (palace && (ring || !landscape)) { cardW = Math.min(cardW, (inner.w - Math.max(pad * 1.5, 84 - cardW) * 2) / 3, ring ? (inner.h - 30) / ASPECT : Infinity); cardH = cardW * ASPECT; }
+  // Palace held upright: my table cards go under the piles (and their labels), so on a short screen the piles give up
+  // room for them (palaceRows makes them 0.9 of a pile card).
+  if (palace && !landscape && !ring && v.zones.some((z) => (z.id === `up:${me}` || z.id === `down:${me}`) && z.cards.length > 0)) {
+    cardW = Math.max(24, Math.min(cardW, (midBottom - midTop - pad * 1.5 - PILE_LABEL - 22) / (ASPECT * (1 + 0.9 * (1 + PALACE_DROP))))); cardH = cardW * ASPECT;
+  }
   const gap = Math.max(pad * 1.5, 84 - cardW); // room for the pile labels
   if (v.game?.vars.layout === "tricks") {
     // Trick games: no piles; the middle is the trick, laid out toward whoever played each card.
@@ -220,6 +254,12 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     deck = corners(v, table, cardW, extra, slots);
     return { slots, areas: { deck, discard: OFF, table, hand: handRect, seats, handW, cardW, extra, ring } };
   }
+  if (v.game?.vars.layout === "sevens") {
+    // Fan Tan: four suit rows across the middle, no piles.
+    const extra = new Map<string, Rect>();
+    sevens(v, inner, cardW, pad, extra, slots);
+    return { slots, areas: { deck: OFF, discard: OFF, table: inner, hand: handRect, seats, handW, cardW, extra, ring } };
+  }
   if (v.game?.vars.layout === "reading") {
     // A tarot reading: no piles to play with, so the spread gets the whole middle.
     deck = OFF; discard = OFF;
@@ -247,7 +287,40 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     discard = { x: x + cardW + gap, y: midTop, w: cardW, h: cardH };
     table = { x: pad, y: midTop + cardH + pad * 1.5, w: w - pad * 2, h: midBottom - (midTop + cardH + pad * 1.5) };
   }
-  for (const [id, r, messy] of [[DECK, deck, false], [DISCARD, discard, true]] as const) {
+  // Palace: a third pile, the burned cards, after the discard pile (the three centered together).
+  const piles = new Map<string, Rect>();
+  if (palace) {
+    const step = cardW + gap;
+    if (landscape && !ring) {
+      const b = { ...discard, x: discard.x + step };
+      piles.set("burned", b);
+      table = { x: b.x + cardW + pad * 3, y: table.y, w: Math.max(0, table.x + table.w - (b.x + cardW + pad * 3)), h: table.h };
+    } else {
+      deck = { ...deck, x: deck.x - step / 2 }; discard = { ...discard, x: discard.x - step / 2 };
+      piles.set("burned", { ...discard, x: discard.x + step });
+      if (!ring) table = { ...table, y: table.y + PILE_LABEL, h: Math.max(0, table.h - PILE_LABEL) };
+    }
+    // Upright on a short screen (a phone's browser with the hint showing): my table cards beside the piles, in one
+    // row, when that gives bigger cards than one under the other.
+    const n = Math.max(zone(`up:${me}`)?.cards.length ?? 0, zone(`down:${me}`)?.cards.length ?? 0);
+    if (!landscape && !ring && n > 0) {
+      const midH = midBottom - midTop, rowShare = 0.9 * (1.1 * (n - 1) + 1);
+      let sw = (inner.w - pad * 2 - 168) / (3 - 2 + rowShare); // gaps of 84 - sw
+      if (84 - sw < pad * 1.5) sw = (inner.w - pad * 2 - pad * 3) / (3 + rowShare);
+      sw = Math.min(sw, (midH - PILE_LABEL) / ASPECT, (midH - 22) / (ASPECT * 0.9 * (1 + PALACE_DROP)));
+      if (sw > cardW * 1.1) {
+        cardW = sw; cardH = sw * ASPECT;
+        const g = Math.max(pad * 1.5, 84 - sw), y = midTop + Math.max(0, (midH - cardH - PILE_LABEL) / 2);
+        deck = { x: inner.x, y, w: sw, h: cardH };
+        discard = { ...deck, x: deck.x + sw + g };
+        piles.set("burned", { ...deck, x: discard.x + sw + g });
+        const right = discard.x + sw * 2 + g + pad * 2;
+        table = { x: right, y: midTop, w: Math.max(0, inner.x + inner.w - right), h: midH };
+      }
+    }
+  }
+  const stacks: [string, Rect, boolean][] = [[DECK, deck, false], [DISCARD, discard, true], ...[...piles].map(([k, r]): [string, Rect, boolean] => [k, r, false])];
+  for (const [id, r, messy] of stacks) {
     const z = zone(id);
     if (!z) continue;
     const n = z.cards.length;
@@ -258,7 +331,8 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     });
   }
   const extra = new Map<string, Rect>();
-  if (plain) table = extras(v, me, table, cardW, ownedSmall, seats, selected, slots, extra);
+  if (palace) table = palaceRows(v, me, table, cardW, palaceSmall, seats, selected, slots, extra, palaceBeside, labelH);
+  else if (plain) table = extras(v, me, table, cardW, ownedSmall, seats, selected, slots, extra);
   const tz = zone(TABLE);
   const groups = v.game?.vars.groups?.split(",").map(Number).filter((n) => n > 0);
   if (tz && tz.cards.length && groups) {
@@ -292,8 +366,93 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     // Cards turn about their top-left corner (style.css), so move the corner to keep the card in its place.
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
-  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring } };
+  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring, piles } };
 }
+
+/**
+ * Palace (beating@1): each player's table cards, a row of face-down cards with the face-up ones lying a little lower
+ * over them (PALACE_DROP). Yours lie along the bottom of the table area, just above your hand (their place is "up:<you>"
+ * in extra, for swapping before play); the others' sit small along the bottom of their seat, or beside their hand.
+ * Returns what is left of the table area. Mirrors palaceRows() in TableLayout.kt.
+ */
+function palaceRows(v: PlayerView, me: string, table: Rect, cardW: number, small: number, seats: Map<string, Rect>, selected: Set<string>, slots: Slot[], extra: Map<string, Rect>, beside: boolean, labelH: number): Rect {
+  const zone = (id: string) => v.zones.find((z) => z.id === id);
+  const down = (pid: string) => zone(`down:${pid}`), up = (pid: string) => zone(`up:${pid}`);
+  const count = (pid: string) => Math.max(down(pid)?.cards.length ?? 0, up(pid)?.cards.length ?? 0);
+  const lay = (pid: string, left: number, top: number, cw: number, step: number, z0: number, lift: boolean) => {
+    const dz = down(pid), uz = up(pid);
+    dz?.cards.forEach((c, i) => slots.push({ key: keyOf(dz, i), card: c, zone: dz.id, index: i, w: cw, x: left + i * step, y: top, rot: 0, z: z0 + i, shown: true }));
+    uz?.cards.forEach((c, i) => {
+      const key = keyOf(uz, i);
+      slots.push({ key, card: c, zone: uz.id, index: i, w: cw, x: left + i * step, y: top + cw * ASPECT * PALACE_DROP - (lift && selected.has(key) ? cw * ASPECT * 0.12 : 0), rot: 0, z: z0 + 20 + i, shown: true });
+    });
+  };
+  let r = table;
+  const n = count(me);
+  if (n > 0) {
+    const label = 16;
+    // Palace has no cards on the table itself, so its whole area is free for them.
+    const cw = Math.min(cardW * 0.9, (r.h - label - 6) / (ASPECT * (1 + PALACE_DROP)), r.w / (n * 1.1));
+    const step = cw * 1.1;
+    const used = label + cw * ASPECT * (1 + PALACE_DROP) + 6;
+    const top = r.y + r.h - used + label;
+    const rowW = step * (n - 1) + cw;
+    const left = r.x + (r.w - rowW) / 2;
+    extra.set(`up:${me}`, { x: left, y: top, w: rowW, h: cw * ASPECT * (1 + PALACE_DROP) });
+    lay(me, left, top, cw, step, 200, true);
+    r = { x: r.x, y: r.y, w: r.w, h: Math.max(0, r.h - used) };
+  }
+  for (const [pid, seat] of seats) {
+    if (pid === me) continue;
+    const k = count(pid);
+    if (!k) continue;
+    const step = small * 1.08, rowW = step * (k - 1) + small;
+    if (beside) lay(pid, seat.x + seat.w - 12 - rowW, seat.y + labelH, small, step, 300, false);
+    else lay(pid, seat.x + seat.w / 2 - rowW / 2, seat.y + seat.h - small * ASPECT * (1 + PALACE_DROP) - 4, small, step, 300, false);
+  }
+  return r;
+}
+
+/**
+ * Fan Tan (sevens@1): the four suit rows in r, one under another, or two by two when that gives bigger cards. Each row
+ * has a place for every rank, ace on the left to king on the right; its cards overlap like a fan, each showing at least
+ * SEVENS_STEP of its width. On a short screen a row may cover up to SEVENS_OVERLAP of the one above. The line along the
+ * top is for the pot ("pot" in extra). Mirrors sevens() in TableLayout.kt.
+ */
+function sevens(v: PlayerView, r: Rect, cardW: number, pad: number, extra: Map<string, Rect>, slots: Slot[]) {
+  const rows = v.zones.filter((z) => z.id.startsWith("row:"));
+  if (!rows.length) return;
+  const potH = 22;
+  const area = { x: r.x, y: r.y + potH, w: r.w, h: Math.max(0, r.h - potH) };
+  const gapX = pad, gapY = 6;
+  const fit = (cols: number) => {
+    const per = Math.ceil(rows.length / cols);
+    const wEach = (area.w - gapX * (cols - 1)) / cols;
+    return Math.min(wEach / (1 + 12 * SEVENS_STEP), area.h / (1 + (per - 1) * (1 - SEVENS_OVERLAP)) / ASPECT);
+  };
+  const cols = fit(2) > fit(1) * 1.1 ? 2 : 1;
+  const per = Math.ceil(rows.length / cols);
+  const cw = Math.min(fit(cols), cardW), ch = cw * ASPECT;
+  const wEach = (area.w - gapX * (cols - 1)) / cols;
+  const step = Math.min(cw * 0.62, (wEach - cw) / 12);
+  const rowStep = per <= 1 ? 0 : Math.min(ch + gapY, (area.h - ch) / (per - 1));
+  const rowW = cw + 12 * step;
+  const blockW = rowW * cols + gapX * (cols - 1), blockH = ch + rowStep * (per - 1);
+  const left0 = area.x + (area.w - blockW) / 2;
+  const top0 = area.y + Math.max(0, (area.h - blockH) / 2);
+  extra.set("pot", { x: left0, y: top0 - potH, w: blockW, h: potH });
+  rows.forEach((z, i) => {
+    const x = left0 + (i % cols) * (rowW + gapX), y = top0 + Math.floor(i / cols) * rowStep;
+    extra.set(z.id, { x, y, w: rowW, h: ch });
+    z.cards.forEach((c, k) => {
+      const val = RANK_VALUE[c.rank ?? ""] ?? 1;
+      slots.push({ key: keyOf(z, k), card: c, zone: z.id, index: k, w: cw, x: x + (val - 1) * step, y, rot: 0, z: 300 + i * 20 + val, shown: true });
+    });
+  });
+}
+
+/** Ace to king as numbers, by the protocol's rank names. */
+export const RANK_VALUE: Record<string, number> = { A: 1, "2": 2, "3": 3, "4": 4, "5": 5, "6": 6, "7": 7, "8": 8, "9": 9, "10": 10, J: 11, Q: 12, K: 13 };
 
 /** Free play's grid on a screen: 10 x 4 on a table screen, 6 x 3 on a phone held upright, else 8 x 3. Mirrors TableLayout.gridSize. */
 export function gridSize(w: number, h: number, ring: boolean): [number, number] {

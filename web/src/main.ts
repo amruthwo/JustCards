@@ -5,7 +5,7 @@ import { fitDialogs } from "./dialogs";
 import { avatarColor, SuitCode, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, Player, PlayerView, Summary, TABLE, ZoneView } from "./protocol";
-import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, promptColors, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
+import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, promptColors, RANK_VALUE, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
 import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
@@ -75,7 +75,7 @@ let view: PlayerView | null = null;
 // tools/webtest/freeplay.py measures the layout through this: the slots, and the areas with their maps as objects.
 (globalThis as { jcLayout?: () => unknown }).jcLayout = () => areas && {
   slots, me, w: $("table").clientWidth, h: $("table").clientHeight,
-  areas: { ...areas, seats: Object.fromEntries(areas.seats), extra: Object.fromEntries(areas.extra), chips: Object.fromEntries(areas.chips ?? new Map()) },
+  areas: { ...areas, seats: Object.fromEntries(areas.seats), extra: Object.fromEntries(areas.extra), chips: Object.fromEntries(areas.chips ?? new Map()), piles: Object.fromEntries(areas.piles ?? new Map()) },
 };
 (globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card, { dark: theme.dark }); // and this, to check card art
 // A card by its short name ("AS", "10H", "RJ", "tee/eagle"), as core Store.cover lists them: tools/make-store.py draws covers with it.
@@ -291,6 +291,7 @@ function drawLabels() {
   $("deckLabel").textContent = free ? "" : view.game?.vars.layout === "tricks" ? (view.game.id === "oh-hell" ? "Trump" : view.game.id.startsWith("pack:") ? ((z(DECK)?.cards ?? []).slice(-1)[0]?.up ? "Trump" : "Not dealt") : "Kitty") : view.game?.vars.layout === "corners" ? "" : `Deck · ${z(DECK)?.cards.length ?? 0}`;
   $("discardLabel").textContent = free ? "" : `Discard · ${z(DISCARD)?.cards.length ?? 0}`;
   $("discardLabel").textContent = view.game?.id === "blackjack" ? `Used · ${z(DISCARD)?.cards.length ?? 0}` : $("discardLabel").textContent;
+  if (sevensGame()) { $("deckLabel").textContent = ""; $("discardLabel").textContent = ""; }
   const seats = $("seats");
   seats.innerHTML = "";
   // Blackjack: the dealer's cards lie in the table area; label them with the total the dealer shows.
@@ -311,6 +312,52 @@ function drawLabels() {
     const cw = view.game?.vars.layout === "corners" ? Math.min(r.w, r.h / 1.4) : r.w;
     o.style.width = `${cw}px`; o.style.height = `${cw * 1.4}px`;
     seats.appendChild(o);
+  }
+  // Palace: the burned pile, outlined and counted, like the deck; no outline over the table cards.
+  else if (palaceGame()) {
+    const b = areas.piles?.get("burned");
+    if (b) {
+      const o = document.createElement("div");
+      o.className = "outline";
+      place(o, b);
+      const d = document.createElement("span");
+      d.className = "label";
+      d.textContent = `Burned · ${z("burned")?.cards.length ?? 0}`;
+      o.append(d);
+      seats.append(o);
+    }
+    const mineR = areas.extra.get(`up:${me}`);
+    if (mineR) {
+      const d = document.createElement("div");
+      d.className = "seat zone-label";
+      d.textContent = "Table cards";
+      d.style.transform = `translate(${mineR.x}px, ${mineR.y - 17}px)`;
+      seats.append(d);
+    }
+  }
+  // Fan Tan: the pot over the rows; an empty row's starting place outlined, with its card named.
+  else if (sevensGame()) {
+    const pot = areas.extra.get("pot");
+    if (pot && view.game?.vars.pot !== undefined) {
+      const d = document.createElement("div");
+      d.className = "seat zone-label pot-label";
+      d.textContent = `Pot · ${view.game.vars.pot}`;
+      d.style.transform = `translate(${pot.x}px, ${pot.y}px)`;
+      d.style.width = `${pot.w}px`; d.style.textAlign = "center"; d.style.lineHeight = `${pot.h}px`;
+      seats.append(d);
+    }
+    const start = Number(view.game?.vars.start ?? 7);
+    const rank = Object.keys(RANK_VALUE).find((k) => RANK_VALUE[k] === start) ?? "7";
+    const sym: Record<string, string> = { S: "♠", H: "♥", C: "♣", D: "♦" };
+    for (const [id, r] of areas.extra) {
+      if (!id.startsWith("row:") || (z(id)?.cards.length ?? 0) > 0) continue;
+      const cw = r.h / 1.4;
+      const o = document.createElement("div");
+      o.className = "outline zone-outline row-start";
+      place(o, { x: r.x + (start - 1) * (r.w - cw) / 12, y: r.y, w: cw, h: r.h });
+      o.textContent = rank + (sym[id.slice(4)] ?? "");
+      seats.append(o);
+    }
   }
   // Golf: no names over the grids; an outline where the card you take this turn goes.
   else if (golfGame()) {
@@ -678,6 +725,8 @@ function draggable(s: Slot) {
   const z = view?.zones.find((x) => x.id === s.zone);
   if (!z) return false;
   if (s.zone === handId(me) || s.zone === TABLE) return true;
+  // Palace: your own table cards (the face-down ones are played blind, by place).
+  if (palaceGame() && (s.zone === `up:${me}` || s.zone === `down:${me}`)) return true;
   // Free play: any pile's cards, and those in your own area.
   if (areas?.grid && tableZone(s.zone)) return true;
   // Say What?: anyone may tap an answer that's been turned over, to read it out (the judge then picks it).
@@ -786,6 +835,7 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   }
   if (golfGame()) return golfDrop(s, cx, cy);
   if (blanksGame()) return blanksDrop(s, cx, cy);
+  if (palaceGame()) { const a = palaceDrop(s, cx, cy); if (a !== undefined) return a; }
   if (areas.grid) return freeDrop(s, cx, cy);
   const hand = handId(me);
   const m = areas.cardW * 0.35;
@@ -999,7 +1049,30 @@ addEventListener("pointerdown", (e) => {
 addEventListener("keydown", (e) => { if (e.key === "Escape") $("pileMenu").hidden = true; });
 
 const golfGame = () => view?.game?.vars.layout === "golf";
+const palaceGame = () => view?.game?.vars.layout === "palace";
+const sevensGame = () => view?.game?.vars.layout === "sevens";
 const blanksGame = () => view?.game?.vars.layout === "blanks";
+
+/**
+ * Palace: onto your face-up cards (before play) swaps with the nearest one; onto the pile plays the card with the others
+ * selected beside it (the same rank, played together), or a face-down card by its place. undefined: as any other game.
+ * Mirrors palaceDrop in TableView.kt.
+ */
+function palaceDrop(s: Slot, cx: number, cy: number): Action | null | undefined {
+  if (!areas) return null;
+  const up = `up:${me}`;
+  const r = areas.extra.get(up);
+  if (s.zone === handId(me) && r && near(cx, cy, r, areas.cardW * 0.2)) {
+    const dist = (x: Slot) => Math.hypot(x.x + x.w / 2 - cx, x.y + (x.w * tokens.layout.cardAspect) / 2 - cy);
+    const t = slots.filter((x) => x.zone === up).sort((a, b) => dist(a) - dist(b))[0];
+    return t ? { type: "move", by: me, ...ref([s.key]), to: up, index: t.index } : null;
+  }
+  if (!near(cx, cy, areas.discard, areas.cardW * 0.5)) return undefined;
+  if (s.zone === view?.game?.vars.blind) return { type: "move", by: me, from: s.zone, at: [s.index], to: DISCARD };
+  const keys = selected.has(s.key) ? selectedIn(s.zone) : [s.key];
+  selected.clear();
+  return { type: "move", by: me, ...ref(keys), to: DISCARD };
+}
 
 /** Golf: your card onto one of your grid cards swaps it in, onto the discard pile throws it away; a pile's top card onto your grid or your card's place takes it. */
 function golfDrop(s: Slot, cx: number, cy: number): Action | null {
@@ -1053,6 +1126,11 @@ function tap(s: Slot) {
       return;
     }
     if (s.zone !== DECK && s.zone !== DISCARD) return;
+  }
+  // Palace: your face-down table cards are played blind, by place; the pile and the deck don't take taps.
+  if (palaceGame()) {
+    if (s.zone === view?.game?.vars.blind && s.zone === `down:${me}`) { act({ type: "move", by: me, from: s.zone, at: [s.index], to: DISCARD }); return; }
+    if (s.zone === DECK || s.zone === DISCARD || s.zone === `down:${me}`) return;
   }
   if (s.zone === DECK) { act({ type: "draw", by: me, from: DECK, to: handId(me) }); return; }
   if (s.zone === DISCARD) { act({ type: "move", by: me, ...ref([s.key]), to: handId(me) }); return; }

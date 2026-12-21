@@ -103,7 +103,7 @@ object Store {
         if (kind != "game") return null
         val t = requires.firstOrNull { it.startsWith("rules:") }?.removePrefix("rules:")?.substringBefore("@") ?: return null
         return when (t) {
-            "shedding" -> Games.FAMILY
+            "shedding", "beating", "sevens" -> Games.FAMILY
             "blanks" -> Games.PARTY
             "tricks" -> Games.TRICKS
             "patience", "pairs" -> Games.SOLITAIRE

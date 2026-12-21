@@ -2,7 +2,7 @@
 
 Status: **approved 2026-12-20, all six recommendations (Palace and Fan Tan first; 2 resets, 10 burns, four of a
 kind burns; last one holding cards loses; Fan Tan with chips; the 7 of diamonds starts; build in a fresh session).**
-Not built yet. Once approved it goes into
+Built 2026-12-20 (jcdx-format.md 1.5, sections 13.12 and 13.13). It went into
 [jcdx-format.md](jcdx-format.md) as format 1.5, sections 13.12 and 13.13.
 
 ## 1. The batch

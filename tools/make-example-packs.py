@@ -212,3 +212,4 @@ subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-say-what.py")]
 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-text-packs.py")], check=True)
 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-trick-packs.py")], check=True)
 subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-solitaire-packs.py")], check=True)
+subprocess.run([sys.executable, os.path.join(ROOT, "tools", "make-family-packs.py")], check=True)

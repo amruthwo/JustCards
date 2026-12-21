@@ -1,0 +1,27 @@
+{
+ "mode": "rules",
+ "template": "sevens@1",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "start": {
+   "rank": "7",
+   "first": {
+    "suit": "D",
+    "rank": "7"
+   }
+  },
+  "pass": {
+   "when": "stuck",
+   "chips": 1
+  },
+  "score": {
+   "kind": "chips",
+   "chips": 20,
+   "perCard": 1
+  }
+ }
+}

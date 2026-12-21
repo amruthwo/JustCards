@@ -1,0 +1,30 @@
+{
+ "format": "1.5",
+ "kind": "game",
+ "id": "justcards.fan-tan",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "Fan Tan",
+ "summary": "Build each suit out from the sevens, up and down. Can't play? Pay a chip into the pot. First to empty their hand takes it.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "family",
+  "classic",
+  "chips"
+ ],
+ "requires": [
+  "rules:sevens@1"
+ ],
+ "players": {
+  "min": 3,
+  "max": 8
+ },
+ "minutes": 15,
+ "thumbnail": "thumb.webp"
+}

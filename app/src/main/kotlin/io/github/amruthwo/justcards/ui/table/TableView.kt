@@ -181,10 +181,14 @@ fun TableView(
         // carry the screen's state of that moment (tapping a card drawn later dropped the cards selected before it).
         val latestActions by rememberUpdatedState(actions)
         val latestSelected by rememberUpdatedState(selected)
+        val latestGame by rememberUpdatedState(game)
         // Golf: taps on your grid swap or turn cards; your card's place has an outline (GolfGame, TableLayout.golf).
         val golf = game?.vars?.get("layout") == "golf"
         // Say What?: the hand is a grid, the middle takes your answers (TableLayout.blanks); labels are its own.
         val blanks = game?.vars?.get("layout") == "blanks"
+        // Palace: table cards in front of each seat, a burned pile; Fan Tan: four suit rows and a pot.
+        val palace = game?.vars?.get("layout") == "palace"
+        val sevens = game?.vars?.get("layout") == "sevens"
         val onTable = hex(theme.ui.onTable)
         val line = hex(theme.table.line)
 
@@ -203,7 +207,16 @@ fun TableView(
             // Say What?: an outline where each answer that hasn't come in yet will go.
             if (blanks) for ((zid, er) in areas.extra) if (zid.startsWith("played:") && state.zone(zid)?.cards?.isEmpty() == true)
                 drawRoundRect(line.copy(alpha = 0.7f), er.topLeft, Size(min(er.width, er.height / Design.tokens.layout.cardAspect), er.height), r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
-            if (!golf && !blanks && areas.grid == null) for ((zid, er) in areas.extra) {
+            // Fan Tan: an empty row's starting place, outlined.
+            if (sevens) {
+                val start = game?.vars?.get("start")?.toIntOrNull() ?: 7
+                for ((zid, er) in areas.extra) if (zid.startsWith("row:") && state.zone(zid)?.cards?.isEmpty() == true) {
+                    val cw = er.height / Design.tokens.layout.cardAspect
+                    val x = er.left + (start - 1) * (er.width - cw) / 12
+                    drawRoundRect(line.copy(alpha = 0.7f), Offset(x, er.top), Size(cw, er.height), r, style = Stroke(1.5.dp.toPx(), pathEffect = dash))
+                }
+            }
+            if (!golf && !blanks && !palace && !sevens && areas.grid == null) for ((zid, er) in areas.extra) {
                 val z = state.zone(zid) ?: continue
                 if (z.owner != null && z.owner != me) continue
                 // Kings in the Corner: a pile's area also covers its cascade; outline one card's place.
@@ -252,7 +265,27 @@ fun TableView(
                 }
             }
         }
-        if (game?.vars?.get("layout") != "corners" && !golf && !blanks && areas.grid == null) for ((zid, er) in areas.extra) {
+        // Palace: the burned pile's count; Fan Tan: the pot, and the suit of each row not started yet.
+        val burned = io.github.amruthwo.justcards.core.pack.PackBeatingGame.BURNED
+        if (palace) areas.piles[burned]?.let { Label("Burned · ${state.zone(burned)?.cards?.size ?: 0}", it, onTable) }
+        if (sevens) {
+            areas.extra["pot"]?.let { pr ->
+                game?.vars?.get("pot")?.let { pot -> Box(Modifier.offset { IntOffset(pr.left.roundToInt(), pr.top.roundToInt()) }.size(with(density) { pr.width.toDp() }, with(density) { pr.height.toDp() }), contentAlignment = Alignment.Center) {
+                    Text("Pot · $pot", color = onTable.copy(alpha = 0.85f), style = MaterialTheme.typography.labelMedium, maxLines = 1)
+                } }
+            }
+            val start = game?.vars?.get("start")?.toIntOrNull() ?: 7
+            for ((zid, er) in areas.extra) if (zid.startsWith("row:") && state.zone(zid)?.cards?.isEmpty() == true) {
+                val suit = io.github.amruthwo.justcards.core.Suit.entries.firstOrNull { it.name.first().toString() == zid.removePrefix("row:") } ?: continue
+                val cw = er.height / Design.tokens.layout.cardAspect
+                val x = er.left + (start - 1) * (er.width - cw) / 12
+                val rank = io.github.amruthwo.justcards.core.Rank.standard.firstOrNull { it.value == start }?.label ?: "7"
+                Box(Modifier.offset { IntOffset(x.roundToInt(), er.top.roundToInt()) }.size(with(density) { cw.toDp() }, with(density) { er.height.toDp() }), contentAlignment = Alignment.Center) {
+                    Text(rank + io.github.amruthwo.justcards.core.GameRules.suitSymbol(suit), color = onTable.copy(alpha = 0.6f), style = MaterialTheme.typography.titleMedium, maxLines = 1)
+                }
+            }
+        }
+        if (game?.vars?.get("layout") != "corners" && !golf && !blanks && !sevens && areas.grid == null) for ((zid, er) in areas.extra) {
             val z = state.zone(zid) ?: continue
             if (z.owner != null && z.owner != me) continue
             val name = zoneNames[zid.substringBefore(":")] ?: zid.substringBefore(":")
@@ -545,6 +578,13 @@ fun TableView(
                                     return@detectTapGestures
                                 }
                                 if (golf && zid != GameState.DECK && zid != GameState.DISCARD) return@detectTapGestures
+                                // Palace: your face-down table cards are played blind, by place.
+                                if (zid == latestGame?.vars?.get("blind") && s.zone(zid)?.owner == me) {
+                                    latestActions.act(Action.Move(me, to = GameState.DISCARD, from = zid, at = listOf(latestSlots[id]?.index ?: 0)))
+                                    return@detectTapGestures
+                                }
+                                // Palace: the deck and the pile don't take taps (you pick the pile up with its button).
+                                if (latestGame?.vars?.get("layout") == "palace" && (zid == GameState.DECK || zid == GameState.DISCARD || zid == "down:$me")) return@detectTapGestures
                                 when (zid) {
                                     GameState.DECK -> latestActions.act(Action.Draw(me, GameState.DECK, GameState.handId(me)))
                                     GameState.DISCARD -> latestActions.act(Action.Move(me, listOf(id), GameState.handId(me)))
@@ -609,7 +649,8 @@ fun TableView(
                                             }
                                             else -> Action.Move(me, listOf(id), hand, at)
                                         }
-                                    } else drop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = it }
+                                    } else if (latestGame?.vars?.get("layout") == "palace") palaceDrop(id, s, centre, latestState, latestSlots, latestAreas, me, latestSelected, latestGame?.vars?.get("blind")).also { preview = it }
+                                    else drop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = it }
                                     if (next != pending) {
                                         if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         pending = next
@@ -672,6 +713,24 @@ private fun golfDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: M
         GameState.DISCARD -> Action.Move(me, listOf(id), hand)
         else -> null
     }
+}
+
+/**
+ * Palace: onto your face-up cards (before play) swaps with the nearest one; onto the pile plays the card, with the
+ * others selected beside it (the same rank, played together), or a face-down card by its place. Mirrors palaceDrop
+ * in main.ts.
+ */
+private fun palaceDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String, selected: Set<Int>, blind: String?): Action? {
+    val up = "up:$me"
+    if (from.zone == GameState.handId(me) && a.extra[up]?.inflate(a.cardWidth * 0.2f)?.contains(centre) == true) {
+        val aspect = Design.tokens.layout.cardAspect
+        val t = s.zone(up)?.cards?.mapNotNull { c -> slots[c.id] }?.minByOrNull { (Offset(it.x + it.width / 2, it.y + it.width * aspect / 2) - centre).getDistance() } ?: return null
+        return Action.Move(me, listOf(id), up, t.index)
+    }
+    if (!TableLayout.near(centre, a.discard, a.cardWidth * 0.5f)) return drop(id, from, centre, s, slots, a, me)
+    if (from.zone == blind) return Action.Move(me, to = GameState.DISCARD, from = from.zone, at = listOf(from.index))
+    val together = if (id in selected) selected.filter { s.zoneOf(it)?.id == from.zone } else listOf(id)
+    return Action.Move(me, together, GameState.DISCARD)
 }
 
 /** Whether a held card's center is over the hand. */

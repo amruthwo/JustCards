@@ -64,6 +64,17 @@ data class Grid(val left: Float, val top: Float, val cellW: Float, val cellH: Fl
 /** How far down each row of the pyramid lies, as a share of a card's height (web table.ts PYRAMID_STEP). */
 const val PYRAMID_STEP = 0.5f
 
+/** Palace (beating@1): how far a face-up table card lies down over the face-down one, as a share of a card's height (web table.ts PALACE_DROP). */
+const val PALACE_DROP = 0.22f
+
+/** Fan Tan (sevens@1): the least share of a card's width each card of a row shows (web table.ts SEVENS_STEP). */
+const val SEVENS_STEP = 0.34f
+
+/** Fan Tan: on a short screen, how much of a row the row below may cover at most (web table.ts SEVENS_OVERLAP). */
+const val SEVENS_OVERLAP = 0.45f
+/** Room under a pile for its label ("Burned · 3"), kept clear of what lies below it, in dp (web table.ts PILE_LABEL). */
+const val PILE_LABEL = 20f
+
 class TableLayout(private val w: Float, private val h: Float, private val density: Float, private val me: String) {
     private val aspect = Design.tokens.layout.cardAspect
     private val maxRotate = Design.tokens.layout.handMaxRotate
@@ -79,6 +90,9 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
     private val handH get() = handW * aspect
     private val cardH get() = cardW * aspect
     private val pad = dp(12f)
+    /** Palace: other seats have their table cards beside their hand (set per layout()), and the seat name line's height. */
+    private var palaceBeside = false
+    private var seatLabelH = 0f
     private val seatedTop = h - seatedHandW * aspect * 1.08f - pad
     // Watching (no seat): no hand, so the table gets the whole height. Set per layout().
     private var handTop = seatedTop
@@ -115,19 +129,34 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         // Other players along the top: small fans of (usually) backs. In a pack's game, their own piles and rows
         // sit small under their hand.
         val plain = game?.vars?.get("layout") != "tricks" && game?.vars?.get("layout") != "reading"
+        // Palace: each player's table cards, face up over face down, in front of their seat.
+        val palace = game?.vars?.get("layout") == "palace"
+        // Round the table, seats above and below take their table cards too: the piles in between get what's left.
+        if (palace && ring) {
+            val label = (2.2f * min(w, h) / 100f).coerceIn(dp(15f), dp(32f)) * 1.6f + dp(4f)
+            cardW = min(cardW, (h - 2 * (label + dp(4f) + dp(44f) * aspect * (1 + PALACE_DROP) + dp(6f)) - pad * 4 - dp(30f)) / (2.24f * aspect))
+        }
         val ownedSmall = min(cardW * 0.42f, dp(44f))
         val hasOwned = plain && state.zones.any { isExtra(it) && it.owner != null && it.owner != me }
         // The seat's name line: 24dp, or round the table as tall as its larger text (TableView uses ringText).
         val ringText = if (ring) (2.2f * min(w, h) / 100f).coerceIn(dp(15f), dp(32f)) else 0f
         val labelH = if (ring) ringText * 1.6f + dp(4f) else dp(24f)
-        val rowH = if (others.isEmpty()) 0f else cardH * 0.62f + labelH + dp(4f) + if (hasOwned) ownedSmall * aspect + dp(6f) else 0f
         // A crowded table (seats narrower than 100dp, so five or more others on a phone held upright): two rows of
         // seats, the first half of the turn order above, the rest below and centered. Mirrors table.ts (SEAT_MIN).
         val rows = if (others.size > 1 && w / others.size < dp(100f)) 2 else 1
         val perRow = (others.size + rows - 1) / rows
+        val seatW = if (ring) max(dp(150f), min(w * (if (others.size <= 4) 0.22f else 0.17f), dp(340f))) else w / max(1, perRow)
+        // Palace: a seat wide enough for both has its table cards beside the hand rather than under it.
+        // On a tight seat they may shrink by up to a quarter to fit there.
+        val besideSmall = min(ownedSmall, (seatW - pad * 2 - min(cardW * 0.5f, seatW * 0.5f) * 1.5f) / (1.08f * 2 + 1))
+        palaceBeside = palace && !ring && besideSmall >= ownedSmall * 0.75f
+        val palaceSmall = if (palaceBeside) besideSmall else ownedSmall
+        val palaceRowW = palaceSmall * (1.08f * 2 + 1)
+        seatLabelH = labelH
+        val rowH = if (others.isEmpty()) 0f else cardH * 0.62f + labelH + dp(4f) +
+            if (hasOwned && !palaceBeside) ownedSmall * aspect * (if (palace) 1 + PALACE_DROP else 1f) + dp(6f) else 0f
         val seatH = if (ring) 0f else rowH * rows
         val seats = HashMap<String, Rect>()
-        val seatW = if (ring) max(dp(150f), min(w * (if (others.size <= 4) 0.22f else 0.17f), dp(340f))) else w / max(1, perRow)
         val placed = if (ring) Seats.arrange(others.map { it.id }, places) else emptyList()
         if (others.isNotEmpty()) {
             val ow = min(cardW * 0.5f, seatW * 0.5f)
@@ -139,11 +168,13 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
                 seats[p.id] = r
                 val z = state.handOf(p.id)?.takeIf { p.id != dummyOf(state, game) } ?: return@forEachIndexed
                 val n = z.cards.size
-                val room = r.width - pad * 2 - ow
+                val beside = if (palaceBeside) palaceRowW + pad else 0f
+                val room = r.width - pad * 2 - ow - beside
                 val step = if (n <= 1) 0f else min(ow * 0.32f, room / (n - 1))
                 val total = step * (n - 1) + ow
+                val cx = r.left + (r.width - beside) / 2
                 z.cards.forEachIndexed { k, c ->
-                    slots[c.id] = Slot(r.center.x - total / 2 + k * step, r.top + labelH, ow, 0f, 10f + k, z.id, k)
+                    slots[c.id] = Slot(cx - total / 2 + k * step, r.top + labelH, ow, 0f, 10f + k, z.id, k)
                 }
             }
         }
@@ -153,9 +184,15 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val midBottom = handRect.top - pad
         // The middle of the table: inside the ring of seats, or between the seats along the top and your hand.
         val inner = if (ring) Rect(seatW + pad * 2, rowH + pad * 2, w - seatW - pad * 2, h - rowH - pad * 2) else Rect(pad, midTop, w - pad, midBottom)
-        val deckRect: Rect
-        val discardRect: Rect
+        var deckRect: Rect
+        var discardRect: Rect
         var tableRect: Rect
+        // Palace: three piles across the middle (upright or round the table) must fit its width, and round the table its height.
+        if (palace && (ring || !landscape)) cardW = minOf(cardW, (inner.width - max(pad * 1.5f, dp(84f) - cardW) * 2) / 3f, if (ring) (inner.height - dp(30f)) / aspect else Float.MAX_VALUE)
+        // Palace held upright: my table cards go under the piles (and their labels), so on a short screen the piles give
+        // up room for them (palaceRows makes them 0.9 of a pile card).
+        if (palace && !landscape && !ring && state.zones.any { (it.id == "up:$me" || it.id == "down:$me") && it.cards.isNotEmpty() })
+            cardW = max(dp(24f), min(cardW, (midBottom - midTop - pad * 1.5f - dp(PILE_LABEL) - dp(22f)) / (aspect * (1 + 0.9f * (1 + PALACE_DROP)))))
         // Room between the piles for their labels ("Discard · 52").
         val gap = max(pad * 1.5f, dp(84f) - cardW)
         if (game?.vars?.get("layout") == "tricks") {
@@ -184,6 +221,12 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             val extra = HashMap<String, Rect>()
             val deck = corners(state, t, extra, slots)
             return slots to TableAreas(deck, OFF, t, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
+        }
+        if (game?.vars?.get("layout") == "sevens") {
+            // Fan Tan: four suit rows across the middle, no piles.
+            val extra = HashMap<String, Rect>()
+            sevens(state, inner, extra, slots)
+            return slots to TableAreas(OFF, OFF, inner, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
         }
         if (game?.vars?.get("layout") == "reading") {
             // A tarot reading: no piles to play with, so the spread gets the whole middle.
@@ -215,10 +258,46 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             discardRect = Rect(x + cardW + gap, midTop, x + pilesW, midTop + cardH)
             tableRect = Rect(pad, deckRect.bottom + pad * 1.5f, w - pad, midBottom)
         }
+        // Palace: a third pile, the burned cards, after the discard pile (the three centered together).
+        val piles = HashMap<String, Rect>()
+        if (palace) {
+            val step = cardW + gap
+            if (landscape && !ring) {
+                val b = discardRect.translate(step, 0f)
+                piles[io.github.amruthwo.justcards.core.pack.PackBeatingGame.BURNED] = b
+                tableRect = Rect(b.right + pad * 3, tableRect.top, max(b.right + pad * 3, tableRect.right), tableRect.bottom)
+            } else {
+                deckRect = deckRect.translate(-step / 2, 0f); discardRect = discardRect.translate(-step / 2, 0f)
+                piles[io.github.amruthwo.justcards.core.pack.PackBeatingGame.BURNED] = discardRect.translate(step, 0f)
+                if (!ring) tableRect = Rect(tableRect.left, min(tableRect.bottom, tableRect.top + dp(PILE_LABEL)), tableRect.right, tableRect.bottom)
+            }
+            // Upright on a short screen: my table cards beside the piles, in one row, when that gives bigger cards than
+            // one under the other.
+            val n = max(state.zone("up:$me")?.cards?.size ?: 0, state.zone("down:$me")?.cards?.size ?: 0)
+            if (!landscape && !ring && n > 0) {
+                val midH = midBottom - midTop
+                val rowShare = 0.9f * (1.1f * (n - 1) + 1)
+                var sw = (inner.width - pad * 2 - dp(168f)) / (1 + rowShare) // gaps of 84dp - sw
+                if (dp(84f) - sw < pad * 1.5f) sw = (inner.width - pad * 5) / (3 + rowShare)
+                sw = minOf(sw, (midH - dp(PILE_LABEL)) / aspect, (midH - dp(22f)) / (aspect * 0.9f * (1 + PALACE_DROP)))
+                if (sw > cardW * 1.1f) {
+                    cardW = sw
+                    val g = max(pad * 1.5f, dp(84f) - sw)
+                    val y = midTop + max(0f, (midH - cardH - dp(PILE_LABEL)) / 2)
+                    deckRect = Rect(inner.left, y, inner.left + sw, y + cardH)
+                    discardRect = deckRect.translate(sw + g, 0f)
+                    piles[io.github.amruthwo.justcards.core.pack.PackBeatingGame.BURNED] = discardRect.translate(sw + g, 0f)
+                    val right = discardRect.right + sw + g + pad * 2
+                    tableRect = Rect(right, midTop, max(right, inner.right), midBottom)
+                }
+            }
+            piles.forEach { (zid, r) -> state.zone(zid)?.let { stack(it.id, it.cards.map { c -> c.id }, r, false, slots) } }
+        }
         state.zone(GameState.DECK)?.let { stack(it.id, it.cards.map { c -> c.id }, deckRect, false, slots) }
         state.zone(GameState.DISCARD)?.let { stack(it.id, it.cards.map { c -> c.id }, discardRect, true, slots) }
         val extra = HashMap<String, Rect>()
-        if (plain) tableRect = extras(state, tableRect, ownedSmall, seats, selected, slots, extra)
+        if (palace) tableRect = palaceRows(state, tableRect, palaceSmall, seats, selected, slots, extra)
+        else if (plain) tableRect = extras(state, tableRect, ownedSmall, seats, selected, slots, extra)
         val groups = game?.vars?.get("groups")?.split(",")?.mapNotNull { it.toIntOrNull() }
         state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null && !isExtra(it) }.forEach { z ->
             if (z.id == GameState.TABLE && groups != null) grouped(z.id, z.cards.map { it.id }, groups, tableRect, slots)
@@ -235,7 +314,94 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             }
         }
 
-        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, extra = extra, ringText = ringText)
+        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, piles, extra = extra, ringText = ringText)
+    }
+
+    /**
+     * Palace (beating@1): each player's table cards, a row of face-down cards with the face-up ones lying a little
+     * lower over them ([PALACE_DROP]). Yours lie along the bottom of the [table] area, just above your hand (their place
+     * is recorded as "up:<you>" in [extra], for swapping before play); the others' sit small along the bottom of their
+     * seat. Returns what is left of the table area. Mirrors palaceRows() in web/src/table.ts.
+     */
+    private fun palaceRows(state: GameState, table: Rect, small: Float, seats: Map<String, Rect>, selected: Set<Int>, out: MutableMap<Int, Slot>, extra: MutableMap<String, Rect>): Rect {
+        fun down(pid: String) = state.zone("down:$pid")?.cards.orEmpty()
+        fun up(pid: String) = state.zone("up:$pid")?.cards.orEmpty()
+        fun lay(pid: String, left: Float, top: Float, cw: Float, step: Float, z0: Float, lift: Boolean) {
+            down(pid).forEachIndexed { i, c -> out[c.id] = Slot(left + i * step, top, cw, 0f, z0 + i, "down:$pid", i) }
+            up(pid).forEachIndexed { i, c ->
+                out[c.id] = Slot(left + i * step, top + cw * aspect * PALACE_DROP - if (lift && c.id in selected) cw * aspect * 0.12f else 0f, cw, 0f, z0 + 20 + i, "up:$pid", i)
+            }
+        }
+        var r = table
+        val n = max(down(me).size, up(me).size)
+        if (n > 0) {
+            val label = dp(16f)
+            // Palace has no cards on the table itself, so its whole area is free for them.
+            val cw = minOf(cardW * 0.9f, (r.height - label - dp(6f)) / (aspect * (1 + PALACE_DROP)), r.width / (n * 1.1f))
+            val step = cw * 1.1f
+            val used = label + cw * aspect * (1 + PALACE_DROP) + dp(6f)
+            val top = r.bottom - used + label
+            val rowW = step * (n - 1) + cw
+            val left = r.left + (r.width - rowW) / 2
+            extra["up:$me"] = Rect(left, top, left + rowW, top + cw * aspect * (1 + PALACE_DROP))
+            lay(me, left, top, cw, step, 200f, true)
+            r = Rect(r.left, r.top, r.right, max(r.top, r.bottom - used))
+        }
+        for ((pid, seat) in seats) {
+            if (pid == me) continue
+            val k = max(down(pid).size, up(pid).size)
+            if (k == 0) continue
+            val step = small * 1.08f
+            val rowW = step * (k - 1) + small
+            if (palaceBeside) lay(pid, seat.right - pad - rowW, seat.top + seatLabelH, small, step, 300f, false)
+            else lay(pid, seat.center.x - rowW / 2, seat.bottom - small * aspect * (1 + PALACE_DROP) - dp(4f), small, step, 300f, false)
+        }
+        return r
+    }
+
+    /**
+     * Fan Tan (sevens@1): the four suit rows in [r], one under another, or two by two when that gives bigger cards (a
+     * phone on its side). Each row has a place for every rank, ace on the left to king on the right, and its cards
+     * overlap like a fan, each showing at least [SEVENS_STEP] of its width, so every index can be read and the top end
+     * shows whole. The line along the top is for the pot. Records each row's place in [extra] (for dropping, and the
+     * outline of an empty row's starting place). Mirrors sevens() in web/src/table.ts.
+     */
+    private fun sevens(state: GameState, r: Rect, extra: MutableMap<String, Rect>, out: MutableMap<Int, Slot>) {
+        val rows = state.zones.filter { it.id.startsWith("row:") }
+        if (rows.isEmpty()) return
+        val potH = dp(22f)
+        val area = Rect(r.left, r.top + potH, r.right, max(r.top + potH, r.bottom))
+        val gapX = pad
+        val gapY = dp(6f)
+        // On a short screen the rows may overlap, each lower one covering up to [SEVENS_OVERLAP] of the one above
+        // (the indexes along the top stay in sight).
+        fun fit(cols: Int): Float {
+            val per = (rows.size + cols - 1) / cols
+            val wEach = (area.width - gapX * (cols - 1)) / cols
+            return min(wEach / (1 + 12 * SEVENS_STEP), area.height / (1 + (per - 1) * (1 - SEVENS_OVERLAP)) / aspect)
+        }
+        val cols = if (fit(2) > fit(1) * 1.1f) 2 else 1
+        val per = (rows.size + cols - 1) / cols
+        val cw = min(fit(cols), cardW)
+        val ch = cw * aspect
+        val wEach = (area.width - gapX * (cols - 1)) / cols
+        val step = min(cw * 0.62f, (wEach - cw) / 12)
+        val rowStep = if (per <= 1) 0f else min(ch + gapY, (area.height - ch) / (per - 1))
+        val rowW = cw + 12 * step
+        val blockW = rowW * cols + gapX * (cols - 1)
+        val blockH = ch + rowStep * (per - 1)
+        val left0 = area.left + (area.width - blockW) / 2
+        val top0 = area.top + max(0f, (area.height - blockH) / 2)
+        extra["pot"] = Rect(left0, top0 - potH, left0 + blockW, top0)
+        rows.forEachIndexed { i, z ->
+            val x = left0 + (i % cols) * (rowW + gapX)
+            val y = top0 + (i / cols) * rowStep
+            extra[z.id] = Rect(x, y, x + rowW, y + ch)
+            z.cards.forEachIndexed { k, c ->
+                val v = state.card(c.id).rank.value
+                out[c.id] = Slot(x + (v - 1) * step, y, cw, 0f, 300f + i * 20 + v, z.id, k)
+            }
+        }
     }
 
     /**
