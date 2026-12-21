@@ -94,6 +94,11 @@ object Gallery {
         }
         val today = java.time.Instant.now().truncatedTo(java.time.temporal.ChronoUnit.SECONDS).toString()
 
+        // Which games one person can play against the computer (Play solo on the website lists them).
+        io.github.amruthwo.justcards.core.pack.Packs.clear()
+        packs.forEach { io.github.amruthwo.justcards.core.pack.Packs.register(it.second) }
+        fun solo(p: Pack) = p.game != null && io.github.amruthwo.justcards.core.pack.Packs.game(p.key)?.let { io.github.amruthwo.justcards.core.Games.solo(it) } == true
+
         val thumbs = File(dir, "thumbs")
         val thumbBytes = mutableMapOf<String, ByteArray>()
         val index = buildJsonObject {
@@ -106,6 +111,7 @@ object Gallery {
                         put("id", m.id); put("version", m.version); m.versionName?.let { put("versionName", it) }
                         put("kind", m.kind); put("name", m.name.get(lang, lang)); m.summary?.let { put("summary", it.get(lang, lang)) }
                         io.github.amruthwo.justcards.core.Store.packGroup(m.kind, m.requires)?.let { put("group", it) }
+                        if (solo(p)) put("solo", true)
                         put("added", addedBefore[m.id] ?: today)
                         updatedAt(m.id, m.version, today)?.let { put("updated", it) }
                         put("language", lang); put("author", m.author.name)

@@ -132,7 +132,7 @@
     return `<div class="cover">${it.p.thumbnail ? `<img src="${esc(it.p.thumbnail)}" alt="" loading="lazy">` : `<span class="glyph">${it.p.kind === "deck" ? "&#x1F0A0;" : "&#x2663;"}</span>`}</div>`;
   }
   function tile(it) {
-    const state = it.type === "game" ? (it.g.addOn ? (added().has(it.id) ? "Added" : "Free · Add it") : "Included · Free") : it.type === "soon" ? "Coming soon" : "Free download";
+    const state = it.type === "game" ? (it.g.addOn ? (added().has(it.id) ? "Added" : "Free · Add it") : "Included · Free") : it.type === "soon" ? "Coming soon" : it.p.solo && soloPacks().has(it.id) ? "In Play solo" : it.p.solo ? "Free · Play solo" : "Free download";
     return `<div class="store-tile" role="button" tabindex="0" data-type="${it.type}" data-id="${esc(it.id)}">${cover(it)}
       <div class="body"><span class="name">${esc(it.name)}</span><span class="facts">${esc(it.facts)}</span>
       <span class="state${it.type === "soon" ? " soon" : ""}">${state}</span></div></div>`;
@@ -143,6 +143,11 @@
 
   // Games after 0.5.0 are add-ons: added here for Play solo on this browser (web/src/local.ts reads jcAdded).
   function added() { try { return new Set(JSON.parse(localStorage.getItem("jcAdded") || "[]")); } catch { return new Set(); } }
+  // Gallery games one person can play (index.json "solo"): "Add to Play solo" keeps their ids here, and Play solo
+  // fetches them from this gallery and keeps them in the browser (web/src/solo-packs.ts reads jcSoloPacks).
+  function soloPacks() { try { return new Set(JSON.parse(localStorage.getItem("jcSoloPacks") || "[]")); } catch { return new Set(); } }
+  // An iPhone or iPad can't open a .jcdx file (it saves it as .jcdx.html): no Download there.
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 
   // Recently added: the ten newest games, newest first; on one day, gallery packs before built-in games
   // (core Store.recent: built-in games carry their version's release date, packs the time they came in).
@@ -183,7 +188,7 @@
           (it.g.solo ? "; here, Add puts it in Play solo on this browser." : ".")
         : "Free and already in the app: open your table and pick it in Choose a game.";
       tools = (it.g.addOn && it.g.solo ? `<button type="button" id="detailsAdd">${on ? "Remove" : "Add"}</button>` : "") +
-        (it.g.solo && (!it.g.addOn || on) ? `<a class="button" href="../play/">Play solo in the browser</a>` : "") +
+        (it.g.solo && (!it.g.addOn || on) ? `<a class="button" href="../play/#games">Play solo in the browser</a>` : "") +
         `<a class="button primary" href="https://github.com/amruthwo/JustCards/releases/latest">Get the app</a>`;
     } else if (it.type === "soon") {
       facts = [it.facts !== it.s.group ? it.facts : "", it.s.group];
@@ -193,16 +198,22 @@
       const p = it.p;
       const uses = (p.uses || []).map((u) => names[u.slice(5).split("/")[0]] || u.slice(5).split("/")[0]);
       facts = [it.facts, "by " + p.author, p.minutes ? p.minutes + " min" : "", size(p.size), p.audience === "kids" ? "For kids" : p.audience === "adults" ? "Adults" : "", p.versionName ? "version " + p.versionName : ""];
-      note = "Free. Download it and open it with Just Cards on Android: it shows what's inside and asks before adding it." +
-        (uses.length ? " Needs the deck pack: " + uses.join(", ") + "." : "");
-      tools = `<a class="button" href="../builder/?open=${encodeURIComponent(p.file)}">Open in the builder</a>
-        <a class="button primary" href="${esc(p.file)}" download>Download · Free</a>`;
+      const on = soloPacks().has(p.id);
+      note = (p.solo ? (on ? "In Play solo on this browser: it plays there against the computer, offline too. " : "Free. Add it to Play solo to play it here in the browser against the computer. ") : "Free. ") +
+        (ios ? "With the Android app, a host's table can play it too." : "For the Android app, download it and open it with Just Cards: it shows what's inside and asks before adding it.") +
+        (uses.length ? " Needs the deck pack: " + uses.join(", ") + (p.solo ? " (Play solo fetches it too)." : ".") : "");
+      tools = (ios ? "" : `<a class="button" href="../builder/?open=${encodeURIComponent(p.file)}">Open in the builder</a>`) +
+        (p.solo ? `<button type="button" id="detailsSolo"${on ? "" : ' class="primary"'}>${on ? "Remove from Play solo" : "Add to Play solo"}</button>` : "") +
+        (p.solo && on ? `<a class="button primary" href="../play/#games">Play solo</a>` : "") +
+        (ios ? "" : `<a class="button${p.solo ? "" : " primary"}" href="${esc(p.file)}" download>Download${p.solo ? " for Android" : " · Free"}</a>`);
     }
     dlg.innerHTML = `${cover(it)}<div class="inner"><h2>${esc(it.name)}</h2>
       <p class="facts">${facts.filter(Boolean).map(esc).join(" · ")}</p><p>${esc(it.text)}</p><p class="hint">${esc(note)}</p>
       <div class="tools"><button type="button" id="detailsClose">Close</button>${tools}</div></div>`;
     dlg.querySelector("#detailsClose").onclick = () => dlg.close();
     const add = dlg.querySelector("#detailsAdd");
+    const solo = dlg.querySelector("#detailsSolo");
+    if (solo) solo.onclick = () => { const s = soloPacks(); if (s.has(it.id)) s.delete(it.id); else s.add(it.id); localStorage.setItem("jcSoloPacks", JSON.stringify([...s])); draw(); open(it); };
     if (add) add.onclick = () => { const s = added(); if (s.has(it.id)) s.delete(it.id); else s.add(it.id); localStorage.setItem("jcAdded", JSON.stringify([...s])); draw(); open(it); };
     dlg.showModal();
   }

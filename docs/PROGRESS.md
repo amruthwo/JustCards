@@ -1338,3 +1338,45 @@ Checklist (Say What? as a download):
 - Plan: docs/next-games-draft.md, all six recommendations accepted. `beating@1` (Palace: 2 resets, 10 burns, four of
   a kind burns, last one holding cards loses) and `sevens@1` (Fan Tan with chips, the 7 of diamonds starts) with a new
   "sevens" layout in both clients and table cards in front of each seat. Format 1.5. Then rummy@1 (Gin, Canasta).
+
+### Palace and Fan Tan: built (2026-12-20, not committed, waiting for device testing)
+- core pack/BeatingTemplate.kt (beating@1, PackBeatingGame) and pack/SevensTemplate.kt (sevens@1, PackSevensGame),
+  registered in PackReader (format 1.5, checkDealt), Packs.game, Store.packGroup (Family). BeatingSevensTest: rules,
+  bots finish 160 Palace and 120 Fan Tan games, chips conserved, refusals. Pick up the pile is not offered when the pile is empty.
+- Both clients: layout "palace" (third pile "burned", table cards face up over face down by PALACE_DROP, others' beside
+  their hand when the seat allows, shrinking up to a quarter; upright on a short screen my table cards go beside the
+  piles; PILE_LABEL keeps the pile labels clear) and "sevens" (rank-order fans, SEVENS_STEP, SEVENS_OVERLAP, pot line,
+  empty-row outlines with "7♥"). Taps on the blind zone play a face-down card by place; palaceDrop swaps onto your
+  face-up cards or plays a selected group onto the pile.
+- Measured: app PalaceSevensLayoutTest, web tools/webtest/palace.py (devhost 8090; also plays a swap, Ready, a
+  selected play, and a Fan Tan play with real pointer events). Web: S24 upright piles 77 px, my table cards 69, Fan Tan
+  rows 76; a 360x640 browser with 5 players and the hint showing is the tightest, piles 33 to 37 px, my table cards 30 to 33.
+- Packs: tools/make-family-packs.py (run by make-example-packs.py) -> examples/packs/palace (2-5) and fan-tan (3-8),
+  in the gallery (index rebuilt), removed from soon.json. jcdx-format.md 1.5, sections 13.12 and 13.13. The builder
+  doesn't list the newer templates, unchanged.
+- Debug build installed on the S24 and the SM-P200 with both packs in Download/JustCardsPacks. Lint: no NewApi; three
+  older StateFlowValueCalledInComposition errors (App.kt, PacksScreen.kt) fail :app:lintDebug as before.
+- Test checklist:
+  1. My packs: import both packs from Download/JustCardsPacks; they show under Family games.
+  2. Palace with computers: swap a hand card onto a face-up card by dragging and with "Swap for ..."; tap Ready.
+  3. Select two cards of one rank and Play; a 10 burns (Burned count goes up, you play again); a 2 resets.
+  4. Play out your hand and face-up cards; tap a face-down card to play it blind; a miss picks up the pile.
+  5. The last one holding cards loses; badges show "out 1st" and "loses".
+  6. Fan Tan with computers: the 7 of diamonds starts; tap a card and Play, or drag it to its row; pass pays a chip into the pot.
+  7. A round ends and the winner takes the pot; Next deals again. Rows readable upright and on the side, on the tablet too.
+  8. A web guest (phone browser) at a Palace and a Fan Tan table.
+
+### Add to Play solo (2026-12-20, not committed; user asked for it)
+- The problem: on an iPhone the gallery's Download saved packs as .jcdx.html, and Play solo never loaded gallery packs.
+- House of Cards (docs/gallery/index.html): game packs one person can play (index.json `"solo": true`, from core
+  Games.solo, written by devhost Gallery) get "Add to Play solo" / "Remove from Play solo" (localStorage jcSoloPacks)
+  and a Play solo button (../play/#games opens the list). Download stays, as "Download for Android", except on an
+  iPhone or iPad, which get no Download and no builder link.
+- Play solo: web/src/solo-packs.ts keeps the packs in IndexedDB "jc-solo" and adds them before the saved game loads;
+  then, online, fetches new or newer ones from ../gallery/ (sha256 against index.json, readZip from the builder, core
+  LocalTable.addPack), and deck packs a game uses come too (jcSoloUses). Pack decks and pictures come from the page
+  (packs.ts setPackSource, LocalTable.packFile). LocalTable lists pack games (`pack` in games()).
+- Checked: tools/webtest/solo-packs.py (serve docs/ with python http.server): add in the gallery, Play solo lists and
+  starts Palace, Ready, offline reload carries on, Remove forgets it, an iPhone sees no Download. All pass.
+- Pages only: it reaches people when pushed (no APK). Needs Safari 16.4+ (deflate-raw), as the builder does.
+- Checklist: on the iPhone, open House of Cards, Palace, Add to Play solo, Play solo; play; then try with no signal.

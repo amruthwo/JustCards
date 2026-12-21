@@ -198,6 +198,7 @@
    "name": "Black Lady",
    "summary": "Hearts without the passing: dodge every heart and, above all, the queen of spades. Lowest score wins.",
    "group": "Trick-taking",
+   "solo": true,
    "added": "2026-12-20T20:39:01Z",
    "language": "en",
    "author": "Just Cards",
@@ -230,6 +231,7 @@
    "name": "Crazy Eights (as rules)",
    "summary": "Crazy Eights written with the shedding template. Copy it in the deck builder to make your own matching game.",
    "group": "Family games",
+   "solo": true,
    "added": "2026-12-14T04:29:29Z",
    "language": "en",
    "author": "Just Cards",
@@ -256,6 +258,40 @@
    "thumbnail": "thumbs/justcards.crazy-eights-rules.webp"
   },
   {
+   "id": "justcards.fan-tan",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Fan Tan",
+   "summary": "Build each suit out from the sevens, up and down. Can't play? Pay a chip into the pot. First to empty their hand takes it.",
+   "group": "Family games",
+   "solo": true,
+   "added": "2026-12-21T00:09:16Z",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 3,
+    "max": 8
+   },
+   "audience": "kids",
+   "tags": [
+    "family",
+    "classic",
+    "chips"
+   ],
+   "minutes": 15,
+   "requires": [
+    "rules:sevens@1"
+   ],
+   "uses": [],
+   "format": "1.5",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.fan-tan-1.jcdx",
+   "size": 13213,
+   "sha256": "f23c6aa8c9b87a00798ece8c9e7a6e3b4cdf155a35322359521c156e1e510dc8",
+   "thumbnail": "thumbs/justcards.fan-tan.webp"
+  },
+  {
    "id": "justcards.golf-solitaire",
    "version": 1,
    "versionName": "1.0",
@@ -263,6 +299,7 @@
    "name": "Golf solitaire",
    "summary": "Clear seven columns onto one pile, a card one higher or lower each time, before the stock runs out.",
    "group": "Solitaire",
+   "solo": true,
    "added": "2026-12-20T21:42:54Z",
    "language": "en",
    "author": "Just Cards",
@@ -295,6 +332,7 @@
    "name": "Knockout Whist",
    "summary": "Seven cards, then six, then five: take at least one trick each hand or you're out. Last one standing wins.",
    "group": "Trick-taking",
+   "solo": true,
    "added": "2026-12-20T20:39:01Z",
    "language": "en",
    "author": "Just Cards",
@@ -377,6 +415,40 @@
    "thumbnail": "thumbs/justcards.number-climb.webp"
   },
   {
+   "id": "justcards.palace",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "Palace",
+   "summary": "Three cards face down, three face up, three in hand. Play equal or higher, burn the pile with a ten, and don't be the last one holding cards.",
+   "group": "Family games",
+   "solo": true,
+   "added": "2026-12-21T00:09:16Z",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 2,
+    "max": 5
+   },
+   "audience": "kids",
+   "tags": [
+    "family",
+    "shedding",
+    "classic"
+   ],
+   "minutes": 15,
+   "requires": [
+    "rules:beating@1"
+   ],
+   "uses": [],
+   "format": "1.5",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.palace-1.jcdx",
+   "size": 10990,
+   "sha256": "4344dd25bd15f5d457bbe52fb251aaa5f9cf4747adeead4976e43ade828b2654",
+   "thumbnail": "thumbs/justcards.palace.webp"
+  },
+  {
    "id": "justcards.pyramid",
    "version": 1,
    "versionName": "1.0",
@@ -384,6 +456,7 @@
    "name": "Pyramid",
    "summary": "Clear a pyramid of 28 cards by pairing any two that add up to thirteen. Kings go on their own.",
    "group": "Solitaire",
+   "solo": true,
    "added": "2026-12-20T21:42:54Z",
    "language": "en",
    "author": "Just Cards",
@@ -416,6 +489,7 @@
    "name": "Russian Solitaire",
    "summary": "Yukon's harder sister: the same deal and the same free moves, but the columns build down by suit.",
    "group": "Solitaire",
+   "solo": true,
    "added": "2026-12-20T21:42:54Z",
    "language": "en",
    "author": "Just Cards",
@@ -482,6 +556,7 @@
    "name": "Switcheroo (as rules)",
    "summary": "Switcheroo written with the shedding template, with its own deck. Copy it to make your own action-card game.",
    "group": "Family games",
+   "solo": true,
    "added": "2026-12-14T04:29:29Z",
    "language": "en",
    "author": "Just Cards",
@@ -569,6 +644,7 @@
    "name": "Whist",
    "summary": "The classic partnership trick game. The dealer's last card sets trump; score a point for every trick over six.",
    "group": "Trick-taking",
+   "solo": true,
    "added": "2026-12-20T20:39:01Z",
    "language": "en",
    "author": "Just Cards",
@@ -602,6 +678,7 @@
    "name": "Yukon",
    "summary": "Like Klondike with every card dealt: move any face-up group, however mixed, onto a card one higher of the other color.",
    "group": "Solitaire",
+   "solo": true,
    "added": "2026-12-20T21:42:54Z",
    "language": "en",
    "author": "Just Cards",

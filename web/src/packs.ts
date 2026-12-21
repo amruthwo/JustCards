@@ -17,7 +17,15 @@ export interface DrawDeck { id: string; name: string; shape: Shape; back?: DrawF
 
 /** Where a pack picture is fetched from: the host's /packs/ by default; the deck builder passes its own. */
 export type ImageUrl = (key: string, path: string) => string;
-const hostImage: ImageUrl = (key, path) => `packs/${encodeURIComponent(key)}/${path.split("/").map(encodeURIComponent).join("/")}`;
+/** Where decks and pictures come from: the host's /packs/, or in Play solo the packs kept in the page (setPackSource). */
+export interface PackSource { deck(key: string, deck: string): Promise<DrawDeck>; image: ImageUrl }
+let source: PackSource = {
+  deck: (key, deck) => fetch(`packs/${encodeURIComponent(key)}/deck/${encodeURIComponent(deck)}.json`)
+    .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status))))),
+  image: (key, path) => `packs/${encodeURIComponent(key)}/${path.split("/").map(encodeURIComponent).join("/")}`,
+};
+export function setPackSource(s: PackSource) { source = s; decks.clear(); }
+const hostImage: ImageUrl = (key, path) => source.image(key, path);
 
 const decks = new Map<string, DrawDeck | "loading" | "failed">();
 let changed: () => void = () => {};
@@ -38,8 +46,7 @@ function deckFor(key: string, deck: string): DrawDeck | null {
   const d = decks.get(k);
   if (d === undefined) {
     decks.set(k, "loading");
-    fetch(`packs/${encodeURIComponent(key)}/deck/${encodeURIComponent(deck)}.json`)
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    source.deck(key, deck)
       .then((j: DrawDeck) => { decks.set(k, j); packsVersion++; changed(); })
       .catch(() => decks.set(k, "failed"));
     return null;

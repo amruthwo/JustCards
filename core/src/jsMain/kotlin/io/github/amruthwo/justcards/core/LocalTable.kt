@@ -3,6 +3,12 @@
 
 package io.github.amruthwo.justcards.core
 
+import io.github.amruthwo.justcards.core.pack.PackEntry
+import io.github.amruthwo.justcards.core.pack.PackReader
+import io.github.amruthwo.justcards.core.pack.PackResult
+import io.github.amruthwo.justcards.core.pack.PackServe
+import io.github.amruthwo.justcards.core.pack.Packs
+import io.github.amruthwo.justcards.core.pack.Sha256
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -25,6 +31,8 @@ class LocalTable(meJson: String) {
             put("others", Bots.needed(g, 1))
             // Added after 0.5.0: listed once added in House of Cards (web/src/local.ts keeps the added set in jcAdded).
             if (Store.addOn(g.id)) put("addOn", true)
+            // From a gallery pack added on this browser (web/src/solo-packs.ts): its pack id, to find it from the gallery.
+            if (g.id.startsWith("pack:")) io.github.amruthwo.justcards.core.pack.Packs.get(g.id.removePrefix("pack:"))?.let { put("pack", it.id) }
             // The table sizes one person can choose with computer players: "first..last", or absent if fixed.
             Bots.sizes(g, 1).takeIf { it.count() > 1 }?.let { put("sizes", "${it.first}..${it.last}") }
         }
@@ -88,6 +96,31 @@ class LocalTable(meJson: String) {
 
     private fun reason(r: Reason) = Wire.json.encodeToString(Reason.serializer(), r)
 
-    private fun solo(): List<Game> = Games.all.filter { it !== Freestyle && (it.players.first <= 1 || it.computers) && Bots.needed(it, 1) + 1 >= it.players.first }
+    private fun solo(): List<Game> = (Games.all + Packs.games()).filter { Games.solo(it) }
+
+    /**
+     * Adds a gallery pack, given as its files in archive order (web/src/solo-packs.ts unzips it). Answers
+     * {"ok":true,"key":...,"id":...,"version":...} or {"ok":false,"reason":...}.
+     */
+    fun addPack(names: Array<String>, data: Array<ByteArray>, stored: BooleanArray): String =
+        when (val r = PackReader.read(names.indices.map { PackEntry(names[it], data[it], stored[it]) })) {
+            is PackResult.Ok -> {
+                Packs.register(r.pack)
+                buildJsonObject { put("ok", true); put("key", r.pack.key); put("id", r.pack.id); put("version", r.pack.manifest.version) }.toString()
+            }
+            is PackResult.Bad -> buildJsonObject { put("ok", false); put("reason", r.reason) }.toString()
+        }
+
+    /** Takes away the pack with [key] (an older version, or one removed in the gallery). */
+    fun removePack(key: String) = Packs.unregister(key)
+
+    /** What the host would serve at /packs/[path]: a deck ready to draw (JSON) or a picture; null if there is none. */
+    fun packFile(path: String): ByteArray? = PackServe.get(path)?.bytes
+
+    /** The MIME type of [packFile]. */
+    fun packType(path: String): String? = PackServe.get(path)?.type
+
+    /** The SHA-256 of [data], lowercase hex, to check a pack against the gallery index. */
+    fun sha256(data: ByteArray): String = Sha256.hex(data)
 
 }

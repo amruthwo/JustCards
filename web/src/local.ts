@@ -8,13 +8,14 @@ import type { ConnEvents } from "./connection";
 import { fitDialog } from "./dialogs";
 import { icon } from "./icons";
 import type { Action, GameGuide, PlayerView, Reason } from "./protocol";
+import { PackTable, SoloPacks } from "./solo-packs";
 
-interface Table {
+interface Table extends PackTable {
   games(): string; guides(): string; store(): string; start(id: string, seed: number, seats: number): void; rename(me: string): void;
   view(): string; act(a: string): string | null; botDelay(): number; botStep(): boolean; save(): string; load(s: string): boolean;
   readonly gameId: string;
 }
-interface SoloGame { id: string; name: string; blurb: string; group: string; others: number; sizes?: string; addOn?: boolean }
+interface SoloGame { id: string; name: string; blurb: string; group: string; others: number; sizes?: string; addOn?: boolean; pack?: string }
 
 /** Games added in House of Cards on this browser (docs/gallery/index.html writes the same key). */
 export function addedGames(): Set<string> {
@@ -40,10 +41,21 @@ export class LocalConnection {
 
   private me() { const w = this.who(); return JSON.stringify({ id: this.you, name: w.name, emoji: w.emoji, ...(w.color ? { color: w.color } : {}) }); }
 
-  start() {
+  async start() {
     this.on.state("solo");
+    // Gallery packs added on this browser first, so a saved game of one can carry on.
+    const packs = new SoloPacks(this.t);
+    await packs.ready();
     const saved = localStorage.getItem(KEY);
-    if (saved && this.t.load(saved)) { this.t.rename(this.me()); this.emit(); this.bots(); } else this.menu(true);
+    // Coming from House of Cards' "Play solo" (#games): the list, to find what was just added.
+    const asked = location.hash === "#games";
+    if (asked) history.replaceState(null, "", location.pathname + location.search);
+    const resumed = !!saved && this.t.load(saved);
+    if (resumed) { this.t.rename(this.me()); this.emit(); this.bots(); if (asked) this.menu(); } else this.menu(true);
+    // Then what the gallery has that isn't kept here yet: the list shows it once it has come in.
+    const added = await packs.update((id, why) => this.on.rejected({ code: "pack", message: `${id} couldn't be added: ${why}` }));
+    const dlg = document.getElementById("soloGames") as HTMLDialogElement | null;
+    if (added && dlg?.open && dlg.dataset.view === "menu") this.menu(!resumed);
   }
 
   hello() { this.t.rename(this.me()); this.emit(); }
@@ -66,6 +78,7 @@ export class LocalConnection {
     let dlg = document.getElementById("soloGames") as HTMLDialogElement | null;
     if (!dlg) { dlg = document.createElement("dialog"); dlg.id = "soloGames"; document.body.append(dlg); }
     dlg.innerHTML = "";
+    dlg.dataset.view = "menu";
     const h = document.createElement("h2");
     h.textContent = first ? "What shall we play?" : "Games";
     // More games and decks: House of Cards, the free store (as Get more in the app's Choose a game).
@@ -138,6 +151,7 @@ export class LocalConnection {
     const [lo, hi] = g.sizes!.split("..").map(Number);
     const last = this.seats(g);
     dlg.innerHTML = "";
+    dlg.dataset.view = "options";
     const h = document.createElement("h2");
     h.textContent = `${g.name} options`;
     const p = document.createElement("p");

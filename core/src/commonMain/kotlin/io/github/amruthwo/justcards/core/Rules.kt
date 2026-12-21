@@ -80,6 +80,12 @@ object Games {
         return games.filter { g -> words.all { w -> listOf(g.name, g.blurb, g.group, g.id).any { it.lowercase().contains(w) } } }
     }
 
+    /**
+     * Whether one person can play [g] alone: a solitaire, or a game the computer can fill. Play solo on the website
+     * (core jsMain LocalTable) lists these, and the gallery index marks such packs `"solo": true`.
+     */
+    fun solo(g: Game): Boolean = g !== Freestyle && (g.players.first <= 1 || g.computers) && Bots.needed(g, 1) + 1 >= g.players.first
+
     /** Every game's rules, as JSON for GET /games. */
     fun guidesJson(): String = Wire.json.encodeToString(
         kotlinx.serialization.builtins.ListSerializer(GameGuide.serializer()),
