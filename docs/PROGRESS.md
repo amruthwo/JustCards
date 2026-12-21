@@ -1380,3 +1380,10 @@ Checklist (Say What? as a download):
   starts Palace, Ready, offline reload carries on, Remove forgets it, an iPhone sees no Download. All pass.
 - Pages only: it reaches people when pushed (no APK). Needs Safari 16.4+ (deflate-raw), as the builder does.
 - Checklist: on the iPhone, open House of Cards, Palace, Add to Play solo, Play solo; play; then try with no signal.
+
+## Decided 2026-12-21: party games next
+Released v0.6.4 (Palace, Fan Tan, House of Cards shelves); Add to Play solo is live on the website (works on the
+iPhone after a reload; docs/sw.js now checks pages with the server on every visit). Next, in a fresh session: the
+party games (a Love Letter-style deduction game with its own name and cards, Mafia-style hidden roles, Mao; real-time
+games after a fairness design), each with a spec for approval first (format and protocol changes). After them, the
+rest of Coming soon: rummy@1 (Gin Rummy, Canasta), Spite and Malice, Cribbage.
