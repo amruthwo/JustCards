@@ -411,6 +411,9 @@
     "C": "#5CC27A",
     "D": "#6FA4F2", "T": "#C39BEE"
   },
+  "wildCard": {
+    "face": "#FFBE4D", "edge": "#1B1A15", "ink": "#000000", "red": "#C8102E", "court": "#FFE3B0", "courtLine": "#8A5A00"
+  },
   "motion": {
     "move": {
       "damping": 0.82,

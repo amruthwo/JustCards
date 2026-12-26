@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
@@ -58,6 +59,11 @@ class CardPainter(
     private val large: Boolean = false,
 ) {
     private val pack by lazy { PackPainter(theme, measurer) }
+    /** Draws a round's wild cards: amber, the same in every theme (design/themes.json wildCard). */
+    val wild: CardPainter by lazy {
+        val w = Design.tokens.wildCard
+        CardPainter(theme.copy(card = theme.card.copy(face = w.face, edge = w.edge, ink = w.ink, red = w.red, court = w.court, courtLine = w.courtLine)), fourColor, measurer, backRef, large)
+    }
     private val g: CardGeometry = Design.cards
     private val c = theme.card
     private val face = hex(c.face); private val edge = hex(c.edge); private val ink = hex(c.ink); private val red = hex(c.red)
@@ -67,7 +73,8 @@ class CardPainter(
 
     fun color(f: Face): Color {
         if ((fourColor || f.suit == Suit.STARS) && f.suit != null) {
-            val m = if (theme.dark) Design.tokens.fourColorDark else Design.tokens.fourColor
+            // By the cards, not the theme: a dark theme can have white cards (Midnight, Ember).
+            val m = if (face.luminance() < 0.5f) Design.tokens.fourColorDark else Design.tokens.fourColor
             return hex(m.getValue(code(f.suit)))
         }
         return if (f.red) red else ink

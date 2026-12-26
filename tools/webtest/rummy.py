@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-5-Star Rummy (rummy@1) in the web client, with real pointer events, on four screens: five colors and a wild card's star,
+5-Star Rummy (rummy@1) in the web client, with real pointer events, on four screens: five colors and amber wild cards,
 a meld made with Meld and outlined, cards that don't make one refused with a reason, a card added, Split, melds hidden
 from everyone else, a meld made by dropping its cards on the table, going out, and a
 last turn. Also that every card of the largest hand can be read. Takes about a minute;
@@ -138,6 +138,21 @@ def run(name, w, h):
         s = state()
         s["vars"].update({"round": "11", "wild": "K"})
         post("/dev/load", json.dumps(s))
+        # Wild cards, and only they, are amber, in a light and a dark theme.
+        for th, star in (("classic", "#6b2c91"), ("midnight", "#6b2c91"), ("deluxe", "#c39bee")):
+            b.eval(f"localStorage.setItem('jcTheme', '{th}')")
+            b.eval("location.reload()")
+            time.sleep(1.2)
+            b.wait_for("typeof jcView === 'function' && jcView()?.you")
+            c = deal(me, "3S KS 5S JK 5C KD 9T KT JT 7H 7S 7T QC KC", "4H 6H 8H 9H")
+            gold = [b.eval(f"document.querySelector('[data-key=\"c{i}\"] .front').innerHTML.toLowerCase().includes('#ffbe4d')") for i in c]
+            check([k for k, g in enumerate(gold) if g] == [1, 3, 5, 7, 13], f"{name}: only the wild cards are amber, {th}: {gold}")
+            check(b.eval(f"document.querySelector('[data-key=\"c{c[6]}\"] .front').innerHTML.toLowerCase().includes('{star}')"), f"{name}: suit colors fit the cards, {th}")
+            shot("wilds-" + th)
+        b.eval("localStorage.setItem('jcTheme', 'classic')")
+        b.eval("location.reload()")
+        time.sleep(1.2)
+        b.wait_for("typeof jcView === 'function' && jcView()?.you")
         c = deal(me, "3S 4S 5S 5H 5C 5D 9T 10T JT 7H 7S 7T QC KC", "4H 6H 8H 9H")
         free = [i for i in c if at(b, i) is None]
         check(not free, f"{name}: all 14 cards can be reached")

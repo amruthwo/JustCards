@@ -42,6 +42,7 @@ data class DesignTokens(
     val themes: List<ThemeSpec>,
     val fourColor: Map<String, String>,
     val fourColorDark: Map<String, String>,
+    val wildCard: WildCard,
     val motion: Motion,
     val layout: Layout,
     /** Profile circle colors; index 0 means "let the host pick". */
@@ -55,6 +56,8 @@ data class DesignTokens(
         return avatarColors[i]
     }
 
+    /** A round's wild cards (5-Star Rummy) are drawn on amber, the same in every theme, with the light cards' suit colors. */
+    @Serializable data class WildCard(val face: String, val edge: String, val ink: String, val red: String, val court: String, val courtLine: String)
     @Serializable data class Motion(val move: SpringSpec, val lift: SpringSpec, val dealStaggerMs: Int)
     @Serializable data class SpringSpec(val damping: Float, val stiffness: Float)
     @Serializable data class Layout(val cardAspect: Float, val handOverlapMin: Float, val handMaxRotate: Float, val liftFraction: Float)

@@ -119,9 +119,8 @@ dialog .check { display: flex; gap: 10px; align-items: center; }
 /* Your own sets and runs, kept together in your hand (5-Star Rummy). */
 .card.melded .front::after { content: ""; position: absolute; inset: 0; border: 3px solid #2e9e6b; border-radius: 6.5%/4.6%; }
 .card.melded.meldedB .front::after { border-color: #e08a1e; }
-/* A wild card: a star at the top right corner, where a fanned hand leaves the index alone. */
-.card.wild .front::before { content: "★"; position: absolute; z-index: 1; right: 4%; top: 2.5%; width: 1.35em; height: 1.35em; line-height: 1.3em; text-align: center; border-radius: 50%;
-  font-size: calc(var(--cw, 100px) * .15); color: #fff; background: #5b3a00; border: 1px solid #ffd766; }
+/* A wild card is amber (themes.json wildCard): a dark line keeps the outline of a meld apart from it. */
+.card.wild.melded .front::after { box-shadow: inset 0 0 0 1px #1b1a15; }
 .card.hinted .front { filter: drop-shadow(0 0 2px var(--selected)) drop-shadow(0 0 2px var(--selected)); }
 #bar button.off { opacity: .45; }
 #bar .waiting { color: rgba(255,255,255,.8); font-size: 14px; padding: 8px; }

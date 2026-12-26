@@ -81,13 +81,13 @@ let view: PlayerView | null = null;
   slots, me, w: $("table").clientWidth, h: $("table").clientHeight,
   areas: { ...areas, seats: Object.fromEntries(areas.seats), extra: Object.fromEntries(areas.extra), chips: Object.fromEntries(areas.chips ?? new Map()), piles: Object.fromEntries(areas.piles ?? new Map()) },
 };
-(globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card, { dark: theme.dark }); // and this, to check card art
+(globalThis as { jcFaceSvg?: (face: string) => string }).jcFaceSvg = (face) => faceSvg({ rank: "SP", face }, theme.card); // and this, to check card art
 // A card by its short name ("AS", "10H", "RJ", "tee/eagle"), as core Store.cover lists them: tools/make-store.py draws covers with it.
 (globalThis as { jcCardSvg?: (code: string) => string }).jcCardSvg = (code) => code === "back" ? backSvg(theme.card) : faceSvg(
   // A text card: "text/<kind>:<words>" (core Store.coverCard).
   code.startsWith("text/") ? { face: code.slice(0, code.indexOf(":")), kind: code.slice(5, code.indexOf(":")), text: code.slice(code.indexOf(":") + 1) }
   : code.includes("/") ? { rank: "X", face: code } : code === "RJ" || code === "BJ" ? { rank: "JK", red: code === "RJ" }
-    : { rank: code.slice(0, -1), suit: code.slice(-1) as SuitCode, red: "HD".includes(code.slice(-1)) }, theme.card, { dark: theme.dark, prompt: promptColors(theme) });
+    : { rank: code.slice(0, -1), suit: code.slice(-1) as SuitCode, red: "HD".includes(code.slice(-1)) }, theme.card, { prompt: promptColors(theme) });
 let me = "";
 let selected = new Set<string>();
 let slots: Slot[] = [];

@@ -18,8 +18,14 @@ const cache = new Map<string, string>();
 const LARGE = { x: 36, rankBaseline: 70, rankSize: 66, rankWidth: 58, pipTop: 80, pipSize: 40,
   centreBaseline: 200, centreRank: 118, centreWidth: 112, centrePipY: 250, centrePip: 76 };
 
-function suitColor(t: CardTheme, suit: SuitCode | undefined, red: boolean, fourColor: boolean, dark: boolean): string {
-  if ((fourColor || suit === "T") && suit) return (dark ? tokens.fourColorDark : tokens.fourColor)[suit];
+/** Whether the cards themselves are dark: a dark theme can have white cards (Midnight, Ember). */
+function darkFace(t: CardTheme): boolean {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(t.face.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 128;
+}
+
+function suitColor(t: CardTheme, suit: SuitCode | undefined, red: boolean, fourColor: boolean): string {
+  if ((fourColor || suit === "T") && suit) return (darkFace(t) ? tokens.fourColorDark : tokens.fourColor)[suit];
   return red ? t.red : t.ink;
 }
 
@@ -78,11 +84,11 @@ export function faceName(face: string): string {
 }
 
 /** An SVG string for one card face (viewBox = card size). */
-export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; dark?: boolean; large?: boolean; prompt?: PromptColors } = {}): string {
+export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; large?: boolean; prompt?: PromptColors } = {}): string {
   if (c.text !== undefined) return textCardSvg(c, t, opts.prompt ?? { fill: "#C3EBA8", ink: "#0B2100" });
   // Pack cards: drawn from the deck the host sends, and not cached here (the deck may still be on its way).
   if (isPackFace(c.face)) return packFaceSvg(c.face!, t);
-  const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.dark}|${opts.large}`;
+  const key = `f|${JSON.stringify(c)}|${JSON.stringify(t)}|${opts.fourColor}|${opts.large}`;
   const hit = cache.get(key);
   if (hit) return hit;
   if (c.face?.startsWith("tarot/") || c.face?.startsWith("switch/") || c.face?.startsWith("tee/")) {
@@ -92,7 +98,7 @@ export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; 
   }
   const W = G.width, H = G.height, b = G.border;
   const joker = c.rank === "JK";
-  const color = suitColor(t, c.suit, !!c.red, !!opts.fourColor, !!opts.dark);
+  const color = suitColor(t, c.suit, !!c.red, !!opts.fourColor);
   const font = FONTS[t.font];
   const parts: string[] = [];
   parts.push(`<rect x="${b / 2}" y="${b / 2}" width="${W - b}" height="${H - b}" rx="${G.radius}" fill="${t.face}" stroke="${t.edge}" stroke-width="${b}"/>`);

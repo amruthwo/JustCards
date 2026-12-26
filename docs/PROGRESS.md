@@ -1449,7 +1449,11 @@ Spec: [five-suits-draft.md](five-suits-draft.md); format 1.7, [jcdx-format.md](j
   sends the viewer their own as `mine`; Views sends no card count for a move within someone else's hand. Clients outline
   them in two alternating colors. Making one is a move from hand to hand (option Meld, or selected cards dropped on the
   open table); Split takes it apart. Allowed out of turn too.
-- **Wild cards** have a star at the top right (`vars.wild`; web `.card.wild`, Android `drawWildStar`).
+- **Wild cards** are amber, the same in every theme (`wildCard` in design/themes.json, Android `CardPainter.wild`). A star
+  badge was tried first: hidden at the top right of a fanned hand, then under the suit. The amber keeps clear of the
+  courts' lemon yellow and a contrast of 3 or more with all five suits.
+- **Midnight and Ember** have white cards on a dark table and got the pale suit colors for dark cards; both clients now
+  choose by the card's own color.
 - **Checked:** RummyTemplateTest (plan against trying everything, last turns, leaving, whole games with 2 to 7, a game
   played by following the hints), tools/webtest/rummy.py on four screens.
 - **Selecting a card** that had just moved (drawn, melded) drew it above its neighbors while it slid up, because it still

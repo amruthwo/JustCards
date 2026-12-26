@@ -41,6 +41,8 @@ export const tokens = themesJson as unknown as {
   themes: Theme[];
   fourColor: Record<SuitCode, string>;
   fourColorDark: Record<SuitCode, string>;
+  /** A round's wild cards (5-Star Rummy) are drawn on amber, the same in every theme, with the light cards' suit colors. */
+  wildCard: { face: string; edge: string; ink: string; red: string; court: string; courtLine: string };
   motion: { move: Spring; lift: Spring; dealStaggerMs: number };
   layout: { cardAspect: number; handOverlapMin: number; handMaxRotate: number; liftFraction: number };
   avatarColors: string[];

@@ -1448,14 +1448,14 @@ export class Renderer {
         this.root.appendChild(el);
         this.els.set(s.key, el);
       }
-      el.style.setProperty("--cw", `${this.maxW}px`);
       el.style.width = `${this.maxW}px`;
       el.style.height = `${this.maxW * ASPECT}px`;
       const c = s.card;
       const back = backFor(c.back);
-      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${c.text ?? ""}|${theme.id}|${opts.fourColor}|${!!opts.large}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}|${textFonts}`;
+      const wild = !!opts.wild && (c.rank === opts.wild || c.rank === "JK");
+      const faceKey = (c.rank ? `${c.rank}${c.suit ?? ""}${c.red}|${c.face ?? ""}|${c.text ?? ""}|${theme.id}|${opts.fourColor}|${!!opts.large}|${wild}` : `back|${theme.id}`) + `|${c.back ?? opts.backRef ?? ""}|${packsVersion}|${textFonts}`;
       if (this.faces.get(s.key) !== faceKey) {
-        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face, text: c.text, kind: c.kind, pick: c.pick }, theme.card, { fourColor: opts.fourColor, dark: theme.dark, large: opts.large, prompt: promptColors(theme) }) : back;
+        (el.querySelector(".front") as HTMLElement).innerHTML = c.rank ? faceSvg({ rank: c.rank, suit: c.suit, red: c.red, face: c.face, text: c.text, kind: c.kind, pick: c.pick }, wild ? { ...theme.card, ...tokens.wildCard } : theme.card, { fourColor: opts.fourColor, large: opts.large, prompt: promptColors(theme) }) : back;
         (el.querySelector(".back") as HTMLElement).innerHTML = back;
         this.faces.set(s.key, faceKey);
       }
@@ -1466,7 +1466,7 @@ export class Renderer {
       // A meld of your own is outlined, the next one in another color, so two side by side can be told apart.
       el.classList.toggle("melded", melded.has(s.key));
       el.classList.toggle("meldedB", melded.get(s.key) === 1);
-      el.classList.toggle("wild", !!opts.wild && (c.rank === opts.wild || c.rank === "JK"));
+      el.classList.toggle("wild", wild);
       el.classList.toggle("hidden-in-pile", !s.shown);
       el.style.zIndex = String(opts.dragging === s.key ? 10000 : s.z);
       el.setAttribute("role", "img");

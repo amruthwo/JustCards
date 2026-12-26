@@ -499,6 +499,7 @@ fun TableView(
             }
             val isSelected = id in selected
             val showFace = flip.value < 90f
+            val wild = showFace && isWild(face.rank, wildRank)
             val shownFace = if (showFace) face else backFace
             val selColor = hex(theme.card.selected)
             val radiusPx = Design.cards.radius / Design.cards.width * maxW
@@ -697,8 +698,8 @@ fun TableView(
                         val at = edgeRect?.topLeft ?: Offset.Zero
                         val sz = edgeRect?.size ?: size
                         val line = scale.value.coerceAtLeast(0.3f)
-                        // This round's wild cards (5-Star Rummy): a star at the top right, where a fanned hand leaves the index alone.
-                        if (showFace && face.rank != null && wildRank != null && (face.rank == io.github.amruthwo.justcards.core.Rank.JOKER || face.rank.label == wildRank)) drawWildStar()
+                        // Any outline looks lost on a wild card's amber: a dark line inside it sets it apart.
+                        if (wild && (id in myMelds || isSelected || id in meldTarget || id in hinted)) drawRoundRect(androidx.compose.ui.graphics.Color(0xFF1B1A15), at, sz, CornerRadius(edgeRadius), style = Stroke(5.dp.toPx() / line))
                         // Your own sets and runs, together in your hand; the next one in another color, to tell them apart.
                         myMelds[id]?.let { n -> drawRoundRect(MELD_COLORS[n % 2], at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / line)) }
                         if (isSelected) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / line))
@@ -707,7 +708,7 @@ fun TableView(
                     },
             ) {
                 // The artwork is kept as a picture, so a card that slides, or anything moving near it, needn't have it painted again.
-                PlayingCard(shownFace, painter, Modifier.fillMaxSize().graphicsLayer {
+                PlayingCard(shownFace, if (wild) painter.wild else painter, Modifier.fillMaxSize().graphicsLayer {
                     compositingStrategy = if (slot.shown && !sharp()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                 })
             }
@@ -762,7 +763,7 @@ fun TableView(
             }
             open?.takeIf { it < sizes.size }?.let { i ->
                 val from = sizes.take(i).sum()
-                MeldPeek(ids.drop(from).take(sizes[i]).map { state.cards.getValue(it) }, rects[i], w, h, areas.handWidth, painter)
+                MeldPeek(ids.drop(from).take(sizes[i]).map { state.cards.getValue(it) }, rects[i], w, h, areas.handWidth, painter, wildRank)
             }
         }
 
@@ -778,7 +779,7 @@ fun TableView(
 
 /** A meld's [cards] spread out large, above where it lies ([at]), or below or beside it near the top edge. As in the web client (openMeld). */
 @Composable
-private fun MeldPeek(cards: List<io.github.amruthwo.justcards.core.Card>, at: Rect, w: Float, h: Float, handWidth: Float, painter: CardPainter) {
+private fun MeldPeek(cards: List<io.github.amruthwo.justcards.core.Card>, at: Rect, w: Float, h: Float, handWidth: Float, painter: CardPainter, wild: String?) {
     val density = LocalDensity.current
     with(density) {
         val pad = 12.dp.toPx()
@@ -802,7 +803,7 @@ private fun MeldPeek(cards: List<io.github.amruthwo.justcards.core.Card>, at: Re
         ) {
             Box {
                 cards.forEachIndexed { k, c ->
-                    PlayingCard(Face(c.rank, c.suit, c.red, c.face, text = c.text, kind = c.kind, pick = c.pick), painter,
+                    PlayingCard(Face(c.rank, c.suit, c.red, c.face, text = c.text, kind = c.kind, pick = c.pick), if (isWild(c.rank, wild)) painter.wild else painter,
                         Modifier.offset { IntOffset((pad + k * step).roundToInt(), pad.roundToInt()) }.size(cw.toDp(), (cw * aspect).toDp()))
                 }
             }
@@ -866,22 +867,9 @@ private fun blanksDrop(id: Int, from: Slot, centre: Offset, a: TableAreas, me: S
 /** Outlines of the melds in your own hand, one after the other (web style.css .melded). */
 private val MELD_COLORS = listOf(androidx.compose.ui.graphics.Color(0xFF2E9E6B), androidx.compose.ui.graphics.Color(0xFFE08A1E))
 
-/** The mark of a wild card, as in the web client (style.css .card.wild). Sizes are parts of the card's width. */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWildStar() {
-    val r = size.width * 0.1f
-    val c = Offset(size.width * 0.96f - r, size.width * 0.035f + r)
-    drawCircle(androidx.compose.ui.graphics.Color(0xFF5B3A00), r, c)
-    drawCircle(androidx.compose.ui.graphics.Color(0xFFFFD766), r, c, style = Stroke(size.width * 0.01f))
-    val star = androidx.compose.ui.graphics.Path()
-    for (i in 0 until 10) {
-        val a = -Math.PI / 2 + i * Math.PI / 5
-        val k = r * if (i % 2 == 0) 0.68f else 0.28f
-        val x = c.x + (kotlin.math.cos(a) * k).toFloat(); val y = c.y + (kotlin.math.sin(a) * k).toFloat()
-        if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
-    }
-    star.close()
-    drawPath(star, androidx.compose.ui.graphics.Color.White)
-}
+/** Whether a card is wild this round ([wild], a rank's label, from the game's vars); jokers always are, in a game with wild cards. */
+private fun isWild(rank: io.github.amruthwo.justcards.core.Rank?, wild: String?) =
+    wild != null && rank != null && (rank == io.github.amruthwo.justcards.core.Rank.JOKER || rank.label == wild)
 
 /** The sizes of the melds on the table (Ladder Rummy), or null in a game without melds there. */
 private fun meldSizes(g: GameView?): List<Int>? =
