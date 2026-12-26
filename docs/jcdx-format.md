@@ -1,12 +1,14 @@
 # The `.jcdx` format
 
-Status: **version 1.6, approved 2026-12-26** (a trump suit and points by rank in the sevens template, section 13.13);
+Status: **version 1.7, approved 2026-12-26** (the rummy template and a five-suit deck, section 13.14); 1.6 the same day
+(a trump suit and points by rank in the sevens template, section 13.13);
 version 1.5 was approved 2026-12-20 (the beating and sevens templates, docs/next-games-draft.md). Version 1.0 was
 approved 2026-12-12; 1.1 (2026-12-13) adds rule templates (section 13, starting with `shedding@1`), deal counts by
 players (section 6), and American spellings for the three words 1.0 spelled the British way (section 10); 1.2 adds text
 cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8), approved 2026-12-19; 1.3 adds the
 trick-taking template `tricks@1` (section 13.9); 1.4 adds the solitaire templates `patience@1` and `pairs@1`
-(sections 13.10 and 13.11); 1.5 adds `beating@1` and `sevens@1` (sections 13.12 and 13.13); 1.6 adds `sevens@2` (section 13.13). None of them
+(sections 13.10 and 13.11); 1.5 adds `beating@1` and `sevens@1` (sections 13.12 and 13.13); 1.6 adds `sevens@2` (section 13.13);
+1.7 adds `rummy@1` and `builtin:five-suit` (section 13.14). None of them
 changes what an older file means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
@@ -414,7 +416,7 @@ Other checks:
 
 ## 10. Versioning and features
 
-- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.6 file, ignoring
+- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.7 file, ignoring
   what it doesn't know. A **major** version changes meaning; a reader refuses a major version it doesn't know and says to
   update the app.
 - Anything a game cannot be played correctly without goes in `requires`, even inside a minor version. A reader refuses a pack
@@ -441,6 +443,7 @@ Feature names defined so far:
 | `rules:beating@1` | 1.5. The beating template (Palace), version 1 (section 13.12). |
 | `rules:sevens@1` | 1.5. The sevens template (Fan Tan), version 1 (section 13.13). |
 | `rules:sevens@2` | 1.6. The sevens template, version 2: version 1, a trump suit and points by rank (section 13.13). |
+| `rules:rummy@1` | 1.7. The rummy template (section 13.14). |
 | `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
@@ -578,6 +581,7 @@ Jokers in the standard deck have the rank `joker` and no suit.
 | `beating@1` | 1.5 | Palace and other beat-the-pile games with table cards (13.12). |
 | `sevens@1` | 1.5 | Fan Tan, Sevens, Card Dominoes (13.13). |
 | `sevens@2` | 1.6 | Sevens with a trump suit that leads the way, and points by rank (13.13). |
+| `rummy@1` | 1.7 | Rummies where the whole hand goes down at once: 5-Star Rummy (13.14). |
 | collecting, rummy | planned | Go Fish; Gin Rummy. Each gets its own review first. |
 
 Games that don't fit a template stay freestyle, with the turn and score helpers.
@@ -939,6 +943,53 @@ one under another, or two by two when that gives bigger cards, overlapping by up
 **For free:** computer players, hints, status lines, a pot line over the rows, How to play sections written from the
 parts, and sounds. Not in version 1: other starting cards per suit, rows that wrap round from king to ace, and
 two decks.
+
+### 13.14 The rummy template (`rummy@1`, 1.7)
+
+Rummies where you put your whole hand together before you go out: 5-Star Rummy, Three Thirteen and their relatives. A
+pack says `"format": "1.7"`, lists `rules:rummy@1` in `requires`, gives `players` (2 to 10), and names one deck,
+`builtin:five-suit` or `builtin:standard`; no `deal`, `zones` or `tokens`.
+
+```json
+{ "mode": "rules", "template": "rummy@1", "decks": [{ "deck": "builtin:five-suit" }],
+  "parts": {
+    "deck":  { "copies": 2, "jokers": 6, "remove": [{ "rank": ["A", "2"] }] },
+    "hands": { "from": 3, "to": 13 },
+    "wild":  { "jokers": true, "rank": "hand-size" },
+    "melds": { "set": 3, "run": 3, "suited": true, "real": 1 },
+    "out":   { "kind": "whole-hand", "last-turns": true },
+    "score": { "values": { "J": 11, "Q": 12, "K": 13 }, "wild": 20, "joker": 50 } } }
+```
+
+That is 5-Star Rummy.
+
+| Part | Settings | Default |
+|---|---|---|
+| `deck` | `copies` of the deck (1 to 4), a number or by players (`{"2": 1, "5": 2}`, as in `deal`). `jokers`: how many in all, 0 to 12. `remove`: selectors (13.2) of cards left out. | 1, 0, none |
+| `hands` | Cards dealt: `cards`, the same every round; or `from` and `to`, one more (or fewer) each round. Refused when the largest hand leaves fewer than 10 cards in the deck. | `cards` 10 |
+| `wild` | `jokers`: jokers are wild. `rank`: a rank that is always wild (`"2"`), or `"hand-size"`: the rank with the number of cards dealt (11 jack, 12 queen, 13 king). | jokers, none |
+| `melds` | `set` and `run`: the fewest cards in each, 3 to 5, or 0 for not allowed. `suited`: runs stay in one suit. `real`: the fewest cards in a meld that aren't wild. | 3, 3, `true`, 2 |
+| `out` | `kind` `"whole-hand"`: you go out when all your cards but the discard are in melds. `last-turns`: everyone else then gets one more turn. | `false` |
+| `score` | `values` by rank, as in shedding; a rank not listed counts its number. `wild` and `joker`: what those cost instead. `goal`: points that end the game, or `rounds`; with neither, it ends after the last hand size. Lowest total wins. | ace 1, J Q K 10, joker 25 |
+
+**`builtin:five-suit`** is ace to king in spades, hearts, clubs, diamonds and stars (suit id `T`), 65 cards. Freestyle
+games on format 1.7 may use it too, with `jokers`, `ranks` and `suits` as for `builtin:standard`. Clients always show its
+suits in five colors.
+
+Playing: hands are 3 to 13 cards. An ace is low in runs, and a wild card can't stand for a rank the deck doesn't have.
+People make their own melds: a meld stays in its owner's hand until they go out or have had their last turn, and cards
+not in one count, also if they could have been melded. A card in a meld that is melded again leaves the old one, which
+comes apart if it no longer is one. The card taken from the discard pile can't go straight back unless that goes out.
+
+**On the wire** (protocol 6, for the fifth suit): game vars `layout` `"melds"`, `suits` `"five"` with the five-suit deck,
+`wild` (this round's wild rank), `phase` (`draw`, `play`, `scored`), `round`, `out` (who went out), `lasts` (who has a
+last turn to come), `groups` and `labels` (as in Ladder Rummy), `sheet:<player>`, and `mine`, the viewer's own melds as
+card ids (`"1,2,3;4,5,6"`), which nobody else is sent. A meld is a move of the cards from your hand to your hand, with
+`index` to add to a meld you have; Choose `split` (`value`: a card of the meld) and `next`. Going out is discarding the
+last card that isn't in a meld.
+
+**For free:** computer players, hints (also a meld you hold but haven't made), status lines, a scoresheet, and How to
+play sections written from the parts. Not in version 1: knocking, adding cards to other players' melds, and partners.
 
 ## 14. Examples
 

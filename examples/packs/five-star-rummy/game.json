@@ -1,0 +1,50 @@
+{
+ "mode": "rules",
+ "template": "rummy@1",
+ "decks": [
+  {
+   "deck": "builtin:five-suit"
+  }
+ ],
+ "parts": {
+  "deck": {
+   "copies": 2,
+   "jokers": 6,
+   "remove": [
+    {
+     "rank": [
+      "A",
+      "2"
+     ]
+    }
+   ]
+  },
+  "hands": {
+   "from": 3,
+   "to": 13
+  },
+  "wild": {
+   "jokers": true,
+   "rank": "hand-size"
+  },
+  "melds": {
+   "set": 3,
+   "run": 3,
+   "suited": true,
+   "real": 1
+  },
+  "out": {
+   "kind": "whole-hand",
+   "last-turns": true
+  },
+  "score": {
+   "values": {
+    "J": 11,
+    "Q": 12,
+    "K": 13
+   },
+   "wild": 20,
+   "joker": 50
+  }
+ }
+}

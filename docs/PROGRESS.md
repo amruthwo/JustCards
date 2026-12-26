@@ -1436,3 +1436,34 @@ rest of Coming soon: rummy@1 (Gin Rummy, Canasta), Spite and Malice, Cribbage.
 - **To test:** (1) Sevens scores over a few rounds; (2) the glass, upright and on its side, up to the top edge; (3) Ladder
   Rummy with 8 to 10 (computer players): folded melds, hold, slide, drop a card on one; (4) End game and a new table open
   the list, Free play from it still works; (5) Stop hosting goes home without the list flashing up.
+
+## 5-Star Rummy: built 2026-12-26, played on the S24, committed but not pushed (goes out with 0.6.6)
+Spec: [five-suits-draft.md](five-suits-draft.md); format 1.7, [jcdx-format.md](jcdx-format.md) section 13.14.
+- **Fifth suit:** `Suit.STARS` ("T"), protocol 6 (older Android guests are asked to update). `Suit.standard` is the four
+  suits every older game means; `Suit.code` is a suit's letter (the name's first letter is S for both spades and stars).
+  Always purple (`fourColor.T`); a five-suit table (`vars.suits` = "five") shows five colors whatever the setting.
+  Courts: `tools/make-star-courts.py`, run after make-courts.sh.
+- **`rummy@1`:** core `pack/RummyTemplate.kt`. `Melder.plan` finds the cheapest way to leave every subset of a hand (at
+  most 14 cards) and serves computer players, hints and Go out. Pack `justcards.five-star-rummy`, tools/make-family-packs.py.
+- **Melds stay in the hand**, known only to their owner: vars `mine:<id>` are taken out in `PackRummyGame.view`, which
+  sends the viewer their own as `mine`; Views sends no card count for a move within someone else's hand. Clients outline
+  them in two alternating colors. Making one is a move from hand to hand (option Meld, or selected cards dropped on the
+  open table); Split takes it apart. Allowed out of turn too.
+- **Wild cards** have a star at the top right (`vars.wild`; web `.card.wild`, Android `drawWildStar`).
+- **Checked:** RummyTemplateTest (plan against trying everything, last turns, leaving, whole games with 2 to 7, a game
+  played by following the hints), tools/webtest/rummy.py on four screens.
+- **Selecting a card** that had just moved (drawn, melded) drew it above its neighbors while it slid up, because it still
+  counted as flying. A card now flies only until it lands in its new place (`landed` in TableView.kt).
+- **Smoothness** (S24, 120 Hz, `dumpsys gfxinfo`): late frames went from 7.8% to 3.4% and the slowest 1% from 129 to 36 ms
+  after computer players moved off the main thread (HostTable `botMove`) and out of a debug build. What was left
+  (`framestats`): the hint's badge never stopped, so the whole table was painted 120 times a second. `MorphBadge` now
+  moves for a second and a half and rests, and each card's artwork is kept as a picture (`CompositingStrategy.Offscreen`, not
+  while the lens is up). Measured after that (badge still at five
+  seconds): 1.4% late, slowest 1% 26 ms. For testing on a phone use `:app:assemblePreview`: optimized like a
+  release, installs over the debug app and keeps its data.
+- **Four and five colors everywhere:** courts JD4 ... KC4 (blue diamonds, green clubs) from tools/make-star-courts.py, and
+  suit symbols in the hint, buttons, status line and app messages (`ui/SuitText.kt`, `web/src/suits.ts`), in a shade with
+  a contrast of 3 or more. Only with a five-suit deck or the four-color setting; other games are unchanged.
+- **To test:** (1) import the pack and start it with computer players; (2) Meld, Split, adding a card, dropping selected
+  cards on the table; (3) going out, last turns, the scoresheet in the players panel; (4) a late round with 12 or 13
+  cards on a phone; (5) an iPhone guest; (6) are people happier making their own melds, or should the app do it?

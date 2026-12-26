@@ -9,6 +9,7 @@ import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersO
 import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
+import { colorSuits } from "./suits";
 import { cuesFor, play, play as playSound, SoundName, unlockAudio } from "./sound";
 
 /** One-player patience games, played on the host's phone. */
@@ -187,7 +188,7 @@ function describe(s: Slot): string {
   else if (c.rank === "JK") name = c.red ? "Red joker" : "Black joker";
   else if (c.rank) {
     const r = ({ A: "Ace", J: "Jack", Q: "Queen", K: "King" } as Record<string, string>)[c.rank] ?? c.rank;
-    const suit = ({ S: "spades", H: "hearts", C: "clubs", D: "diamonds" } as Record<string, string>)[c.suit ?? ""] ?? "";
+    const suit = ({ S: "spades", H: "hearts", C: "clubs", D: "diamonds", T: "stars" } as Record<string, string>)[c.suit ?? ""] ?? "";
     name = `${r} of ${suit}`;
   }
   if (s.zone === handId(me)) return `${name}, in your hand`;
@@ -202,8 +203,16 @@ function describe(s: Slot): string {
 }
 
 let dragKey: string | undefined;
+/** The sets and runs you put together in your hand (5-Star Rummy; only you are sent them), as slot keys. */
+function handMelds(): string[][] {
+  return (view?.game?.vars.mine ?? "").split(";").filter(Boolean).map((m) => m.split(",").map((id) => `c${id}`));
+}
+
 /** The player a held card would be given to if dropped now (their seat label lights up). */
 let passTo: string | undefined;
+
+/** Four suit colors by choice; a five-suit deck always shows its five. */
+const manyColors = () => prefs.fourColor || view?.game?.vars.suits === "five";
 
 function draw(last: PlayerView["last"] | null = null) {
   if (!view) return;
@@ -215,11 +224,12 @@ function draw(last: PlayerView["last"] | null = null) {
   const from = last ? zoneRect(last.from) : null;
   const flipIn = !!last && (last.type === "draw" || last.type === "deal" || last.type === "flip" || last.from === DECK);
   const hinted = new Set(prefs.hints ? (view.game?.hint?.cards ?? []).map((id) => `c${id}`) : []);
-  renderer.render(slots, theme, { backRef: view.game?.vars.back, fourColor: prefs.fourColor, large: prefs.large, selected, hinted, dragging: dragKey, from, flipIn, describe });
+  renderer.render(slots, theme, { backRef: view.game?.vars.back, fourColor: manyColors(), wild: view.game?.vars.wild, melds: handMelds(), large: prefs.large, selected, hinted, dragging: dragKey, from, flipIn, describe });
   drawLabels();
   drawMelds();
   drawGame();
   drawBar();
+  for (const id of ["gameStatus", "hint", "bar"]) colorSuits($(id), manyColors(), theme.table.base);
   if (lensAt) requestAnimationFrame(fillLens); // the magnified copy follows the table
 }
 
@@ -696,8 +706,9 @@ function avatar(emoji: string, color: number, fallback: number): HTMLElement {
 }
 
 // ---------------------------------------------------------------- actions
-function act(a: Action) {
-  if (!conn.act(inHand(a))) toast("Not connected right now.");
+/** [asIs]: a game's own option, sent as the game wrote it (5-Star Rummy adds a card to a meld in your hand by a move there). */
+function act(a: Action, asIs = false) {
+  if (!conn.act(asIs ? a : inHand(a))) toast("Not connected right now.");
 }
 
 /** Moving one of your own cards within your hand is sent as a reorder, which every game allows (a move is refused mid-game). */
@@ -745,7 +756,7 @@ function drawBar() {
     const tap = (o: Option) => {
       if (o.enabled === false) { toast(o.reason ?? "Not now.", "nope"); return; }
       // A selection option is a move of whatever is selected.
-      act(o.selection && o.action.type === "move" ? { ...o.action, cards: sel } : o.action); selected.clear(); draw();
+      act(o.selection && o.action.type === "move" ? { ...o.action, cards: sel } : o.action, true); selected.clear(); draw();
     };
     // Bets are poker chips in one row.
     const bets = shown.filter(isBet);
@@ -1049,11 +1060,13 @@ function meldDrop(s: Slot, cx: number, cy: number): Extract<Action, { type: "mov
   if (!g || !areas || s.zone !== handId(me) || s.card.id === undefined || blanksGame()) return undefined;
   const adds = g.options.filter((o) => o.selection && o.action.type === "move" && o.action.to === TABLE);
   const sizes = (g.vars.groups ?? "").split(",").map(Number).filter((n) => n > 0);
-  if (!sizes.length && !adds.length) return undefined;
+  // Melds that stay in your hand (5-Star Rummy): cards selected together and dropped on the open table become one.
+  const makes = g.options.some((o) => o.selection && o.action.type === "move" && o.action.to === handId(me)) && selected.has(s.key) && selected.size > 1;
+  if (!sizes.length && !adds.length && !makes) return undefined;
   if (cy > areas.hand.y + areas.handW * 0.25 || near(cx, cy, areas.discard, 0)) return undefined;
   const cards = selected.has(s.key) ? slots.filter((x) => x.zone === s.zone && selected.has(x.key)).map((x) => x.card.id!) : [s.card.id];
   const fits = (i: number) => adds.some((o) => o.action.type === "move" && o.action.index === i && cards.every((id) => o.cards?.includes(id)));
-  const index = meldAt(meldBoxes(sizes), cx, cy, areas.cardW * 0.5, fits);
+  const index = makes ? undefined : meldAt(meldBoxes(sizes), cx, cy, areas.cardW * 0.5, fits);
   if (index === undefined && (near(cx, cy, areas.discard, areas.cardW * 0.35) || near(cx, cy, areas.deck, areas.cardW * 0.35) || seatAt(s, cx, cy))) return undefined;
   return { type: "move", by: me, cards, to: TABLE, ...(index === undefined ? {} : { index }) };
 }

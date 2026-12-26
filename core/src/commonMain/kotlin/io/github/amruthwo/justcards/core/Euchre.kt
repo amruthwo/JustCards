@@ -46,7 +46,7 @@ object Euchre : TrickGame() {
 
     override fun deck(): List<Card> = Decks.standard().filter { it.rank == Rank.ACE || it.rank.value >= 9 }
 
-    private fun sameColour(a: Suit) = when (a) { Suit.SPADES -> Suit.CLUBS; Suit.CLUBS -> Suit.SPADES; Suit.HEARTS -> Suit.DIAMONDS; Suit.DIAMONDS -> Suit.HEARTS }
+    private fun sameColour(a: Suit) = when (a) { Suit.SPADES -> Suit.CLUBS; Suit.CLUBS -> Suit.SPADES; Suit.HEARTS -> Suit.DIAMONDS; Suit.DIAMONDS -> Suit.HEARTS; Suit.STARS -> error("no stars in Euchre") }
     fun isRight(s: GameState, c: Card) = c.rank == Rank.JACK && c.suit == trump(s)
     fun isLeft(s: GameState, c: Card) = c.rank == Rank.JACK && trump(s)?.let { c.suit == sameColour(it) } == true
 
@@ -180,7 +180,7 @@ object Euchre : TrickGame() {
                 )
             }
             // Going alone is offered in the strongest suit (any suit may be named alone).
-            BID2 -> Suit.entries.filter { it != upSuit(s) }.map {
+            BID2 -> Suit.standard.filter { it != upSuit(s) }.map {
                 Option("${suitSymbol(it)} ${suitName(it).replaceFirstChar { c -> c.uppercase() }}", Action.Choose(p, "call", letter(it)), primary = good && it == suit && !lone(s, p, suit))
             } + Option("${suitSymbol(suit)} alone", Action.Choose(p, "callalone", letter(suit)), primary = good && lone(s, p, suit)) +
                 if (p == dealer(s)) emptyList() else listOf(Option("Pass", Action.Choose(p, "pass"), primary = !good))
@@ -258,7 +258,7 @@ object Euchre : TrickGame() {
                 (strength(h, t) + bonus >= 6.5) to t
             }
             else -> {
-                val best = Suit.entries.filter { it != upSuit(s) }.maxBy { strength(h, it) }
+                val best = Suit.standard.filter { it != upSuit(s) }.maxBy { strength(h, it) }
                 (strength(h, best) >= 6.0) to best
             }
         }

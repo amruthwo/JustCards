@@ -121,7 +121,7 @@ object King : TrickGame() {
             }
             SUIT -> {
                 val best = bestTrump(s, p)
-                Suit.entries.map { Option("${suitSymbol(it)} ${suitName(it).replaceFirstChar { c -> c.uppercase() }}", Action.Choose(p, "trump", letter(it)), primary = it == best) }
+                Suit.standard.map { Option("${suitSymbol(it)} ${suitName(it).replaceFirstChar { c -> c.uppercase() }}", Action.Choose(p, "trump", letter(it)), primary = it == best) }
             }
             else -> emptyList()
         }

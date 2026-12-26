@@ -292,6 +292,39 @@
    "thumbnail": "thumbs/justcards.fan-tan.webp"
   },
   {
+   "id": "justcards.five-star-rummy",
+   "version": 1,
+   "versionName": "1.0",
+   "kind": "game",
+   "name": "5-Star Rummy",
+   "summary": "Rummy with a fifth suit: stars. Eleven rounds, from three cards to thirteen, and the wild card changes every round.",
+   "group": "Family games",
+   "solo": true,
+   "added": "2026-12-26T20:47:24Z",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 2,
+    "max": 7
+   },
+   "audience": "kids",
+   "tags": [
+    "family",
+    "rummy"
+   ],
+   "minutes": 45,
+   "requires": [
+    "rules:rummy@1"
+   ],
+   "uses": [],
+   "format": "1.7",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.five-star-rummy-1.jcdx",
+   "size": 31466,
+   "sha256": "d9d37ca4dbc3aa8426fdc53611c8084e2900bbffaf10a901d2f0e8cdbec21d86",
+   "thumbnail": "thumbs/justcards.five-star-rummy.webp"
+  },
+  {
    "id": "justcards.golf-solitaire",
    "version": 1,
    "versionName": "1.0",

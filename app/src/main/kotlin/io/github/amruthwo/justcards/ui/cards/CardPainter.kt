@@ -66,7 +66,7 @@ class CardPainter(
     private val font = if (c.font == "serif") FontFamily.Serif else FontFamily.SansSerif
 
     fun color(f: Face): Color {
-        if (fourColor && f.suit != null) {
+        if ((fourColor || f.suit == Suit.STARS) && f.suit != null) {
             val m = if (theme.dark) Design.tokens.fourColorDark else Design.tokens.fourColor
             return hex(m.getValue(code(f.suit)))
         }
@@ -389,7 +389,7 @@ class CardPainter(
             }
             Rank.JACK, Rank.QUEEN, Rank.KING -> f.suit?.let { suit ->
                 // A cropped court card from Chris Aguilar's deck (tools/make-courts.sh), fitted into the panel.
-                val art = Courts.get(f.rank, suit) ?: return@let
+                val art = Courts.get(f.rank, suit, fourColor) ?: return@let
                 val bw = W - 2 * cs.insetX; val bh = H - 2 * cs.insetY
                 val k = min(bw / art.width, bh / art.height)
                 val w = art.width * k; val h = art.height * k
@@ -448,7 +448,7 @@ class CardPainter(
     }
 
     companion object {
-        fun code(s: Suit) = when (s) { Suit.SPADES -> "S"; Suit.HEARTS -> "H"; Suit.CLUBS -> "C"; Suit.DIAMONDS -> "D" }
+        fun code(s: Suit) = s.code
         private fun parse(d: String) = PathParser().parsePathString(d).toPath()
         private val paths by lazy { Design.cards.suits.mapValues { parse(it.value) } }
         private val star by lazy { parse(Design.cards.star) }

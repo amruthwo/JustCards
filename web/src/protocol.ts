@@ -2,7 +2,7 @@
 // Wire types. These mirror core/.../Protocol.kt, Views.kt and Actions.kt; ProtocolTest.jsonShapeIsStable pins the JSON.
 import type { SuitCode } from "./design";
 
-export const PROTOCOL_VERSION = 5;
+export const PROTOCOL_VERSION = 6;
 export const CLOSE_REPLACED = 4000;
 export const CLOSE_REMOVED = 4001;
 /** The host stopped hosting and forgot the players: don't reconnect until the person asks to. */

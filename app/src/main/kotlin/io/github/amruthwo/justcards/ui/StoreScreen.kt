@@ -393,7 +393,7 @@ private fun faceOf(code: String): Face = when {
     code == "RJ" || code == "BJ" -> Face(Rank.JOKER, null, code == "RJ")
     else -> {
         val rank = Rank.standard.first { it.label == code.dropLast(1) }
-        val suit = Suit.entries.first { it.name.first() == code.last() }
+        val suit = Suit.entries.first { it.code == code.takeLast(1) }
         Face(rank, suit, suit.red)
     }
 }

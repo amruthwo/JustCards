@@ -236,14 +236,14 @@ class SheddingGame(val pack: Pack) : Game {
     private fun noun(s: GameState) = if (s.cards.values.any { it.face?.startsWith("switch/") == true }) "colour" else "suit"
 
     private fun suitWord(s: GameState, id: String): String {
-        Suit.entries.firstOrNull { it.name.first().toString() == id && s.cards.values.any { c -> c.suit == it } }?.let { return GameRules.suitSymbol(it) }
+        Suit.standard.firstOrNull { it.name.first().toString() == id && s.cards.values.any { c -> c.suit == it } }?.let { return GameRules.suitSymbol(it) }
         if (id in SwitchDeck.colours) return id.replaceFirstChar { it.uppercase() }
         val lang = pack.lang
         return s.cards.values.firstNotNullOfOrNull { c -> deckOf(c.face)?.suits?.firstOrNull { it.id == id }?.name?.get(lang, lang) } ?: id
     }
 
     private fun suitLabel(s: GameState, id: String): String {
-        Suit.entries.firstOrNull { it.name.first().toString() == id && s.cards.values.any { c -> c.suit == it } }
+        Suit.standard.firstOrNull { it.name.first().toString() == id && s.cards.values.any { c -> c.suit == it } }
             ?.let { return "${GameRules.suitSymbol(it)} ${GameRules.suitName(it).replaceFirstChar { c -> c.uppercase() }}" }
         return suitWord(s, id)
     }

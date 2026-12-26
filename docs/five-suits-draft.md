@@ -1,7 +1,7 @@
 # Five suits and a rummy template
 
-Status: **approved 2026-12-26, ready to build. Nothing is built yet** except the art prototype
-(`tools/make-star-courts.py`).
+Status: **approved and built 2026-12-26** (format 1.7, [jcdx-format.md](jcdx-format.md) section 13.14, which is the one
+to follow). Kept for the review history.
 Asked for by players: "5 Crowns".
 
 ## 1. The game

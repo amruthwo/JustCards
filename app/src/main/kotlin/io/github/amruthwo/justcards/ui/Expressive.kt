@@ -4,11 +4,6 @@ package io.github.amruthwo.justcards.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -55,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
@@ -129,7 +126,10 @@ class MorphShape(private val morph: Morph, private val progress: Float, private 
     }
 }
 
-/** A badge that slowly breathes between two shapes and turns, with [glyph] in the middle. */
+/**
+ * A badge that breathes between two shapes and turns as it appears, then rests, with [glyph] in the middle. It rests
+ * because anything that moves makes the phone paint the whole table again, 120 times a second.
+ */
 @Composable
 fun MorphBadge(
     glyph: String, container: Color, content: Color, size: Dp = 40.dp,
@@ -137,11 +137,13 @@ fun MorphBadge(
     modifier: Modifier = Modifier, still: Boolean = false,
 ) {
     val morph = remember(from, to) { Morph(from, to) }
-    val t = rememberInfiniteTransition(label = "badge")
-    val p by t.animateFloat(0f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse), label = "morph")
-    val r by t.animateFloat(0f, 360f, infiniteRepeatable(tween(9000, easing = LinearEasing)), label = "turn")
+    // Read only while drawing, in a layer of its own, so nothing around it composes or draws again. One breath, one turn.
+    val t = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(still) { if (still) t.snapTo(0f) else t.animateTo(1f, tween(1500)) }
     Box(
-        modifier.size(size).clip(MorphShape(morph, if (still) 0f else p, if (still) 0f else r)).background(container),
+        modifier.size(size).graphicsLayer().drawBehind {
+            drawOutline(MorphShape(morph, (1f - kotlin.math.cos(2 * Math.PI * t.value).toFloat()) / 2, t.value * 360f).createOutline(this.size, layoutDirection, this), container)
+        },
         contentAlignment = Alignment.Center,
     ) { Text(glyph, color = content, fontFamily = JcType.number, fontWeight = FontWeight.Black, fontSize = (size.value * 0.46f).sp) }
 }
@@ -168,7 +170,7 @@ fun JcButton(label: String, look: Look, modifier: Modifier = Modifier, compact: 
         onClick = onClick, shapes = squish(compact), modifier = modifier.heightIn(min = if (compact) 44.dp else 52.dp), colors = colors,
         border = if (look == Look.OFF) BorderStroke(1.dp, cs.onSurface.copy(alpha = 0.18f)) else null,
         contentPadding = if (compact || narrow) PaddingValues(horizontal = 12.dp, vertical = 8.dp) else PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-    ) { Text(label, style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false) }
+    ) { Text(suited(label, colors.contentColor, colors.containerColor), style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleSmall, maxLines = 1, softWrap = false) }
 }
 
 /** A poker chip for a bet: a scalloped 12-sided cookie with a dashed ring, bouncing when tapped. */
@@ -257,7 +259,7 @@ fun PopHost(state: PopState, modifier: Modifier = Modifier) {
             Row(Modifier.padding(start = 10.dp, end = 20.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 MorphBadge(kind.glyph, badge, onBadge, 40.dp, from, to)
                 Spacer(Modifier.width(12.dp))
-                Text(text, style = MaterialTheme.typography.titleSmall, modifier = Modifier.widthIn(max = 440.dp))
+                Text(suited(text, fg, bg), style = MaterialTheme.typography.titleSmall, modifier = Modifier.widthIn(max = 440.dp))
             }
         }
     }
@@ -272,9 +274,12 @@ fun HintBubble(text: String, modifier: Modifier = Modifier, compact: Boolean = f
     // [compact]: the narrow side rail of a phone on its side, where every line of height counts.
     Surface(modifier, shape = RoundedCornerShape(topStart = 6.dp, topEnd = 22.dp, bottomEnd = 22.dp, bottomStart = 22.dp), color = cs.tertiaryContainer, contentColor = cs.onTertiaryContainer) {
         Row(Modifier.padding(start = 6.dp, end = if (compact) 10.dp else 14.dp, top = if (compact) 4.dp else 6.dp, bottom = if (compact) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            MorphBadge("★", cs.tertiary, cs.onTertiary, if (compact) 20.dp else 28.dp, MaterialShapes.Flower, MaterialShapes.Clover4Leaf)
+            // A new hint moves it again.
+            androidx.compose.runtime.key(text) {
+                MorphBadge("★", cs.tertiary, cs.onTertiary, if (compact) 20.dp else 28.dp, MaterialShapes.Flower, MaterialShapes.Clover4Leaf)
+            }
             Spacer(Modifier.width(if (compact) 6.dp else 8.dp))
-            Text(text, style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            Text(suited(text, cs.onTertiaryContainer, cs.tertiaryContainer), style = if (compact) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
         }
     }
 }

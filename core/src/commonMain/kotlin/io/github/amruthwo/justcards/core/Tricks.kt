@@ -53,7 +53,7 @@ abstract class TrickGame : Game {
         fun wonId(p: String) = "won:$p"
         /** Ace high. */
         fun high(r: Rank) = if (r == Rank.ACE) 14 else r.value
-        fun suitOf(letter: String?): Suit? = Suit.entries.firstOrNull { it.name.first().toString() == letter }
+        fun suitOf(letter: String?): Suit? = Suit.standard.firstOrNull { it.name.first().toString() == letter }
         fun letter(s: Suit) = s.name.first().toString()
     }
 
@@ -165,7 +165,7 @@ abstract class TrickGame : Game {
         return discardRule(s, p, c, h)
     }
 
-    fun a(suit: Suit) = when (suit) { Suit.HEARTS -> "a heart"; Suit.SPADES -> "a spade"; Suit.CLUBS -> "a club"; Suit.DIAMONDS -> "a diamond" }
+    fun a(suit: Suit) = when (suit) { Suit.HEARTS -> "a heart"; Suit.SPADES -> "a spade"; Suit.CLUBS -> "a club"; Suit.DIAMONDS -> "a diamond"; Suit.STARS -> "a star" }
 
     /** Suits in alternating colors, high cards to the right: how dealt hands are arranged. */
     open fun sortKey(c: Card): Int = listOf(Suit.CLUBS, Suit.DIAMONDS, Suit.SPADES, Suit.HEARTS).indexOf(c.suit) * 100 + high(c.rank)

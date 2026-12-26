@@ -496,7 +496,7 @@ class PackTrickGame(val pack: Pack) : TrickGame() {
             }
         }
         val trumps = bySuit[t]?.size ?: 0
-        if (trumps >= 2) e += Suit.entries.count { it != t && (bySuit[it]?.size ?: 0) == 0 } * 0.5
+        if (trumps >= 2) e += Suit.standard.count { it != t && (bySuit[it]?.size ?: 0) == 0 } * 0.5
         val cards = cardsFor(s)
         var n = (e * (if (cards <= 3) 0.8 else 1.0)).let { kotlin.math.round(it).toInt() }.coerceIn(0, cards)
         if (n == hook(s, p)) n = if (n > 0 && e < n) n - 1 else if (n < cards) n + 1 else n - 1

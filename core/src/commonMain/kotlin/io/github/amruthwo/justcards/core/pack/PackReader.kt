@@ -36,7 +36,7 @@ object PackReader {
     const val MAX_ZONES = 12
     const val MAX_TOKENS = 8
     /** Features this app knows (section 10). Format 1.0 needs none. */
-    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE, Tricks.FEATURE, Patience.FEATURE, Pairs.FEATURE, Beating.FEATURE, Sevens.FEATURE, Sevens.FEATURE2)
+    val features: Set<String> = setOf(Shedding.FEATURE, io.github.amruthwo.justcards.core.Blanks.FEATURE, TEXT_FEATURE, Tricks.FEATURE, Patience.FEATURE, Pairs.FEATURE, Beating.FEATURE, Sevens.FEATURE, Sevens.FEATURE2, Rummy.FEATURE)
     /** Text cards (format 1.2). */
     const val TEXT_FEATURE = "cards:text@1"
     const val MAX_TEXT_DECK_CARDS = 1000
@@ -283,12 +283,13 @@ object PackReader {
         if (g.mode == "rules" && g.template == Beating.TEMPLATE) return checkDealt(g, m, minor, Beating.TEMPLATE, Beating.FEATURE) { Beating.problems(Beating.parts(it), range ?: 2..5) }
         if (g.mode == "rules" && g.template == Sevens.TEMPLATE) return checkDealt(g, m, minor, Sevens.TEMPLATE, Sevens.FEATURE) { Sevens.problems(Sevens.parts(it), range ?: 3..8) }
         if (g.mode == "rules" && g.template == Sevens.TEMPLATE2) return checkDealt(g, m, minor, Sevens.TEMPLATE2, Sevens.FEATURE2, 6) { Sevens.problems(Sevens.parts(it), range ?: 3..8, Sevens.TEMPLATE2) }
+        if (g.mode == "rules" && g.template == Rummy.TEMPLATE) return checkRummy(g, m, minor)
         if (g.mode == "rules" && g.decks.any { u -> decks[u.deck]?.text == true }) fail("game.json: ${Shedding.TEMPLATE} can't play with text decks.")
         if (g.mode == "rules") {
             if (minor < 1) fail("A game with rules needs \"format\": \"1.1\" in the manifest.")
             if (g.template != Shedding.TEMPLATE) fail(if (g.template == null) "game.json: a rules game needs a template, such as \"${Shedding.TEMPLATE}\"." else "This game uses the template \"${g.template}\", which needs a newer Just Cards.")
             if (Shedding.FEATURE !in m.requires) fail("The manifest must list \"${Shedding.FEATURE}\" in requires.")
-            if (g.decks.any { it.deck == "builtin:tarot" }) fail("game.json: ${Shedding.TEMPLATE} plays with standard, Switcheroo or pack decks, not the tarot deck.")
+            if (g.decks.any { it.deck == "builtin:tarot" || it.deck == Rummy.FIVE_SUIT }) fail("game.json: ${Shedding.TEMPLATE} plays with standard, Switcheroo or pack decks, not the tarot or five-suit deck.")
             val parts = try { Shedding.parts(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
             // The ids the game's cards use, when every deck is known here.
             var ranks: MutableSet<String>? = mutableSetOf(); var suits: MutableSet<String>? = mutableSetOf(); var ids: MutableSet<String>? = mutableSetOf()
@@ -319,6 +320,13 @@ object PackReader {
                     u.ranks?.forEach { if (it !in Faces.STANDARD_RANKS || it == "joker") fail("game.json: \"$it\" isn't a standard rank.") }
                     u.suits?.forEach { if (it !in Faces.STANDARD_SUITS) fail("game.json: \"$it\" isn't a standard suit (S, H, D or C).") }
                     (u.ranks?.size ?: 13) * (u.suits?.size ?: 4) + u.jokers
+                }
+                u.deck == Rummy.FIVE_SUIT -> {
+                    if (minor < 7) fail("The five-suit deck needs \"format\": \"1.7\" in the manifest.")
+                    if (u.jokers !in 0..2) fail("game.json: a five-suit deck has 0 to 2 jokers.")
+                    u.ranks?.forEach { if (it !in Faces.STANDARD_RANKS || it == "joker") fail("game.json: \"$it\" isn't a standard rank.") }
+                    u.suits?.forEach { if (it !in Rummy.suits) fail("game.json: \"$it\" isn't one of the five suits (S, H, D, C or T).") }
+                    (u.ranks?.size ?: 13) * (u.suits?.size ?: 5) + u.jokers
                 }
                 u.deck == "builtin:tarot" -> 78
                 u.deck == "builtin:switcheroo" -> 104
@@ -402,6 +410,19 @@ object PackReader {
         if (g.zones.isNotEmpty() || g.deal.isNotEmpty() || g.tokens.isNotEmpty()) fail("game.json: a $template game has no zones, deal or tokens: the template deals.")
         val found = try { problems(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
         found.firstOrNull()?.let { fail("game.json: $it") }
+    }
+
+    /** A rummy (format 1.7): the standard or the five-suit deck, as many copies as parts.deck says. */
+    private fun checkRummy(g: GameDef, m: Manifest, minor: Int) {
+        if (minor < 7) fail("A ${Rummy.TEMPLATE} game needs \"format\": \"1.7\" in the manifest.")
+        if (Rummy.FEATURE !in m.requires) fail("The manifest must list \"${Rummy.FEATURE}\" in requires.")
+        val range = m.players?.let { it.min..it.max } ?: fail("A ${Rummy.TEMPLATE} game needs players in the manifest.")
+        val d = g.decks.singleOrNull()
+        if (d == null || d.deck !in Rummy.decks || d.copies != 1 || d.jokers != 0 || d.ranks != null || d.suits != null)
+            fail("game.json: a ${Rummy.TEMPLATE} game plays with {\"deck\": \"${Rummy.FIVE_SUIT}\"} or {\"deck\": \"builtin:standard\"} (copies, jokers and cards left out go in parts.deck).")
+        if (g.zones.isNotEmpty() || g.deal.isNotEmpty() || g.tokens.isNotEmpty()) fail("game.json: a ${Rummy.TEMPLATE} game has no zones, deal or tokens: the template deals.")
+        val parts = try { Rummy.parts(g.parts) } catch (e: Exception) { fail("game.json parts: ${e.message?.substringBefore("\n") ?: "not readable"}") }
+        Rummy.problems(parts, range, d.deck).firstOrNull()?.let { fail("game.json: $it") }
     }
 
     /** A fill-in-the-blank game (format 1.2): its parts name the text decks for prompts and answers. */

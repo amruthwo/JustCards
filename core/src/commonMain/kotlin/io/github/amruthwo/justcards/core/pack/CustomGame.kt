@@ -121,11 +121,11 @@ class CustomGame(val pack: Pack) : Game {
 
     /** The cards of one deck entry, ids from [first] (free play uses it for a pack's deck). */
     fun deckCards(use: DeckUse, first: Int): List<Card> = when (use.deck) {
-        "builtin:standard" -> {
+        "builtin:standard", "builtin:five-suit" -> {
             val ranks = use.ranks?.toSet()
             val suits = use.suits?.toSet()
-            val std = Decks.standard(0).filter { c ->
-                (ranks == null || STANDARD_RANK[c.rank] in ranks) && (suits == null || c.suit!!.name.first().toString() in suits)
+            val std = (if (use.deck == "builtin:standard") Decks.standard() else Decks.fiveSuit()).filter { c ->
+                (ranks == null || STANDARD_RANK[c.rank] in ranks) && (suits == null || c.suit!!.code in suits)
             }
             val jokers = (0 until use.jokers).map { i -> Card(0, Rank.JOKER, null, red = i % 2 == 1) }
             (std + jokers).mapIndexed { i, c -> c.copy(id = first + i) }

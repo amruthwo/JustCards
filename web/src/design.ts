@@ -3,7 +3,7 @@
 import cardsJson from "../../design/cards.json";
 import themesJson from "../../design/themes.json";
 
-export type SuitCode = "S" | "H" | "C" | "D";
+export type SuitCode = "S" | "H" | "C" | "D" | "T";
 
 export interface CardTheme {
   face: string; edge: string; ink: string; red: string;

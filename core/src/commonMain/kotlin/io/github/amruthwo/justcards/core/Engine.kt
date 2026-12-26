@@ -184,7 +184,7 @@ object Engine {
 
     private fun Action.Deal.up(to: Zone) = defaultUp(to)
 
-    private val suitOrder = listOf(Suit.SPADES, Suit.HEARTS, Suit.CLUBS, Suit.DIAMONDS)
+    private val suitOrder = listOf(Suit.SPADES, Suit.HEARTS, Suit.CLUBS, Suit.DIAMONDS, Suit.STARS)
 
     private fun sortKey(s: GameState, mode: SortMode, aceHigh: Boolean): (Placed) -> Int = { p ->
         val c = s.cards.getValue(p.id)

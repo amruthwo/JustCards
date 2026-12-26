@@ -155,7 +155,7 @@ object Sevens {
         add(GuideSection("Who starts", if (p.start.any) "The player left of the dealer starts a row with any $r."
             else "Whoever holds ${p.firstCard?.let { Beating.selName(it) } ?: "the first card"} plays it first."))
         p.trump?.let { t ->
-            val clubs = GameRules.suitName(Suit.entries.first { it.name.first().toString() == t })
+            val clubs = GameRules.suitName(Suit.standard.first { it.name.first().toString() == t })
             add(GuideSection("Trumps", "The $clubs row leads the way. A card of any other suit has to wait until the card of its rank is down in $clubs: no 9 of another suit before the 9 of $clubs, and no 5 before the 5 of $clubs."))
         }
         val chips = p.score.kind == "chips" && p.pass.chips > 0
@@ -211,7 +211,7 @@ class PackSevensGame(
     override val scoreLabel = when { score.kind == "chips" -> "chips"; score.multi || score.values != null -> "points"; else -> "cards" }
     override val guide: List<GuideSection> = extraGuide + Sevens.guide(parts) + listOfNotNull(madeBy)
     private val startRank: Int = Rank.standard.first { it.label == parts.start.rank }.value
-    private val trump: Suit? = parts.trump?.let { t -> Suit.entries.first { it.name.first().toString() == t } }
+    private val trump: Suit? = parts.trump?.let { t -> Suit.standard.first { it.name.first().toString() == t } }
 
     companion object {
         const val PHASE = "phase"

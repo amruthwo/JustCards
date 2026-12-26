@@ -123,7 +123,9 @@ object Views {
                 } else CardView(p.up, back = state.cards[p.id]?.face?.let { io.github.amruthwo.justcards.core.pack.Packs.backOf(it) })
             }, z.vars)
         }
-        val filtered = last?.copy(cards = last.cards.filter { it in visibleIds })
+        // Cards someone moves within their own hand (a meld they put together): how many is theirs to know.
+        val own = last != null && last.type == "move" && last.from != null && last.from == last.to && state.zone(last.from)?.let { it.kind == ZoneKind.HAND && it.owner != viewer } == true
+        val filtered = last?.copy(cards = last.cards.filter { it in visibleIds }, count = if (own) 0 else last.count)
         return PlayerView(state.seq, viewer, state.players, zones, filtered)
     }
 }

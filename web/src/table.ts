@@ -1424,7 +1424,7 @@ export class Renderer {
     return `translate(${x}px, ${y}px) rotate(${rot}deg) scale(${w / this.maxW})`;
   }
 
-  render(slots: Slot[], theme: Theme, opts: { backRef?: string; fourColor: boolean; large?: boolean; selected: Set<string>; hinted?: Set<string>; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
+  render(slots: Slot[], theme: Theme, opts: { backRef?: string; fourColor: boolean; large?: boolean; selected: Set<string>; hinted?: Set<string>; wild?: string; melds?: string[][]; dragging?: string; from?: Rect | null; flipIn: boolean; describe: (s: Slot) => string }) {
     const seen = new Set<string>();
     const themeBack = backSvg(theme.card);
     const backs = new Map<string, string>();
@@ -1435,6 +1435,7 @@ export class Renderer {
       if (b === undefined) { b = packBackSvg(r, theme.card) ?? themeBack; backs.set(r, b); }
       return b;
     };
+    const melded = new Map((opts.melds ?? []).flatMap((m, i) => m.map((k) => [k, i % 2] as const)));
     for (const s of slots) {
       seen.add(s.key);
       let el = this.els.get(s.key);
@@ -1447,6 +1448,7 @@ export class Renderer {
         this.root.appendChild(el);
         this.els.set(s.key, el);
       }
+      el.style.setProperty("--cw", `${this.maxW}px`);
       el.style.width = `${this.maxW}px`;
       el.style.height = `${this.maxW * ASPECT}px`;
       const c = s.card;
@@ -1461,6 +1463,10 @@ export class Renderer {
       const showFace = !!c.rank;
       el.classList.toggle("selected", opts.selected.has(s.key));
       el.classList.toggle("hinted", !opts.selected.has(s.key) && !!opts.hinted?.has(s.key));
+      // A meld of your own is outlined, the next one in another color, so two side by side can be told apart.
+      el.classList.toggle("melded", melded.has(s.key));
+      el.classList.toggle("meldedB", melded.get(s.key) === 1);
+      el.classList.toggle("wild", !!opts.wild && (c.rank === opts.wild || c.rank === "JK"));
       el.classList.toggle("hidden-in-pile", !s.shown);
       el.style.zIndex = String(opts.dragging === s.key ? 10000 : s.z);
       el.setAttribute("role", "img");

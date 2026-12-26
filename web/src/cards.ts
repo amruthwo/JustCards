@@ -19,7 +19,7 @@ const LARGE = { x: 36, rankBaseline: 70, rankSize: 66, rankWidth: 58, pipTop: 80
   centreBaseline: 200, centreRank: 118, centreWidth: 112, centrePipY: 250, centrePip: 76 };
 
 function suitColor(t: CardTheme, suit: SuitCode | undefined, red: boolean, fourColor: boolean, dark: boolean): string {
-  if (fourColor && suit) return (dark ? tokens.fourColorDark : tokens.fourColor)[suit];
+  if ((fourColor || suit === "T") && suit) return (dark ? tokens.fourColorDark : tokens.fourColor)[suit];
   return red ? t.red : t.ink;
 }
 
@@ -114,7 +114,7 @@ export function faceSvg(c: CardFace, t: CardTheme, opts: { fourColor?: boolean; 
   } else if ((rank === "J" || rank === "Q" || rank === "K") && c.suit) {
     // The figure is a cropped court card from Chris Aguilar's deck (tools/make-courts.sh), fitted into the panel.
     const C = G.court;
-    parts.push(`<image href="courts/${rank}${c.suit}.svg" x="${C.insetX}" y="${C.insetY}" width="${W - 2 * C.insetX}" height="${H - 2 * C.insetY}" preserveAspectRatio="xMidYMid meet"/>`);
+    parts.push(`<image href="courts/${rank}${c.suit}${opts.fourColor && (c.suit === "D" || c.suit === "C") ? "4" : ""}.svg" x="${C.insetX}" y="${C.insetY}" width="${W - 2 * C.insetX}" height="${H - 2 * C.insetY}" preserveAspectRatio="xMidYMid meet"/>`);
   } else if (c.suit) {
     const n = rank === "A" ? "1" : rank;
     for (const [fx, fy] of G.pips.layouts[n] ?? []) {

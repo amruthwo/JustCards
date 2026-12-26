@@ -22,6 +22,6 @@ fun describe(f: Face): String {
         Rank.ACE -> "Ace"; Rank.JACK -> "Jack"; Rank.QUEEN -> "Queen"; Rank.KING -> "King"
         else -> rank.label
     }
-    val s = when (f.suit) { Suit.SPADES -> "spades"; Suit.HEARTS -> "hearts"; Suit.CLUBS -> "clubs"; Suit.DIAMONDS -> "diamonds"; null -> "" }
+    val s = when (f.suit) { Suit.SPADES -> "spades"; Suit.HEARTS -> "hearts"; Suit.CLUBS -> "clubs"; Suit.DIAMONDS -> "diamonds"; Suit.STARS -> "stars"; null -> "" }
     return "$r of $s"
 }

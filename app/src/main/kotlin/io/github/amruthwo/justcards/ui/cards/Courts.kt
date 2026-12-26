@@ -11,7 +11,9 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Court figures (J, Q, K) from Chris Aguilar's Vectorized Playing Cards 1.3, LGPL-3.0-or-later, rendered to
- * assets/courts/ by tools/make-courts.sh. Decoded on first use and kept: twelve images, about 3 MB in memory.
+ * assets/courts/ by tools/make-courts.sh. The stars' figures, and the
+ * blue diamonds and green clubs of [get]'s fourColor, are changed from his (tools/make-star-courts.py). Decoded on
+ * first use and kept: fifteen or so, each about 1 MB in memory.
  */
 object Courts {
     private lateinit var app: Context
@@ -19,8 +21,8 @@ object Courts {
 
     fun init(context: Context) { app = context.applicationContext }
 
-    fun get(rank: Rank, suit: Suit): ImageBitmap? {
-        val name = rank.label + CardPainter.code(suit)
+    fun get(rank: Rank, suit: Suit, fourColor: Boolean = false): ImageBitmap? {
+        val name = rank.label + CardPainter.code(suit) + if (fourColor && (suit == Suit.DIAMONDS || suit == Suit.CLUBS)) "4" else ""
         return cache[name] ?: runCatching {
             app.assets.open("courts/$name.webp").use { BitmapFactory.decodeStream(it) }.asImageBitmap()
         }.getOrNull()?.also { cache[name] = it }

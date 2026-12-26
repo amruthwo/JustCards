@@ -146,7 +146,7 @@ object OhHell : TrickGame() {
             }
         }
         val trumps = bySuit[t]?.size ?: 0
-        if (trumps >= 2) e += Suit.entries.count { it != t && (bySuit[it]?.size ?: 0) == 0 } * 0.5
+        if (trumps >= 2) e += Suit.standard.count { it != t && (bySuit[it]?.size ?: 0) == 0 } * 0.5
         // Few cards each: high cards are worth less when there are fewer tricks to win.
         val cards = cardsFor(s)
         var n = (e * (if (cards <= 3) 0.8 else 1.0)).let { kotlin.math.round(it).toInt() }.coerceIn(0, cards)

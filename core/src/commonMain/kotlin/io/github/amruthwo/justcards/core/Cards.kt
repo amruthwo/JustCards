@@ -7,11 +7,18 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 @Serializable
-enum class Suit(val red: Boolean) {
-    @SerialName("S") SPADES(false),
-    @SerialName("H") HEARTS(true),
-    @SerialName("C") CLUBS(false),
-    @SerialName("D") DIAMONDS(true),
+enum class Suit(val red: Boolean, val code: String) {
+    @SerialName("S") SPADES(false, "S"),
+    @SerialName("H") HEARTS(true, "H"),
+    @SerialName("C") CLUBS(false, "C"),
+    @SerialName("D") DIAMONDS(true, "D"),
+    /** The fifth suit of the five-suit deck (protocol 6), always purple. Not one of the [standard] suits. */
+    @SerialName("T") STARS(false, "T");
+
+    companion object {
+        /** The four suits of a standard deck. */
+        val standard: List<Suit> = entries.take(4)
+    }
 }
 
 /** Ranks with their usual values; ace is 1 here and games decide whether it is high. */
@@ -74,13 +81,22 @@ data class Card(
     override fun toString() = when (rank) {
         Rank.JOKER -> if (red) "RJ" else "BJ"
         Rank.SPECIAL -> face!!
-        else -> "${rank.label}${suit!!.name.first()}"
+        else -> "${rank.label}${suit!!.code}"
     }
 }
 
 object Decks {
     /** A standard 52-card deck plus [jokers] jokers (alternating black and red), ids starting at [firstId]. */
     fun standard(jokers: Int = 0, firstId: Int = 0): List<Card> {
+        var id = firstId
+        val cards = mutableListOf<Card>()
+        for (suit in Suit.standard) for (rank in Rank.standard) cards += Card(id++, rank, suit)
+        repeat(jokers) { i -> cards += Card(id++, Rank.JOKER, null, red = i % 2 == 1) }
+        return cards
+    }
+
+    /** The five-suit deck: ace to king in the four suits and stars, 65 cards, plus [jokers]. */
+    fun fiveSuit(jokers: Int = 0, firstId: Int = 0): List<Card> {
         var id = firstId
         val cards = mutableListOf<Card>()
         for (suit in Suit.entries) for (rank in Rank.standard) cards += Card(id++, rank, suit)

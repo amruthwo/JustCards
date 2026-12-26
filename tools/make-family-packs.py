@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Writes the family packs on beating@1, sevens@1 and sevens@2 (docs/jcdx-format.md 13.12 and 13.13) into
-examples/packs/<name>/: Palace, Fan Tan and Sevens. tools/make-example-packs.py runs this too; tools/build-packs.sh then builds the .jcdx into the
+Writes the family packs on beating@1, sevens@1, sevens@2 and rummy@1 (docs/jcdx-format.md 13.12 to 13.14) into
+examples/packs/<name>/: Palace, Fan Tan, Sevens and 5-Star Rummy. tools/make-example-packs.py runs this too; tools/build-packs.sh then builds the .jcdx into the
 gallery and tools/gallery.sh rebuilds its index. Raise a pack's version whenever its rules or parts change.
 
 With --thumbs, also draws examples/thumbs/<name>.webp (three cards on the felt, as the store covers are drawn).
@@ -95,6 +95,35 @@ Be the first to play all your cards. Clubs are trumps, and they lead the way.
 - Deal again until someone reaches 100 points. The lowest score wins.
 """,
     },
+    "five-star-rummy": {
+        "version": 1, "name": "5-Star Rummy", "minutes": 45, "tags": ["family", "rummy"], "template": "rummy@1", "format": "1.7",
+        "deck": "builtin:five-suit", "players": (2, 7), "cover": ["JT", "QT", "KT"],
+        "summary": "Rummy with a fifth suit: stars. Eleven rounds, from three cards to thirteen, and the wild card changes every round.",
+        "parts": {
+            "deck": {"copies": 2, "jokers": 6, "remove": [{"rank": ["A", "2"]}]},
+            "hands": {"from": 3, "to": 13},
+            "wild": {"jokers": True, "rank": "hand-size"},
+            "melds": {"set": 3, "run": 3, "suited": True, "real": 1},
+            "out": {"kind": "whole-hand", "last-turns": True},
+            "score": {"values": {"J": 11, "Q": 12, "K": 13}, "wild": 20, "joker": 50},
+        },
+        "rules": """# 5-Star Rummy
+
+Put your whole hand together as sets and runs before the others do. The lowest score wins.
+
+- Two decks with **five suits**: spades, hearts, clubs, diamonds and stars. They run from 3 to king, with six jokers.
+- Eleven rounds. Everyone gets three cards in the first, one more every round, and thirteen in the last.
+- **The wild card changes every round:** 3s with three cards, 4s with four, up to jacks, queens and kings with eleven,
+  twelve and thirteen. Jokers are always wild.
+- On your turn, draw from the deck or take the top of the discard pile. Then discard one card.
+- A **set** is three or more cards of the same rank. A **run** is three or more in a row in one suit. Wild cards stand in
+  for any card, but every set and run needs at least one card that isn't wild.
+- When every card but one is in a set or run, go out: discard that last card and lay the rest down. Everyone else gets
+  one more turn.
+- Cards you didn't put in a set or run count against you, even if you could have: number cards their number, jacks 11,
+  queens 12, kings 13, this round's wild card 20 and jokers 50.
+""",
+    },
 }
 
 
@@ -109,7 +138,7 @@ def build(folder, p):
         "requires": [f"rules:{p['template']}"], "players": {"min": lo, "max": hi}, "minutes": p["minutes"],
     }
     thumb = os.path.join(tricks.THUMBS, folder + ".webp")
-    tricks.write(folder, "game.json", {"mode": "rules", "template": p["template"], "decks": [{"deck": "builtin:standard"}], "parts": p["parts"]})
+    tricks.write(folder, "game.json", {"mode": "rules", "template": p["template"], "decks": [{"deck": p.get("deck", "builtin:standard")}], "parts": p["parts"]})
     tricks.write(folder, "rules/en.md", p["rules"])
     if os.path.exists(thumb):
         tricks.shutil.copy(thumb, os.path.join(tricks.OUT, folder, "thumb.webp"))

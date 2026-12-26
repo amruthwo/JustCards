@@ -101,7 +101,9 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     val paused by source.paused.collectAsState()
     val link by source.link.collectAsState()
     val themeId by Settings.theme.collectAsState()
-    val fourColor by Settings.fourColor.collectAsState()
+    val fourColors by Settings.fourColor.collectAsState()
+    // A five-suit deck always shows its suits in five colors.
+    val fourColor = fourColors || table.game?.vars?.get("suits") == "five"
     val running by Hosting.running.collectAsState()
     val guests by Hosting.server(ctx).guests.collectAsState()
     val hostName = table.state.players.firstOrNull { it.id == HostTable.HOST }?.name
@@ -350,7 +352,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         (androidx.compose.animation.slideInVertically(androidx.compose.animation.core.spring(0.7f, 500f)) { it / 2 } + androidx.compose.animation.fadeIn()) togetherWith
                             (androidx.compose.animation.slideOutVertically { -it / 2 } + androidx.compose.animation.fadeOut())
                     }, label = "status") { st ->
-                        Text(st, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleMedium)
+                        Text(suited(st, hex(theme.ui.onTable), hex(theme.table.base)), color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleMedium)
                     }
                     RoundButton("?", "How to play", hex(theme.ui.onTable)) { showGuide = game.id }
                 }
@@ -361,7 +363,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         // The same, stacked, for the narrow side rail of a phone on its side. The hint goes below the moves there,
         // so a long one (or a row of bids) never pushes the buttons out of sight.
         val railStatus: @Composable () -> Unit = {
-            if (game != null) Text(game.status, color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
+            if (game != null) Text(suited(game.status, hex(theme.ui.onTable), hex(theme.table.base)), color = hex(theme.ui.onTable), style = MaterialTheme.typography.titleSmall)
             game?.vars?.get("reading")?.let { ReadingPanel(it, hex(theme.ui.onTable), Modifier.padding(top = 4.dp)) }
         }
         val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
@@ -394,10 +396,11 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val tableView: @Composable (Modifier) -> Unit = { m ->
             TableView(
                 state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
-                reducedMotion = reducedMotion, connected = online,
+                reducedMotion = reducedMotion, connected = online, sharp = { lens.up },
                 actions = actions, modifier = m.then(lens.source).graphicsLayer { translationX = shakeX.value * density }, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(), ccw = table.ccw,
             )
         }
+        androidx.compose.runtime.CompositionLocalProvider(LocalSuitColors provides fourColor) {
         BoxWithConstraints(Modifier.fillMaxSize().background(hex(theme.table.base))) {
             // A phone on its side: every bar moves into a column on the right, so the cards get the full height.
             val compact = maxWidth > maxHeight && maxHeight < 480.dp
@@ -531,6 +534,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             PopHost(pops, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = if (compact) 8.dp else 60.dp))
             Lens(lens, hex(theme.table.base), hex(theme.ui.onTable))
             if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
+        }
         }
 
         if (showDeal) DealDialog(state, onDismiss = { showDeal = false }) { n ->
@@ -740,7 +744,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                 io.github.amruthwo.justcards.update.GitHubUpdates()
                 HorizontalDivider()
                 Text(
-                    "Court card art: Vectorized Playing Cards 1.3 by Chris Aguilar, LGPL-3.0-or-later.",
+                    "Court card art: Vectorized Playing Cards 1.3 by Chris Aguilar, LGPL-3.0-or-later. The stars' figures are changed from his.",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }

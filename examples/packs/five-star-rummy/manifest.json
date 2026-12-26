@@ -1,0 +1,29 @@
+{
+ "format": "1.7",
+ "kind": "game",
+ "id": "justcards.five-star-rummy",
+ "version": 1,
+ "versionName": "1.0",
+ "name": "5-Star Rummy",
+ "summary": "Rummy with a fifth suit: stars. Eleven rounds, from three cards to thirteen, and the wild card changes every round.",
+ "language": "en",
+ "author": {
+  "name": "Just Cards",
+  "url": "https://github.com/amruthwo/JustCards"
+ },
+ "license": "CC0-1.0",
+ "audience": "kids",
+ "tags": [
+  "family",
+  "rummy"
+ ],
+ "requires": [
+  "rules:rummy@1"
+ ],
+ "players": {
+  "min": 2,
+  "max": 7
+ },
+ "minutes": 45,
+ "thumbnail": "thumb.webp"
+}

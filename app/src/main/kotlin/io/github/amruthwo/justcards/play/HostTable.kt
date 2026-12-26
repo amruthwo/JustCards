@@ -149,16 +149,23 @@ object HostTable {
     }
 
     private val main = Handler(Looper.getMainLooper())
+    private val thinking = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    /** Working out a move can take a while (melds in a big hand), so never on the main thread, which draws the cards. */
     private val botMove = Runnable {
         if (_paused.value) return@Runnable
-        Bots.next(_table.value.state)?.let { act(it) }
+        val s = _table.value.state
+        thinking.launch { Bots.next(s)?.let { botAct(s, it) } }
     }
+
+    /** Plays a computer player's move, unless the table changed while it was thinking (then a new move is on its way). */
+    @Synchronized
+    private fun botAct(from: GameState, action: Action) { if (!_paused.value && _table.value.state === from) act(action) }
 
     /** Computer players move a moment after each change, so people can follow what happened. */
     private fun nudgeBots() {
         main.removeCallbacks(botMove)
         val s = _table.value.state
-        if (!_paused.value && Bots.next(s) != null) main.postDelayed(botMove, Bots.delay(s))
+        if (!_paused.value && !s.over && s.players.any { Bots.isBot(it.id) }) main.postDelayed(botMove, Bots.delay(s))
     }
 
     /**

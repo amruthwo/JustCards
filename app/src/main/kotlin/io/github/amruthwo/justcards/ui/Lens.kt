@@ -50,6 +50,8 @@ class LensState(internal val layer: GraphicsLayer) {
     /** Where the finger is, in the window; null while the lens is away. */
     internal var finger by mutableStateOf<Offset?>(null)
     internal var table by mutableStateOf(Rect.Zero)
+    /** The lens is up: cards must be drawn afresh, not from their kept pictures, to be sharp when enlarged. */
+    val up by androidx.compose.runtime.derivedStateOf { finger != null }
 
     /** On the table: what the lens magnifies. */
     val source: Modifier = Modifier

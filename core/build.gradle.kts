@@ -61,3 +61,6 @@ for (p in listOf(project, rootProject)) {
 }
 
 tasks.withType<JavaCompile>().configureEach { options.release.set(17) }
+
+// Two test classes at a time: a few solitaire simulations take over a minute each, and the rest needn't wait for them.
+tasks.withType<Test>().configureEach { maxParallelForks = 2 }

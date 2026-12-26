@@ -37,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -109,6 +110,8 @@ fun TableView(
     last: Summary?,
     me: String,
     selected: Set<Int>,
+    /** Cards are being magnified: draw them afresh rather than from kept pictures. */
+    sharp: () -> Boolean = { false },
     theme: ThemeSpec,
     painter: CardPainter,
     reducedMotion: Boolean,
@@ -454,6 +457,10 @@ fun TableView(
         val maxW = areas.handWidth
         val maxWDp = with(density) { maxW.toDp() }
 
+        val wildRank = game?.vars?.get("wild")
+        val myMelds = remember(game?.vars?.get("mine")) {
+            game?.vars?.get("mine").orEmpty().split(";").filter { it.isNotEmpty() }.flatMapIndexed { i, m -> m.split(",").mapNotNull { it.toIntOrNull() }.map { it to i } }.toMap()
+        }
         for (id in state.cards.keys.sorted()) key(id) {
             slots[id]?.let { slot ->
             val zone = shown.zone(slot.zone)!!
@@ -470,7 +477,10 @@ fun TableView(
             val flip = remember { Animatable(if (visible) 0f else 180f) }
             var dragging by remember { mutableStateOf(false) }
 
-            LaunchedEffect(slot.x, slot.y, dragging) { if (!dragging) pos.animateTo(Offset(slot.x, slot.y), moveSpec) }
+            // Where the card last came to rest: until it reaches a new place it is flying there. Being selected only slides it.
+            val place = slot.zone to slot.index
+            var landed by remember { mutableStateOf(place) }
+            LaunchedEffect(slot.x, slot.y, dragging, place) { if (!dragging) { pos.animateTo(Offset(slot.x, slot.y), moveSpec); landed = place } }
             LaunchedEffect(slot.rotation, dragging) { rot.animateTo(if (dragging) 0f else slot.rotation, floatSpec) }
             LaunchedEffect(slot.width / maxW, dragging) { if (!dragging) scale.animateTo(slot.width / maxW, floatSpec) }
             LaunchedEffect(visible) { flip.animateTo(if (visible) 0f else 180f, flipSpec) }
@@ -505,7 +515,7 @@ fun TableView(
                 dragging -> 10_000f
                 riding != null -> 10_000f + slot.z
                 // Lift a card above the rest only while it is actually flying, so it lands in its proper place.
-                id in inFlight && pos.isRunning -> 5_000f + slot.z
+                id in inFlight && landed != place && pos.isRunning -> 5_000f + slot.z
                 else -> slot.z
             }
             val description = buildString {
@@ -686,12 +696,20 @@ fun TableView(
                         drawContent()
                         val at = edgeRect?.topLeft ?: Offset.Zero
                         val sz = edgeRect?.size ?: size
-                        if (isSelected) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
+                        val line = scale.value.coerceAtLeast(0.3f)
+                        // This round's wild cards (5-Star Rummy): a star at the top right, where a fanned hand leaves the index alone.
+                        if (showFace && face.rank != null && wildRank != null && (face.rank == io.github.amruthwo.justcards.core.Rank.JOKER || face.rank.label == wildRank)) drawWildStar()
+                        // Your own sets and runs, together in your hand; the next one in another color, to tell them apart.
+                        myMelds[id]?.let { n -> drawRoundRect(MELD_COLORS[n % 2], at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / line)) }
+                        if (isSelected) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / line))
                         else if (id in meldTarget) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
                         else if (id in hinted) drawRoundRect(selColor.copy(alpha = 0.7f), at, sz, CornerRadius(edgeRadius), style = Stroke(2.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
                     },
             ) {
-                PlayingCard(shownFace, painter, Modifier.fillMaxSize())
+                // The artwork is kept as a picture, so a card that slides, or anything moving near it, needn't have it painted again.
+                PlayingCard(shownFace, painter, Modifier.fillMaxSize().graphicsLayer {
+                    compositingStrategy = if (slot.shown && !sharp()) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                })
             }
             }
         }
@@ -845,6 +863,26 @@ private fun blanksDrop(id: Int, from: Slot, centre: Offset, a: TableAreas, me: S
     return null
 }
 
+/** Outlines of the melds in your own hand, one after the other (web style.css .melded). */
+private val MELD_COLORS = listOf(androidx.compose.ui.graphics.Color(0xFF2E9E6B), androidx.compose.ui.graphics.Color(0xFFE08A1E))
+
+/** The mark of a wild card, as in the web client (style.css .card.wild). Sizes are parts of the card's width. */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawWildStar() {
+    val r = size.width * 0.1f
+    val c = Offset(size.width * 0.96f - r, size.width * 0.035f + r)
+    drawCircle(androidx.compose.ui.graphics.Color(0xFF5B3A00), r, c)
+    drawCircle(androidx.compose.ui.graphics.Color(0xFFFFD766), r, c, style = Stroke(size.width * 0.01f))
+    val star = androidx.compose.ui.graphics.Path()
+    for (i in 0 until 10) {
+        val a = -Math.PI / 2 + i * Math.PI / 5
+        val k = r * if (i % 2 == 0) 0.68f else 0.28f
+        val x = c.x + (kotlin.math.cos(a) * k).toFloat(); val y = c.y + (kotlin.math.sin(a) * k).toFloat()
+        if (i == 0) star.moveTo(x, y) else star.lineTo(x, y)
+    }
+    star.close()
+    drawPath(star, androidx.compose.ui.graphics.Color.White)
+}
+
 /** The sizes of the melds on the table (Ladder Rummy), or null in a game without melds there. */
 private fun meldSizes(g: GameView?): List<Int>? =
     g?.takeIf { it.vars["layout"] != "blanks" }?.vars?.get("groups")?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.isNotEmpty() }
@@ -859,11 +897,13 @@ private fun meldDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: M
     if (g == null || from.zone != hand || g.vars["layout"] == "blanks") return null
     val adds = g.options.filter { it.selection && (it.action as? Action.Move)?.to == GameState.TABLE }
     val sizes = meldSizes(g).orEmpty()
-    if (sizes.isEmpty() && adds.isEmpty()) return null
+    // Melds that stay in your hand (5-Star Rummy): cards selected together and dropped on the open table become one.
+    val makes = id in selected && selected.size > 1 && g.options.any { it.selection && (it.action as? Action.Move)?.to == GameState.handId(me) }
+    if (sizes.isEmpty() && adds.isEmpty() && !makes) return null
     if (a.discard.contains(centre)) return null
     val cards = if (id in selected) selected.filter { s.zoneOf(it)?.id == hand } else listOf(id)
     val rects = a.melds.ifEmpty { TableLayout.meldRects(s.zone(GameState.TABLE)?.cards.orEmpty().map { it.id }, slots, sizes, Design.tokens.layout.cardAspect) }
-    val index = TableLayout.meldAt(rects, centre, a.cardWidth * 0.5f) { i -> adds.any { (it.action as Action.Move).index == i && it.cards.containsAll(cards) } }
+    val index = if (makes) null else TableLayout.meldAt(rects, centre, a.cardWidth * 0.5f) { i -> adds.any { (it.action as Action.Move).index == i && it.cards.containsAll(cards) } }
     val margin = a.cardWidth * 0.35f
     if (index == null && (TableLayout.near(centre, a.discard, margin) || TableLayout.near(centre, a.deck, margin) ||
             a.seats.any { (pid, r) -> pid != me && r.inflate(margin * 0.5f).contains(centre) })) return null

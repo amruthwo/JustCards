@@ -140,6 +140,7 @@ fix: please report them in the issues.
 ## License
 
 Code: GNU General Public License, version 3 or (at your option) any later version (GPL-3.0-or-later). See
-[LICENSE](LICENSE). Court card figures are from Chris Aguilar's Vectorized Playing Cards 1.3 (LGPL-3.0-or-later).
+[LICENSE](LICENSE). Court card figures are from Chris Aguilar's Vectorized Playing Cards 1.3 (LGPL-3.0-or-later);
+the figures of the fifth suit, stars, are changed from his by `tools/make-star-courts.py`.
 Tarot pictures are scans of the 1910 printing of the Rider-Waite-Smith deck by Pamela Colman Smith (public domain).
 All artwork, sounds and other assets are listed with their sources and licenses in [ASSETS.md](ASSETS.md).

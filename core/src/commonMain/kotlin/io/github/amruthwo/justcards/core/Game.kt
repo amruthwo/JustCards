@@ -132,8 +132,8 @@ object GameRules {
         else -> "${r.label}s"
     }
 
-    fun suitName(s: Suit) = when (s) { Suit.SPADES -> "spades"; Suit.HEARTS -> "hearts"; Suit.CLUBS -> "clubs"; Suit.DIAMONDS -> "diamonds" }
-    fun suitSymbol(s: Suit) = when (s) { Suit.SPADES -> "♠"; Suit.HEARTS -> "♥"; Suit.CLUBS -> "♣"; Suit.DIAMONDS -> "♦" }
+    fun suitName(s: Suit) = when (s) { Suit.SPADES -> "spades"; Suit.HEARTS -> "hearts"; Suit.CLUBS -> "clubs"; Suit.DIAMONDS -> "diamonds"; Suit.STARS -> "stars" }
+    fun suitSymbol(s: Suit) = when (s) { Suit.SPADES -> "♠"; Suit.HEARTS -> "♥"; Suit.CLUBS -> "♣"; Suit.DIAMONDS -> "♦"; Suit.STARS -> "★" }
     fun cardName(c: Card) = when {
         c.text != null -> "\u201c${c.text}\u201d"
         else -> plainName(c)

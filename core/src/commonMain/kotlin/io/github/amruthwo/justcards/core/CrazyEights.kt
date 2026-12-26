@@ -46,7 +46,7 @@ object CrazyEights : Game {
         return counted(s.copy(turn = players.first().id, vars = mapOf(PHASE to "play"), seq = 0))
     }
 
-    private fun currentSuit(s: GameState): Suit? = s.vars[SUIT]?.let { v -> Suit.entries.firstOrNull { it.name.first().toString() == v } } ?: s.top(GameState.DISCARD)?.suit
+    private fun currentSuit(s: GameState): Suit? = s.vars[SUIT]?.let { v -> Suit.standard.firstOrNull { it.name.first().toString() == v } } ?: s.top(GameState.DISCARD)?.suit
 
     fun canPlay(s: GameState, c: Card): Boolean {
         val top = s.top(GameState.DISCARD) ?: return true
@@ -131,7 +131,7 @@ object CrazyEights : Game {
 
     override fun options(state: GameState, player: String): List<Option> {
         if (state.over || state.turn != player) return emptyList()
-        if (state.vars[PHASE] == "suit") return Suit.entries.map {
+        if (state.vars[PHASE] == "suit") return Suit.standard.map {
             Option("${suitSymbol(it)} ${suitName(it).replaceFirstChar { c -> c.uppercase() }}", Action.Choose(player, "suit", it.name.first().toString()), primary = true)
         }
         val hand = state.handOf(player)!!.cards.map { state.card(it.id) }
@@ -187,7 +187,7 @@ object CrazyEights : Game {
     override fun status(state: GameState, viewer: String?): String {
         if (state.over) return if (viewer in state.winners) "You win!" else "${name(state, state.winners.firstOrNull())} wins!"
         val turn = state.turn
-        val called = state.vars[SUIT]?.let { v -> Suit.entries.first { it.name.first().toString() == v } }?.let { " Suit called: ${suitSymbol(it)}." }.orEmpty()
+        val called = state.vars[SUIT]?.let { v -> Suit.standard.first { it.name.first().toString() == v } }?.let { " Suit called: ${suitSymbol(it)}." }.orEmpty()
         return when {
             state.vars[PHASE] == "suit" -> if (turn == viewer) "Choose a suit." else "${name(state, turn)} is choosing a suit."
             turn == viewer -> "Your turn: play ${need(state)}.$called"
