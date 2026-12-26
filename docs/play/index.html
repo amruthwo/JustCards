@@ -41,6 +41,7 @@
 </main>
 <!-- The split toolbar: the game's moves, and attached at the end the button for the table menu. -->
 <div id="dock">
+  <button id="lensBtn" type="button" aria-label="Magnifying glass: hold and drag over the cards"></button>
   <nav id="bar" aria-label="Actions"></nav>
   <div id="menuWrap">
     <div id="tableMenu" class="menu" role="menu"></div>
@@ -71,6 +72,7 @@
   </div><div class="col">
   <label class="check"><input id="fourColor" type="checkbox"> Four-color suits (clubs green, diamonds blue)</label>
   <label class="check"><input id="largeBox" type="checkbox"> Large-print cards (big numbers, no pictures)</label>
+  <label class="check"><input id="lensBox" type="checkbox"> Magnifying glass (hold the glass at the bottom and drag it over the cards to see them bigger)</label>
   <label class="check" id="tableLabel"><input id="tableBox" type="checkbox"> Use this device as the table (no seat: everyone round the edge, cards in play in the middle)</label>
   <label class="check"><input id="hintsBox" type="checkbox"> Beginner hints in games</label>
   <label class="check"><input id="soundBox" type="checkbox"> Sound</label>

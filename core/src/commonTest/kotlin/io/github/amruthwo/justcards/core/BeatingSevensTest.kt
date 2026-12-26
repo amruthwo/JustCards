@@ -208,6 +208,65 @@ class BeatingSevensTest {
         }
     }
 
+    // ------------------------------------------------------------------ Sevens with a trump suit (sevens@2)
+
+    @Test fun trumpSuitLeadsTheWay() {
+        val g = sevens(SEVENS)
+        var s = g.setup(2, seats(4))
+        val ids = s.cards.values.associateBy { it.toString() }
+        val lead = ids.getValue("7C")
+        val p = s.turn!!
+        assertEquals(s.zoneOf(lead.id)!!.owner, p); assertEquals(lead.id.toString(), s.vars[PackSevensGame.LEAD])
+        // Clubs from 6 to 9; diamonds from 7 to 8.
+        s = arrangeRows(s, mapOf(Suit.CLUBS to listOf("6C", "7C", "8C", "9C"), Suit.DIAMONDS to listOf("7D", "8D")))
+        s = s.withZone(s.handOf(p)!!.copy(cards = listOf("9D", "10C", "6D", "7H", "5C").map { Placed(ids.getValue(it).id, false) }))
+        for (c in listOf("9D", "10C", "6D", "7H", "5C")) assertTrue(g.fits(s, ids.getValue(c)), c)
+        s = apply(g, s, Action.Move(p, listOf(ids.getValue("9D").id), "row:D")).copy(turn = p)
+        // The 10 of diamonds is next in its row but waits for the 10 of clubs; the same downward for the 5.
+        s = s.withZone(s.handOf(p)!!.copy(cards = listOf("10D", "6D", "5D", "10C").map { Placed(ids.getValue(it).id, false) }))
+        val held = g.check(s, Action.Move(p, listOf(ids.getValue("10D").id), "row:D"))
+        assertEquals("no_fit", held?.code); assertTrue("waits for the 10 of clubs" in held!!.message, held.message)
+        s = apply(g, s, Action.Move(p, listOf(ids.getValue("6D").id), "row:D")).copy(turn = p)
+        assertTrue(!g.fits(s, ids.getValue("5D")))
+        s = apply(g, s, Action.Move(p, listOf(ids.getValue("10C").id), "row:C")).copy(turn = p)
+        assertTrue(g.fits(s, ids.getValue("10D"))); assertTrue(!g.fits(s, ids.getValue("5D")))
+    }
+
+    @Test fun cardsLeftCostTheirValue() {
+        val g = sevens(SEVENS)
+        var s = g.setup(2, seats(3))
+        val ids = s.cards.values.associateBy { it.toString() }
+        val p = s.turn!!
+        s = arrangeRows(s, mapOf(Suit.CLUBS to listOf("6C", "7C")))
+        val others = s.players.map { it.id }.filter { it != p }
+        fun give(who: String, cards: String) { s = s.withZone(s.handOf(who)!!.copy(cards = cards.split(" ").map { Placed(ids.getValue(it).id, false) })) }
+        give(p, "8C"); give(others[0], "AS 2H 7D"); give(others[1], "10D JS QH KC 9S")
+        s = apply(g, s, Action.Move(p, listOf(ids.getValue("8C").id), "row:C"))
+        assertEquals(mapOf(p to 0, others[0] to 10, others[1] to 49), s.scores)
+        assertEquals("scored", s.vars[PackSevensGame.PHASE])
+        assertTrue(Sevens.guide(g.parts).any { "J, Q and K are 10 each" in it.text }, Sevens.guide(g.parts).last().text)
+        // Without values, every card costs a point, as before.
+        assertEquals(1, Sevens.cost(sevens("""{"trump":"C","score":{"kind":"cards-left","goal":25}}""").parts.score, ids.getValue("KC")))
+    }
+
+    @Test fun trumpBotsPlayToTheEnd() {
+        val g = sevens(SEVENS)
+        for (n in 3..8) for (seed in 1L..20L) {
+            var s = g.setup(seed, seats(n))
+            var guard = 0
+            while (!s.over && guard++ < 20000) {
+                val a = if (s.vars[PackSevensGame.PHASE] == "scored") Action.Choose("p1", "next") else s.players.firstNotNullOfOrNull { g.bot(s, it.id) } ?: error("stuck: seed $seed")
+                // Someone at the table can always play: the next club is in a hand.
+                if (s.vars[PackSevensGame.PHASE] == "play") assertTrue(s.players.any { g.playable(s, it.id).isNotEmpty() }, "blocked: seed $seed")
+                s = apply(g, s, a)
+                fun row(x: Suit) = s.zone(Sevens.rowId(x))!!.cards.map { s.card(it.id).rank }
+                if (s.vars[PackSevensGame.PHASE] == "play") for (x in Suit.entries) assertTrue(row(Suit.CLUBS).containsAll(row(x)), "$x got ahead: seed $seed")
+            }
+            assertTrue(s.over, "unfinished: seed $seed, $n players")
+            assertTrue(s.scores.values.max() >= 100); assertEquals(s.scores.values.min(), s.scores[s.winners.first()])
+        }
+    }
+
     @Test fun badPartsAreRefused() {
         fun refused(template: String, parts: String, words: String, format: String = "1.5", players: IntRange = 3..5) {
             val r = PackReader.read(entries(rules(template, parts), template, format, players))
@@ -228,6 +287,11 @@ class BeatingSevensTest {
         refused("sevens@1", """{"score":{"kind":"chips","rounds":3}}""", "no goal or rounds")
         refused("sevens@1", """{"score":{"kind":"points"}}""", "\"cards-left\"")
         refused("sevens@1", "{}", "1.5", format = "1.3")
+        refused("sevens@1", """{"trump":"C"}""", "sevens@2")
+        refused("sevens@2", """{"trump":"C"}""", "1.6")
+        refused("sevens@2", """{"trump":"X"}""", "isn't a suit", format = "1.6")
+        refused("sevens@2", """{"trump":"C","start":{"first":"any"}}""", "trump suit's card", format = "1.6")
+        refused("sevens@2", """{"trump":"C","start":{"first":{"suit":"D","rank":"7"}}}""", "trump suit's card", format = "1.6")
     }
 
     // ------------------------------------------------------------------ helpers
@@ -275,13 +339,15 @@ class BeatingSevensTest {
         )), mapOf("game.json" to game.encodeToByteArray()))
 
     private fun load(template: String, parts: String, players: IntRange): Game {
-        val p: Pack = when (val r = PackReader.read(entries(rules(template, parts), template, players = players))) { is PackResult.Ok -> r.pack; is PackResult.Bad -> error(r.reason) }
+        val p: Pack = when (val r = PackReader.read(entries(rules(template, parts), template, if (template == "sevens@2") "1.6" else "1.5", players))) { is PackResult.Ok -> r.pack; is PackResult.Bad -> error(r.reason) }
         Packs.register(p)
         return assertNotNull(Packs.game(p.key))
     }
 
     private fun palace(parts: String) = assertIs<PackBeatingGame>(load("beating@1", parts, 2..5))
     private fun fanTan(parts: String) = assertIs<PackSevensGame>(load("sevens@1", parts, 3..8))
+    private fun sevens(parts: String) = assertIs<PackSevensGame>(load("sevens@2", parts, 3..8))
+    private val SEVENS = """{"trump":"C","pass":{"when":"stuck","chips":0},"score":{"kind":"cards-left","goal":100,"values":{"J":10,"Q":10,"K":10}}}"""
 
     companion object {
         val PALACE = """{"table":{"down":3,"up":3,"swap":true},"hand":{"cards":3,"refill":true},"beat":{"by":"equal-or-higher","aces":"high"},"same":true,

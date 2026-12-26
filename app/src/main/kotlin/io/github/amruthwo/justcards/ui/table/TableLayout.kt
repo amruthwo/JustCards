@@ -33,6 +33,10 @@ data class TableAreas(
     val extra: Map<String, Rect> = emptyMap(),
     /** Seats round the edge of a table screen ([TableLayout] "ring"): the seat names' text size in px, else 0. */
     val ringText: Float = 0f,
+    /** Folded melds (Ladder Rummy on a crowded table): where each one's label goes; empty when they lie open. */
+    val melds: List<Rect> = emptyList(),
+    /** Melds on a small screen: the other seats are only their name line, which then has the card count. */
+    val slim: Boolean = false,
     /** Free play: each pile's handle (its count; tap for the pile menu, drag to move the pile). */
     val chips: Map<String, Rect> = emptyMap(),
     /** Free play: the grid of places, for dropping on an empty one. */
@@ -74,6 +78,10 @@ const val SEVENS_STEP = 0.34f
 const val SEVENS_OVERLAP = 0.45f
 /** Room under a pile for its label ("Burned · 3"), kept clear of what lies below it, in dp (web table.ts PILE_LABEL). */
 const val PILE_LABEL = 20f
+/** Below this card width, in dp, a table's melds fold to a card or two each with a label (web table.ts MELD_FOLD). */
+const val MELD_FOLD = 48f
+/** How much of a folded meld's card shows above the row below it; the label sits at the bottom of that part (web table.ts MELD_SHOW). */
+const val MELD_SHOW = 0.64f
 
 class TableLayout(private val w: Float, private val h: Float, private val density: Float, private val me: String) {
     private val aspect = Design.tokens.layout.cardAspect
@@ -153,8 +161,13 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         val palaceSmall = if (palaceBeside) besideSmall else ownedSmall
         val palaceRowW = palaceSmall * (1.08f * 2 + 1)
         seatLabelH = labelH
-        val rowH = if (others.isEmpty()) 0f else cardH * 0.62f + labelH + dp(4f) +
+        var rowH = if (others.isEmpty()) 0f else cardH * 0.62f + labelH + dp(4f) +
             if (hasOwned && !palaceBeside) ownedSmall * aspect * (if (palace) 1 + PALACE_DROP else 1f) + dp(6f) else 0f
+        // Melds with a big group on a small screen: when the seats would leave the table under 30% of the height, the
+        // others' hands shrink to their name line (with the card count). By the screen and the group only, so it doesn't
+        // change mid-game. Mirrors table.ts.
+        val slim = game?.vars?.get("layout") == "melds" && !ring && handRect.top - pad * 2 - rowH * rows - (if (landscape) 0f else cardH + pad * 1.5f) < h * 0.3f
+        if (slim) rowH = labelH + dp(4f)
         val seatH = if (ring) 0f else rowH * rows
         val seats = HashMap<String, Rect>()
         val placed = if (ring) Seats.arrange(others.map { it.id }, places) else emptyList()
@@ -173,6 +186,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
                 val step = if (n <= 1) 0f else min(ow * 0.32f, room / (n - 1))
                 val total = step * (n - 1) + ow
                 val cx = r.left + (r.width - beside) / 2
+                if (slim) { z.cards.forEachIndexed { k, c -> slots[c.id] = Slot(cx - dp(8f), r.top, dp(16f), 0f, 10f + k, z.id, k, shown = false) }; return@forEachIndexed }
                 z.cards.forEachIndexed { k, c ->
                     slots[c.id] = Slot(cx - total / 2 + k * step, r.top + labelH, ow, 0f, 10f + k, z.id, k)
                 }
@@ -299,8 +313,9 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
         if (palace) tableRect = palaceRows(state, tableRect, palaceSmall, seats, selected, slots, extra)
         else if (plain) tableRect = extras(state, tableRect, ownedSmall, seats, selected, slots, extra)
         val groups = game?.vars?.get("groups")?.split(",")?.mapNotNull { it.toIntOrNull() }
+        var melds = emptyList<Rect>()
         state.zones.filter { it.kind == ZoneKind.TABLE && it.owner == null && !isExtra(it) }.forEach { z ->
-            if (z.id == GameState.TABLE && groups != null) grouped(z.id, z.cards.map { it.id }, groups, tableRect, slots)
+            if (z.id == GameState.TABLE && groups != null) melds = grouped(z.id, z.cards.map { it.id }, groups, game.vars["labels"]?.split(";")?.filter { it.isNotEmpty() }.orEmpty(), tableRect, slots)
             else spread(z.id, z.cards.map { it.id }, tableRect, selected, slots,
                 // A tarot reading shows its few cards large, side by side.
                 if (game?.vars?.get("layout") == "reading") min(tableRect.width / (z.cards.size * 1.12f), dp(220f))
@@ -314,7 +329,7 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
             }
         }
 
-        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, piles, extra = extra, ringText = ringText)
+        return slots to TableAreas(deckRect, discardRect, tableRect, handRect, seats, handW, cardW, piles, extra = extra, ringText = ringText, melds = melds, slim = slim)
     }
 
     /**
@@ -1295,40 +1310,62 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
 
     /**
      * Melds (Ladder Rummy): the table's cards in groups of [sizes], each a tight fan, groups side by side and wrapping
-     * into rows, cards shrunk until everything fits. Mirrors grouped() in web/src/table.ts.
+     * into rows, cards shrunk until everything fits. On a crowded table (cards narrower than [MELD_FOLD]) each meld
+     * folds: a set to one card, a run to its first and last, each with a label ([labels], "7 ×4" or "4–9"), and the
+     * rows overlap so that only the tops show; holding one opens it. Returns the folded melds' boxes, or none. Mirrors grouped() in web/src/table.ts.
      */
-    private fun grouped(zone: String, ids: List<Int>, sizes: List<Int>, r: Rect, out: MutableMap<Int, Slot>) {
-        if (ids.isEmpty()) return
-        var tw = min(cardW, r.height / aspect)
-        var rows: List<List<Int>> = emptyList()
-        fun widthOf(k: Int) = tw + (k - 1) * tw * 0.3f
-        while (true) {
-            val th = tw * aspect
-            val out2 = mutableListOf<MutableList<Int>>()
-            var used = 0f
-            sizes.forEachIndexed { g, k ->
-                val gw = widthOf(k)
-                if (out2.isEmpty() || used + tw * 0.35f + gw > r.width) { out2 += mutableListOf(g); used = gw } else { out2.last() += g; used += tw * 0.35f + gw }
+    private fun grouped(zone: String, ids: List<Int>, sizes: List<Int>, labels: List<String>, r: Rect, out: MutableMap<Int, Slot>): List<Rect> {
+        if (ids.isEmpty()) return emptyList()
+        fun run(g: Int) = '–' in labels[g]
+        fun widthOf(g: Int, tw: Float, folded: Boolean) = if (folded) max(dp(48f), if (run(g)) tw * 1.45f else tw) else tw + (sizes[g] - 1) * tw * 0.3f
+        fun gapOf(tw: Float, folded: Boolean) = tw * if (folded) 0.2f else 0.35f
+        fun rowOf(tw: Float, folded: Boolean) = tw * aspect * if (folded) MELD_SHOW else 1.06f
+        fun heightOf(tw: Float, n: Int, folded: Boolean) = rowOf(tw, folded) * (n - 1) + tw * aspect * if (folded) 1f else 1.06f
+        fun fit(folded: Boolean): Pair<Float, List<List<Int>>> {
+            var tw = min(cardW, r.height / aspect)
+            while (true) {
+                val rows = mutableListOf<MutableList<Int>>()
+                var used = 0f
+                for (g in sizes.indices) {
+                    val gw = widthOf(g, tw, folded)
+                    if (rows.isEmpty() || used + gapOf(tw, folded) + gw > r.width) { rows += mutableListOf(g); used = gw } else { rows.last() += g; used += gapOf(tw, folded) + gw }
+                }
+                if (heightOf(tw, rows.size, folded) <= r.height || tw < dp(18f)) return tw to rows
+                tw *= 0.95f
             }
-            rows = out2
-            if (rows.size * th * 1.06f <= r.height || tw < dp(18f)) break
-            tw *= 0.9f
+        }
+        var folded = false
+        var (tw, rows) = fit(false)
+        if (tw < dp(MELD_FOLD) && labels.size == sizes.size) {
+            val f = fit(true)
+            if (f.first > tw * 1.15f) { folded = true; tw = f.first; rows = f.second }
         }
         val th = tw * aspect
         val starts = sizes.runningFold(0) { a, b -> a + b }
-        val top = r.top + max(0f, (r.height - rows.size * th * 1.06f) / 2)
+        val boxes = arrayOfNulls<Rect>(sizes.size)
+        val top = r.top + max(0f, (r.height - heightOf(tw, rows.size, folded)) / 2)
         rows.forEachIndexed { row, gs ->
-            val total = gs.sumOf { widthOf(sizes[it]).toDouble() }.toFloat() + tw * 0.35f * (gs.size - 1)
+            val total = gs.sumOf { widthOf(it, tw, folded).toDouble() }.toFloat() + gapOf(tw, folded) * (gs.size - 1)
             var x = r.left + (r.width - total) / 2
+            val y = top + row * rowOf(tw, folded)
             for (g in gs) {
-                for (k in 0 until sizes[g]) {
+                val gw = widthOf(g, tw, folded)
+                val n = sizes[g]
+                for (k in 0 until n) {
                     val i = starts[g] + k
                     val id = ids.getOrNull(i) ?: continue
-                    out[id] = Slot(x + k * tw * 0.3f, top + row * th * 1.06f, tw, 0f, 500f + i, zone, i)
+                    // Folded: a set shows its first card (never a joker), a run its first card under its last.
+                    out[id] = if (!folded) Slot(x + k * tw * 0.3f, y, tw, 0f, 500f + i, zone, i) else {
+                        val cx = x + (gw - if (run(g)) tw * 1.45f else tw) / 2
+                        if (run(g)) Slot(cx + if (k > 0) tw * 0.45f else 0f, y, tw, 0f, 500f + i, zone, i, shown = k == 0 || k == n - 1)
+                        else Slot(cx, y, tw, 0f, 500f + starts[g] + n - k, zone, i, shown = k == 0)
+                    }
                 }
-                x += widthOf(sizes[g]) + tw * 0.35f
+                if (folded) boxes[g] = Rect(x, y, x + gw, y + th * MELD_SHOW)
+                x += gw + gapOf(tw, folded)
             }
         }
+        return boxes.filterNotNull()
     }
 
     companion object {
@@ -1350,6 +1387,28 @@ class TableLayout(private val w: Float, private val h: Float, private val densit
 
         /** Index a card dropped with its center at [x] would take among [others] (slots of the target zone, without it). */
         fun indexAt(x: Float, others: List<Slot>): Int = others.count { it.x + it.width / 2 < x }
+
+        /** Where each meld of [sizes] lies: the box round its cards, from the [slots] of the table's cards ([ids], in order). */
+        fun meldRects(ids: List<Int>, slots: Map<Int, Slot>, sizes: List<Int>, aspect: Float): List<Rect> {
+            var i = 0
+            return sizes.map { k ->
+                val first = ids.getOrNull(i)?.let { slots[it] }
+                val last = ids.getOrNull(i + k - 1)?.let { slots[it] }
+                i += k
+                if (first == null || last == null) Rect(-1e5f, -1e5f, -1e5f, -1e5f) else Rect(first.x, first.y, last.x + last.width, first.y + first.width * aspect)
+            }
+        }
+
+        /**
+         * The meld a card dropped with its center at [at] is meant for: the nearest within [margin] that [fits], or else
+         * the nearest one (the host then says why the card doesn't go there). Anywhere on a meld will do. Null when none
+         * is that near. Mirrors meldAt in web/src/table.ts.
+         */
+        fun meldAt(rects: List<Rect>, at: Offset, margin: Float, fits: (Int) -> Boolean): Int? {
+            fun far(r: Rect) = Offset(maxOf(r.left - at.x, 0f, at.x - r.right), maxOf(r.top - at.y, 0f, at.y - r.bottom)).getDistance()
+            val near = rects.indices.map { it to far(rects[it]) }.filter { it.second <= margin }.sortedBy { it.second }
+            return (near.firstOrNull { fits(it.first) } ?: near.firstOrNull())?.first
+        }
 
         fun near(a: Offset, r: Rect, margin: Float) = a.x in (r.left - margin)..(r.right + margin) && a.y in (r.top - margin)..(r.bottom + margin)
     }

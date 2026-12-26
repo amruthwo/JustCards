@@ -24,6 +24,10 @@ const PILE_LABEL = 20;
 
 export interface Areas {
   deck: Rect; discard: Rect; table: Rect; hand: Rect; seats: Map<string, Rect>; handW: number; cardW: number; extra: Map<string, Rect>; ring?: boolean;
+  /** Folded melds (Ladder Rummy on a crowded table): where each one's label goes; empty when they lie open. */
+  melds?: Rect[];
+  /** Melds on a small screen: the other seats are only their name line, which then has the card count. */
+  slim?: boolean;
   /** Free play: each pile's handle (its count: tap for the pile menu, drag to move the pile). */
   chips?: Map<string, Rect>;
   /** Free play: the grid of places, for dropping on an empty one. */
@@ -185,7 +189,11 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   const palaceBeside = palace && !ring && besideSmall >= ownedSmall * 0.75;
   const palaceSmall = palaceBeside ? besideSmall : ownedSmall;
   const palaceRowW = palaceSmall * (1.08 * 2 + 1);
-  const rowH = others.length ? cardH * 0.62 + labelH + 4 + (hasOwned && !palaceBeside ? ownedSmall * ASPECT * (palace ? 1 + PALACE_DROP : 1) + 6 : 0) : 0;
+  let rowH = others.length ? cardH * 0.62 + labelH + 4 + (hasOwned && !palaceBeside ? ownedSmall * ASPECT * (palace ? 1 + PALACE_DROP : 1) + 6 : 0) : 0;
+  // Melds with a big group on a small screen: when the seats would leave the table under 30% of the height, the others'
+  // hands shrink to their name line (with the card count). By the screen and the group only, so it doesn't change mid-game.
+  const slim = v.game?.vars.layout === "melds" && !ring && handRect.y - pad * 2 - rowH * rows - (landscape ? 0 : cardH + pad * 1.5) < h * 0.3;
+  if (slim) rowH = labelH + 4;
   const seatH = ring ? 0 : rowH * rows;
   const seats = new Map<string, Rect>();
   const placed = ring ? arrange(others.map((p) => p.id), places) : [];
@@ -202,6 +210,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     const step = n <= 1 ? 0 : Math.min(ow * 0.32, (r.w - pad * 2 - ow - beside) / (n - 1));
     const total = step * (n - 1) + ow;
     const cx = r.x + (r.w - beside) / 2;
+    if (slim) { z.cards.forEach((c, k) => slots.push({ key: keyOf(z, k), card: c, zone: z.id, index: k, w: 16, shown: false, x: cx - 8, y: r.y, rot: 0, z: 10 + k })); return; }
     z.cards.forEach((c, k) => slots.push({
       key: keyOf(z, k), card: c, zone: z.id, index: k, w: ow, shown: true,
       x: cx - total / 2 + k * step, y: r.y + labelH, rot: 0, z: 10 + k,
@@ -335,8 +344,9 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
   else if (plain) table = extras(v, me, table, cardW, ownedSmall, seats, selected, slots, extra);
   const tz = zone(TABLE);
   const groups = v.game?.vars.groups?.split(",").map(Number).filter((n) => n > 0);
+  let melds: Rect[] = [];
   if (tz && tz.cards.length && groups) {
-    grouped(tz, groups, table, cardW, slots);
+    melds = grouped(tz, groups, (v.game?.vars.labels ?? "").split(";").filter(Boolean), table, cardW, slots);
   } else if (tz && tz.cards.length) {
     // Free play and the other games: rows of overlapping cards, centered.
     const n = tz.cards.length;
@@ -366,7 +376,7 @@ export function layout(v: PlayerView, me: string, w: number, h: number, selected
     // Cards turn about their top-left corner (style.css), so move the corner to keep the card in its place.
     if (sl) { sl.rot = 180; sl.x += sl.w; sl.y += sl.w * ASPECT; }
   }
-  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring, piles } };
+  return { slots, areas: { deck, discard, table, hand: handRect, seats, handW, cardW, extra, ring, piles, melds, slim } };
 }
 
 /**
@@ -1181,41 +1191,90 @@ function extras(v: PlayerView, me: string, table: Rect, cardW: number, small: nu
   return r;
 }
 
+/** Below this card width (CSS px, dp) a table's melds fold to a card or two each with a label (TableLayout.kt MELD_FOLD). */
+export const MELD_FOLD = 48;
+/** How much of a folded meld's card shows above the row below it; the label sits at the bottom of that part (TableLayout.kt MELD_SHOW). */
+const MELD_SHOW = 0.64;
+
 /**
  * Melds (Ladder Rummy): the table's cards in groups of [sizes], each a tight fan, groups side by side and wrapping
- * into rows, cards shrunk until everything fits. A port of TableLayout.grouped.
+ * into rows, cards shrunk until everything fits. On a crowded table (cards narrower than MELD_FOLD) each meld folds:
+ * a set to one card, a run to its first and last, each with a label ([labels], "7 ×4" or "4–9"), and the rows overlap
+ * so that only the tops show; holding one opens it. Returns the folded melds' boxes, or none. A port of TableLayout.grouped.
  */
-function grouped(tz: ZoneView, sizes: number[], r: Rect, cardW: number, slots: Slot[]) {
-  let tw = Math.min(cardW, r.h / ASPECT);
-  let rows: number[][] = [];
-  const widthOf = (k: number) => tw + (k - 1) * tw * 0.3;
-  for (;;) {
-    const th = tw * ASPECT;
-    rows = [];
-    let used = 0;
-    sizes.forEach((k, g) => {
-      const gw = widthOf(k);
-      if (!rows.length || used + tw * 0.35 + gw > r.w) { rows.push([g]); used = gw; } else { rows[rows.length - 1].push(g); used += tw * 0.35 + gw; }
-    });
-    if (rows.length * th * 1.06 <= r.h || tw < 18) break;
-    tw *= 0.9;
+function grouped(tz: ZoneView, sizes: number[], labels: string[], r: Rect, cardW: number, slots: Slot[]): Rect[] {
+  const run = (g: number) => labels[g].includes("–");
+  const widthOf = (g: number, tw: number, folded: boolean) => folded ? Math.max(48, run(g) ? tw * 1.45 : tw) : tw + (sizes[g] - 1) * tw * 0.3;
+  const gapOf = (tw: number, folded: boolean) => tw * (folded ? 0.2 : 0.35);
+  const rowOf = (tw: number, folded: boolean) => tw * ASPECT * (folded ? MELD_SHOW : 1.06);
+  const heightOf = (tw: number, n: number, folded: boolean) => rowOf(tw, folded) * (n - 1) + tw * ASPECT * (folded ? 1 : 1.06);
+  const fit = (folded: boolean) => {
+    let tw = Math.min(cardW, r.h / ASPECT);
+    for (;;) {
+      const rows: number[][] = [];
+      let used = 0;
+      sizes.forEach((_, g) => {
+        const gw = widthOf(g, tw, folded);
+        if (!rows.length || used + gapOf(tw, folded) + gw > r.w) { rows.push([g]); used = gw; } else { rows[rows.length - 1].push(g); used += gapOf(tw, folded) + gw; }
+      });
+      if (heightOf(tw, rows.length, folded) <= r.h || tw < 18) return { tw, rows };
+      tw *= 0.95;
+    }
+  };
+  let folded = false;
+  let { tw, rows } = fit(false);
+  if (tw < MELD_FOLD && labels.length === sizes.length) {
+    const f = fit(true);
+    if (f.tw > tw * 1.15) { folded = true; ({ tw, rows } = f); }
   }
   const th = tw * ASPECT;
   const starts = [0];
   for (const k of sizes) starts.push(starts[starts.length - 1] + k);
-  const top = r.y + Math.max(0, (r.h - rows.length * th * 1.06) / 2);
+  const boxes: Rect[] = [];
+  const top = r.y + Math.max(0, (r.h - heightOf(tw, rows.length, folded)) / 2);
   rows.forEach((gs, row) => {
-    const total = gs.reduce((a, g) => a + widthOf(sizes[g]), 0) + tw * 0.35 * (gs.length - 1);
+    const total = gs.reduce((a, g) => a + widthOf(g, tw, folded), 0) + gapOf(tw, folded) * (gs.length - 1);
     let x = r.x + (r.w - total) / 2;
+    const y = top + row * rowOf(tw, folded);
     for (const g of gs) {
-      for (let k = 0; k < sizes[g]; k++) {
+      const gw = widthOf(g, tw, folded), n = sizes[g];
+      const cx = x + (gw - (run(g) ? tw * 1.45 : tw)) / 2;
+      for (let k = 0; k < n; k++) {
         const i = starts[g] + k;
         if (i >= tz.cards.length) continue;
-        slots.push({ key: keyOf(tz, i), card: tz.cards[i], zone: TABLE, index: i, w: tw, x: x + k * tw * 0.3, y: top + row * th * 1.06, rot: 0, z: 500 + i, shown: true });
+        const slot = { key: keyOf(tz, i), card: tz.cards[i], zone: TABLE, index: i, w: tw, rot: 0 };
+        // Folded: a set shows its first card (never a joker), a run its first card under its last.
+        if (!folded) slots.push({ ...slot, x: x + k * tw * 0.3, y, z: 500 + i, shown: true });
+        else if (run(g)) slots.push({ ...slot, x: cx + (k ? tw * 0.45 : 0), y, z: 500 + i, shown: k === 0 || k === n - 1 });
+        else slots.push({ ...slot, x: cx, y, z: 500 + starts[g] + n - k, shown: k === 0 });
       }
-      x += widthOf(sizes[g]) + tw * 0.35;
+      if (folded) boxes[g] = { x, y, w: gw, h: th * MELD_SHOW };
+      x += gw + gapOf(tw, folded);
     }
   });
+  return boxes;
+}
+
+/** Where each meld of [sizes] lies: the box round its cards, from the slots of the table zone. */
+export function meldRects(slots: Slot[], sizes: number[]): Rect[] {
+  const at = new Map(slots.filter((s) => s.zone === TABLE).map((s) => [s.index, s]));
+  let i = 0;
+  return sizes.map((k) => {
+    const first = at.get(i), last = at.get(i + k - 1);
+    i += k;
+    return first && last ? { x: first.x, y: first.y, w: last.x + last.w - first.x, h: first.w * ASPECT } : OFF;
+  });
+}
+
+/**
+ * The meld a card dropped with its center at (x, y) is meant for: the nearest within [margin] that [fits], or else
+ * the nearest one (the host then says why the card doesn't go there). Anywhere on a meld will do. Undefined when none
+ * is that near. A port of TableLayout.meldAt.
+ */
+export function meldAt(rects: Rect[], x: number, y: number, margin: number, fits: (i: number) => boolean): number | undefined {
+  const far = (r: Rect) => Math.hypot(Math.max(r.x - x, 0, x - r.x - r.w), Math.max(r.y - y, 0, y - r.y - r.h));
+  const near = rects.map((r, i) => ({ i, d: far(r) })).filter((m) => m.d <= margin).sort((a, b) => a.d - b.d);
+  return (near.find((m) => fits(m.i)) ?? near[0])?.i;
 }
 
 const OFF: Rect = { x: -100000, y: -100000, w: 0, h: 0 };

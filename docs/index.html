@@ -44,7 +44,25 @@
   details { margin-top: 26px; text-align: left; background: rgba(0,0,0,.18); border-radius: 14px; padding: 10px 16px; font-size: 15px; }
   summary { cursor: pointer; font-weight: 600; }
   a { color: var(--cream); }
-  .more { margin-top: 18px; font-size: 15px; }
+  /* Play solo, House of Cards and the deck builder: tonal tiles, three across, or stacked rows on a narrow phone. */
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 22px; }
+  .tiles a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 16px 8px 14px; border-radius: 24px; text-decoration: none;
+    background: color-mix(in srgb, var(--cream) 14%, transparent); transition: background .2s, border-radius .25s, transform .25s cubic-bezier(.3,1.35,.5,1); }
+  .tiles a:hover { background: color-mix(in srgb, var(--cream) 24%, transparent); }
+  .tiles a:active { border-radius: 14px; transform: scale(.97); }
+  .tiles a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .tiles .ic { width: 56px; height: 56px; border-radius: 18px; display: grid; place-items: center; margin-bottom: 8px; background: var(--cream); color: var(--felt); }
+  .tiles a:nth-child(2) .ic { background: var(--gold); color: var(--ink); }
+  .tiles svg { width: 32px; height: 32px; fill: currentColor; }
+  .tiles b { font-size: 16px; line-height: 1.2; }
+  .tiles small { font-size: 13px; line-height: 1.3; opacity: .85; }
+  @media (max-width: 379px) {
+    .tiles { grid-template-columns: 1fr; }
+    .tiles a { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; text-align: left; padding: 10px 14px; }
+    .tiles .ic { grid-row: 1 / span 2; margin: 0; width: 48px; height: 48px; }
+    .tiles b { align-self: end; } .tiles small { align-self: start; }
+  }
+  @media (prefers-reduced-motion: reduce) { .tiles a { transition: none; } }
   details + details { margin-top: 10px; }
   details h3 { font-size: 15px; margin: 14px 0 2px; }
   details ol, details ul { margin: 4px 0; padding-left: 22px; }
@@ -66,6 +84,21 @@
   <div id="going" role="status"></div>
   <button id="last" class="link" type="button" hidden></button>
   <button id="local" class="link" type="button">Or open justcards.local</button>
+  <!-- Icons: Material Symbols and Material Icons (Apache-2.0), as in the app. -->
+  <nav class="tiles" aria-label="More from Just Cards">
+    <a href="play/">
+      <span class="ic"><svg viewBox="0 0 960 960" aria-hidden="true"><path d="M615,565L646,453Q650,441 645.5,429Q641,417 630,409L535,344Q527,338 517.5,341.5Q508,345 505,355L474,467Q470,479 474.5,491Q479,503 490,511L585,576Q593,582 602.5,578.5Q612,575 615,565ZM160,753L127,737Q96,724 85,692.5Q74,661 88,630L160,474L160,753ZM320,840Q287,840 263.5,816Q240,792 240,759L240,520L347,814Q350,821 352,827.5Q354,834 359,840L320,840ZM526,835Q495,846 464,832Q433,818 422,787L245,298Q234,267 248,236.5Q262,206 293,195L594,85Q625,74 655.5,88Q686,102 697,133L875,622Q886,653 872,683.5Q858,714 827,725L526,835ZM498,760L800,650Q800,650 800,650Q800,650 800,650L621,160Q621,160 621,160Q621,160 621,160L320,270Q320,270 320,270Q320,270 320,270L498,760Q498,760 498,760Q498,760 498,760ZM560,460Q560,460 560,460Q560,460 560,460L560,460Q560,460 560,460Q560,460 560,460L560,460Q560,460 560,460Q560,460 560,460L560,460Q560,460 560,460Q560,460 560,460L560,460Z"/></svg></span>
+      <b>Play solo</b><small>Solitaires and computer players</small>
+    </a>
+    <a href="gallery/">
+      <span class="ic"><svg viewBox="0 0 960 960" aria-hidden="true"><path d="M201,840Q168,840 144.5,816.5Q121,793 121,760L121,442Q98,421 85.5,388Q73,355 85,316L127,180Q135,154 155.5,137Q176,120 203,120L759,120Q786,120 806,136.5Q826,153 835,180L877,316Q889,355 876.5,387Q864,419 841,442L841,760Q841,793 817.5,816.5Q794,840 761,840L201,840ZM569,400Q596,400 610,381.5Q624,363 621,340L599,200L521,200L521,348Q521,369 535,384.5Q549,400 569,400ZM389,400Q412,400 426.5,384.5Q441,369 441,348L441,200L363,200L341,340Q337,364 351.5,382Q366,400 389,400ZM211,400Q229,400 242.5,387Q256,374 259,354L281,200L203,200Q203,200 203,200Q203,200 203,200L163,334Q157,354 169.5,377Q182,400 211,400ZM751,400Q780,400 793,377Q806,354 799,334L757,200Q757,200 757,200Q757,200 757,200L681,200L703,354Q706,374 719.5,387Q733,400 751,400ZM201,760L761,760Q761,760 761,760Q761,760 761,760L761,478Q756,480 754.5,480Q753,480 751,480Q724,480 703.5,471Q683,462 663,442Q645,460 622,470Q599,480 573,480Q546,480 522.5,470Q499,460 481,442Q464,460 441.5,470Q419,480 393,480Q364,480 340.5,470Q317,460 299,442Q278,463 257.5,471.5Q237,480 211,480Q209,480 206.5,480Q204,480 201,478L201,760Q201,760 201,760Q201,760 201,760ZM761,760L201,760Q201,760 201,760Q201,760 201,760L201,760Q204,760 206.5,760Q209,760 211,760Q237,760 257.5,760Q278,760 299,760Q308,760 318.5,760Q329,760 341,760Q353,760 366,760Q379,760 393,760Q406,760 418,760Q430,760 441.5,760Q453,760 463,760Q473,760 481,760Q499,760 522.5,760Q546,760 573,760Q586,760 598,760Q610,760 621.5,760Q633,760 643.5,760Q654,760 663,760Q683,760 703.5,760Q724,760 751,760Q753,760 754.5,760Q756,760 761,760L761,760Q761,760 761,760Q761,760 761,760Z"/></svg></span>
+      <b>House of Cards</b><small>More free games and decks</small>
+    </a>
+    <a href="builder/">
+      <span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7,14c-1.66,0 -3,1.34 -3,3 0,1.31 -1.16,2 -2,2 0.92,1.22 2.49,2 4,2 2.21,0 4,-1.79 4,-4 0,-1.66 -1.34,-3 -3,-3zM20.71,4.63l-1.34,-1.34c-0.39,-0.39 -1.02,-0.39 -1.41,0L9,12.25 11.75,15l8.96,-8.96c0.39,-0.39 0.39,-1.02 0,-1.41z"/></svg></span>
+      <b>Deck builder</b><small>Make your own deck or game</small>
+    </a>
+  </nav>
   <details>
     <summary>How this works</summary>
     <p>Just Cards games run on an Android phone in the same room. Everyone else joins on that phone's Wi-Fi (or the Wi-Fi it makes for the game), with nothing to install.</p>
@@ -97,7 +130,6 @@
       <li><b>Firefox:</b> bookmark this page.</li>
     </ul>
   </details>
-  <p class="more"><a href="play/">Play solo</a> · <a href="builder/">Make your own deck or game</a> · <a href="gallery/">House of Cards</a></p>
 </main>
 <script src="launcher.js"></script>
 </body>

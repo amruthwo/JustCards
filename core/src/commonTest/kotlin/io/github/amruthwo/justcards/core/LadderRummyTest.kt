@@ -58,6 +58,49 @@ class LadderRummyTest {
         assertEquals(108, s.zones.sumOf { it.cards.size })
     }
 
+    @Test fun bigGroupsGetAThirdDeck() {
+        for (n in 2..10) {
+            val s = LadderRummy.setup(4, (1..n).map { Player("p$it", "P$it", "") })
+            val cards = if (n > 6) 162 else 108
+            assertEquals(cards, s.cards.size); assertEquals(cards, s.zones.sumOf { it.cards.size })
+            assertTrue(s.zone(GameState.DECK)!!.cards.size >= 47, "$n players: ${s.zone(GameState.DECK)!!.cards.size} left")
+        }
+    }
+
+    @Test fun tenComputersPlayToTheEnd() {
+        for (seed in 1L..3L) {
+            var s = LadderRummy.setup(seed, Bots.fill(LadderRummy, listOf(Bots.make(emptyList())), 10))
+            assertEquals(10, s.players.map { it.name }.distinct().size)
+            var guard = 0
+            while (!s.over && guard++ < 60000) {
+                s = s.ok(if (s.vars["phase"] == "scored") Action.Choose(s.players.first().id, "next") else s.players.firstNotNullOf { LadderRummy.bot(s, it.id) })
+                assertEquals(162, s.zones.sumOf { it.cards.size })
+                // Every meld has a short name, and a run's says its real length.
+                val melds = LadderRummy.melds(s)
+                val labels = s.vars["labels"].orEmpty().split(";").filter { it.isNotEmpty() }
+                assertEquals(melds.size, labels.size)
+            }
+            assertTrue(s.over, "unfinished: seed $seed")
+        }
+    }
+
+    @Test fun shortNamesSayWhatFitsNext() {
+        val s = LadderRummy.setup(1, people)
+        fun label(run: Boolean, cards: String): String {
+            val used = mutableSetOf<Int>()
+            val ids = cards.split(" ").map { n -> s.cards.values.first { it.id !in used && (if (n == "JK") it.rank == Rank.JOKER else it.toString() == n) }.also { used += it.id } }
+            val laid = if (run) LadderRummy.asRun(ids, 3)!! else LadderRummy.asSet(ids, 3)!!
+            return LadderRummy.label(s, LadderRummy.Meld(run, laid.map { it.id }))
+        }
+        assertEquals("7 ×4", label(false, "7S 7H JK 7C"))
+        assertEquals("10 ×3", label(false, "JK 10H 10C"))
+        assertEquals("4–7", label(true, "5S 4H 6C 7D"))
+        assertEquals("A–4", label(true, "AS 2H JK 4D"))
+        assertEquals("J–A", label(true, "AS QH JK KD")) // the joker goes below the queen: nothing is above the ace
+        assertEquals("5–8", label(true, "5S 6H 7D JK"))
+        assertEquals("10–K", label(true, "QS KH JK JK"))
+    }
+
     @Test fun layDownNeedsTheWholeGoal() {
         var s = LadderRummy.setup(5, people)
         val p = s.turn!!

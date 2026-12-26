@@ -124,6 +124,12 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
     // Holding the deck for five seconds: make this device the table, or take a seat again.
     var askTable by remember { mutableStateOf(false) }
     var showGames by remember { mutableStateOf(false) }
+    // A new table starts with the games list, as in Play solo. Closing it leaves an empty table with one big button.
+    val choosing = HostTable.choosing.collectAsState().value && source.isHost && table.game == null
+    var stopping by remember { mutableStateOf(false) }
+    // (Remembered across rotation, so a list that was closed stays closed.)
+    var offered by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(choosing) { if (choosing && !offered && !stopping && Nav.startGame.value == null) showGames = true; offered = choosing }
     var showPlayers by remember { mutableStateOf(false) }
     // "restart" or "end" while the host is confirming one.
     var confirmEnd by remember { mutableStateOf<String?>(null) }
@@ -225,8 +231,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         }
     }
     // Shake the phone to shuffle the deck at a free-play table.
-    androidx.compose.runtime.DisposableEffect(shakeOn, table.game == null) {
-        val d = if (shakeOn && table.game == null) Feel.ShakeDetector(ctx) {
+    androidx.compose.runtime.DisposableEffect(shakeOn, table.game == null, choosing) {
+        val d = if (shakeOn && table.game == null && !choosing) Feel.ShakeDetector(ctx) {
             source.act(Action.Shuffle(me, GameState.DECK))
             pops.show("Shuffled the deck", PopKind.INFO)
         }.also { it.start() } else null
@@ -308,7 +314,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             if (source.isHost && g.over) JcButton("Other game", Look.TONAL, m, compact) { showGames = true }
         }
         val actionButtons: @Composable (Modifier, Boolean) -> Unit = { m, c ->
-            if (game != null) gameButtons(m, c) else when {
+            if (game != null) gameButtons(m, c) else if (choosing) JcButton("Choose a game", Look.PRIMARY, m, c) { showGames = true } else when {
                 inHand.isNotEmpty() -> {
                     JcButton("Play", Look.PRIMARY, m, c) { act(Action.Move(me, inHand, GameState.TABLE)); selected = emptySet() }
                     JcButton("Face down", Look.TONAL, m, c) { act(Action.Move(me, inHand, GameState.TABLE, up = false)); selected = emptySet() }
@@ -334,7 +340,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             running -> "Hosting · ${guests.values.count { it.connected }}"
             else -> "Invite"
         }
-        val gameName = game?.name ?: "Free play"
+        val gameName = game?.name ?: if (choosing) "New table" else "Free play"
         val title = if (source.isHost) gameName else "${hostName ?: "Host"}'s table · $gameName"
         // One line saying what's happening, a beginner hint, and the rules.
         val statusLine: @Composable (Modifier) -> Unit = { m ->
@@ -350,10 +356,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 }
                 (readOut ?: game.hint?.text?.takeIf { hints })?.let { HintBubble(it, Modifier.padding(top = 4.dp, bottom = 2.dp)) }
                 game.vars["reading"]?.let { ReadingPanel(it, hex(theme.ui.onTable), Modifier.padding(top = 6.dp)) }
-            } else if (source.isHost && state.players.size >= 1 && table.last == null && state.seq == 0L) Row(m.padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("No rules here.", Modifier.weight(1f), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Pick a game") }
-            }
+            } else if (choosing) Text("Pick a game to start. Friends can sit down in the meantime.", m.padding(horizontal = 16.dp), color = hex(theme.ui.onTable), style = MaterialTheme.typography.bodyMedium)
         }
         // The same, stacked, for the narrow side rail of a phone on its side. The hint goes below the moves there,
         // so a long one (or a row of bids) never pushes the buttons out of sight.
@@ -364,29 +367,35 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         val restartWord = if (io.github.amruthwo.justcards.core.Solitaire.of(game?.id) != null) "New deal" else "Start over"
         val onHostButton = { if (source.isHost) showHost = true else confirmLeave = true }
         val menuEntries = buildList {
-            if (game == null && state.players.any { it.id == me }) {
+            if (game == null && !choosing && state.players.any { it.id == me }) {
                 add(MenuEntry("Undo", R.drawable.ic_sym_undo) { act(Action.Undo(me)) })
                 add(MenuEntry("Score pad and counters", R.drawable.ic_sym_format_list_numbered) { showPlayers = true })
             }
-            if (game == null) {
+            if (game == null && !choosing) {
                 add(MenuEntry("Sort by suit", R.drawable.ic_sym_sort) { act(Action.Sort(me, GameState.handId(me), SortMode.SUIT)) })
                 add(MenuEntry("Sort by rank", R.drawable.ic_sym_format_list_numbered) { act(Action.Sort(me, GameState.handId(me), SortMode.RANK)) })
                 add(MenuEntry("Collect all cards and shuffle", R.drawable.ic_sym_shuffle) { act(Action.Gather(me)); act(Action.Shuffle(me, GameState.DECK)) })
             }
             if (source.isHost) add(MenuEntry("Games", R.drawable.ic_sym_playing_cards, newGroup = true) { showGames = true })
             else add(MenuEntry("Settings", R.drawable.ic_sym_settings, newGroup = true) { showSettings = true })
-            if (source.isHost && game == null) add(MenuEntry("Save this layout", R.drawable.ic_sym_bookmark_add) { saveLayout = true })
-            if (source.isHost) add(MenuEntry(restartWord, R.drawable.ic_sym_restart_alt) { confirmEnd = "restart" })
-            if (source.isHost && game != null) add(MenuEntry("End game", R.drawable.ic_sym_stop_circle) { confirmEnd = "end" })
+            if (source.isHost && game == null && !choosing) add(MenuEntry("Save this layout", R.drawable.ic_sym_bookmark_add) { saveLayout = true })
+            if (source.isHost && !choosing) add(MenuEntry(restartWord, R.drawable.ic_sym_restart_alt) { confirmEnd = "restart" })
+            if (source.isHost && !choosing) add(MenuEntry("End game", R.drawable.ic_sym_stop_circle) { confirmEnd = "end" })
             if (source.isHost) add(MenuEntry("Settings", R.drawable.ic_sym_settings) { showSettings = true })
             game?.let { g -> add(MenuEntry("How to play", R.drawable.ic_sym_help) { showGuide = g.id }) }
             if (state.players.size > 1) add(MenuEntry("Players", R.drawable.ic_sym_group) { showPlayers = true })
+        }
+        // Hold the magnifying glass and drag it over the cards to see them bigger.
+        val lens = rememberLens()
+        val lensOn by Settings.lens.collectAsState()
+        val lensButton: (@Composable () -> Unit)? = if (!lensOn) null else {
+            { LensButton(lens) { pops.show("Hold the magnifying glass and drag it over the cards", PopKind.INFO) } }
         }
         val tableView: @Composable (Modifier) -> Unit = { m ->
             TableView(
                 state = state, last = table.last, me = me, selected = selected, theme = theme, painter = painter,
                 reducedMotion = reducedMotion, connected = online,
-                actions = actions, modifier = m.graphicsLayer { translationX = shakeX.value * density }, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(), ccw = table.ccw,
+                actions = actions, modifier = m.then(lens.source).graphicsLayer { translationX = shakeX.value * density }, game = game, hinted = if (hints) game?.hint?.cards?.toSet().orEmpty() else emptySet(), ccw = table.ccw,
             )
         }
         BoxWithConstraints(Modifier.fillMaxSize().background(hex(theme.table.base))) {
@@ -419,7 +428,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         Text(gameName, style = MaterialTheme.typography.titleMedium, color = onFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         railStatus()
                         // The same split toolbar as the dock, stacked: the moves, and the table menu attached below.
-                        SplitToolbar(menuEntries, vertical = true, actions = state.players.any { it.id == me } || game == null) {
+                        SplitToolbar(menuEntries, vertical = true, lead = lensButton, actions = state.players.any { it.id == me } || game == null) {
                             actionButtons(Modifier.fillMaxWidth(), true)
                         }
                         (readOut ?: game?.hint?.text?.takeIf { hints })?.let { HintBubble(it, compact = true) }
@@ -435,7 +444,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                         autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 24.sp),
                         modifier = Modifier.weight(1f))
                     if (roomy && source.isHost) TextButton(onClick = { showGames = true }, colors = onTableText) { Text("Games") }
-                    if (roomy && source.isHost) TextButton(onClick = { confirmEnd = if (game != null) "end" else "restart" }, colors = onTableText) { Text(if (game != null) "End game" else restartWord) }
+                    if (roomy && source.isHost && !choosing) TextButton(onClick = { confirmEnd = "end" }, colors = onTableText) { Text("End game") }
                     if (state.players.size > 1) playersButton(onFelt)
                     Spacer(Modifier.width(6.dp))
                     HostPill(hostLabel, onFelt, onClick = onHostButton)
@@ -460,7 +469,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 // The moves float in a rounded tray over the bottom of the felt (a crowded row wraps, never scrolls), split
                 // like a split button: the game's moves, then an arrow that opens the table menu.
                 SplitToolbar(menuEntries, Modifier.align(Alignment.CenterHorizontally).padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
-                    actions = state.players.any { it.id == me } || game == null) {
+                    lead = lensButton, actions = state.players.any { it.id == me } || game == null) {
                     actionButtons(Modifier, false)
                 }
             }
@@ -520,6 +529,7 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 pops.show("Nudged ${state.players.firstOrNull { it.id == to }?.name ?: "them"}", PopKind.INFO)
             }, onAct = { a -> act(a) }) { showPlayers = false }
             PopHost(pops, Modifier.align(Alignment.TopCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(top = if (compact) 8.dp else 60.dp))
+            Lens(lens, hex(theme.table.base), hex(theme.ui.onTable))
             if (showHost) HostPage(onDismiss = { showHost = false }, stop = { HostService.stop(ctx) })
         }
 
@@ -534,13 +544,13 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
                 title = { Text(if (what == "end") "End $name?" else "$restartWord?") },
                 text = {
                     val layout = if (game == null) Settings.chosenLayout() else null
-                    Text(if (what == "end") "Everyone's cards go back and the table returns to free play. You can pick another game from Games."
+                    Text(if (what == "end") "Everyone's cards go back, and you pick what to play next."
                         else if (layout != null) "Shuffle a fresh deck and set out \u201c${layout.name}\u201d again. Everyone's cards go back."
                         else "Shuffle a fresh deck and start $name again from the beginning. Everyone's cards go back.")
                 },
                 confirmButton = {
                     Button(onClick = {
-                        if (what == "end") HostTable.newTable(io.github.amruthwo.justcards.core.Freestyle) else HostTable.newTable()
+                        if (what == "end") HostTable.clearTable() else HostTable.newTable()
                         confirmEnd = null; selected = emptySet()
                     }) { Text(if (what == "end") "End game" else restartWord) }
                 },
@@ -557,12 +567,12 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
         // Play, from a game in the store.
         val startGame by Nav.startGame.collectAsState()
         androidx.compose.runtime.LaunchedEffect(startGame) {
-            startGame?.let { id -> Nav.startGame.value = null; if (source.isHost) { selected = emptySet(); HostTable.newTable(Games.byId(id)) } }
+            startGame?.let { id -> Nav.startGame.value = null; if (source.isHost) { selected = emptySet(); showGames = false; HostTable.pick(Games.byId(id)) } }
         }
         if (showGames) GamePicker(HostTable.candidates(), onDismiss = { showGames = false }, guide = { showGuide = it.id }) { g ->
             showGames = false
             selected = emptySet()
-            HostTable.newTable(g)
+            HostTable.pick(g)
         }
         showGuide?.let { id -> GuideDialog(id) { showGuide = null } }
         if (confirmStop) JcDialog(
@@ -571,8 +581,8 @@ fun TableScreen(source: TableSource, onLeave: () -> Unit) {
             text = { Text(if (guests.values.any { it.connected }) "Everyone at the table is disconnected, and the table closes." else "The table closes and nobody else can join.") },
             confirmButton = {
                 Button(onClick = {
-                    confirmStop = false; selected = emptySet()
-                    HostTable.newTable(io.github.amruthwo.justcards.core.Freestyle)
+                    confirmStop = false; selected = emptySet(); stopping = true
+                    HostTable.clearTable()
                     HostService.stop(ctx)
                     // Home only once the service has stopped: while it still runs, the app sends a host back to its table.
                     scope.launch {
@@ -697,6 +707,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                     Triple("Sound", sound, Settings::setSound), Triple("Vibration", haptics, Settings::setHaptics), Triple("Shake", shake, Settings::setShake),
                     Triple("Hints", hints, Settings::setHints), Triple("Four-color suits", fourColor, Settings::setFourColor),
                     Triple("Large print", Settings.largePrint.collectAsState().value, Settings::setLargePrint),
+                    Triple("Magnifying glass", Settings.lens.collectAsState().value, Settings::setLens),
                     // Also on the My packs page: packs rated for adults (games and the decks to mix in) stay hidden until this is on.
                     Triple("Adult packs", Settings.adultPacks.collectAsState().value, Settings::setAdultPacks),
                     // This device as the table: no seat, everyone round the edge (also: hold the deck 5 seconds).
@@ -719,7 +730,7 @@ private fun SettingsDialog(source: TableSource, onDismiss: () -> Unit, onNewTabl
                 if (twoCol) {
                     ThemePicker(themeId)
                 }
-                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colors: clubs green, diamonds blue. Adult packs shows games and decks rated for adults.",
+                Text("Shake shuffles in free play and wiggles the table on your turn. Hints suggest a move and outline its cards. Four colors: clubs green, diamonds blue. Magnifying glass: hold the glass at the top and drag it over the cards to see them bigger. Adult packs shows games and decks rated for adults.",
                     style = MaterialTheme.typography.bodySmall)
                 if (source.isHost) {
                     HorizontalDivider()
@@ -1096,11 +1107,12 @@ fun HostPill(label: String, onFelt: Color, modifier: Modifier = Modifier, onClic
  * moves in the toolbar, and attached at its end the button that opens the table menu ([entries]). The arrow points
  * the way the menu opens, up, and turns over while it's open. [vertical] is for the side rail of a phone on its
  * side: the moves stack, with the button beside them so the rail keeps its height for the hint. Without [actions]
- * (watching, or the host's table screen) only the button shows.
+ * (watching, or the host's table screen) only the button shows. [lead]: a round button before the moves (the magnifying
+ * glass); in the side rail it stands on the menu button, so the moves keep their width.
  */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun SplitToolbar(entries: List<MenuEntry>, modifier: Modifier = Modifier, vertical: Boolean = false, actions: Boolean = true, content: @Composable () -> Unit) {
+fun SplitToolbar(entries: List<MenuEntry>, modifier: Modifier = Modifier, vertical: Boolean = false, actions: Boolean = true, lead: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
     val colors = androidx.compose.material3.FloatingToolbarDefaults.standardFloatingToolbarColors()
     var open by remember { mutableStateOf(false) }
     val springy = Modifier.animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
@@ -1134,8 +1146,9 @@ fun SplitToolbar(entries: List<MenuEntry>, modifier: Modifier = Modifier, vertic
         if (actions) toolbar(Modifier.weight(1f)) {
             Column(springy.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { content() }
         } else Spacer(Modifier.weight(1f))
-        menuButton()
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { lead?.invoke(); menuButton() }
     } else Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        lead?.invoke()
         if (actions) toolbar(Modifier.weight(1f, fill = false)) {
             androidx.compose.foundation.layout.FlowRow(
                 springy.padding(8.dp),

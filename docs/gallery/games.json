@@ -56,10 +56,10 @@
   {
    "id": "ladder-rummy",
    "name": "Ladder Rummy",
-   "blurb": "Climb a ladder of eight rummy goals, sets and runs, one round at a time. Two decks and jokers.",
+   "blurb": "Climb a ladder of eight rummy goals, sets and runs, one round at a time. Two decks and jokers, three for a big group.",
    "group": "Family games",
    "min": 2,
-   "max": 6,
+   "max": 10,
    "since": "0.2.0",
    "cover": [
     "5D",

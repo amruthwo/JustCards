@@ -1,0 +1,10 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="960"
+    android:viewportHeight="960">
+  <!-- Material Icons "zoom_in" (Apache-2.0), scaled from 24 to 960. -->
+  <path
+      android:fillColor="@android:color/white"
+      android:pathData="M620,560h-31.6l-11.2,-10.8C616.4,503.6 640,444.4 640,380 640,236.4 523.6,120 380,120S120,236.4 120,380 236.4,640 380,640c64.4,0 123.6,-23.6 169.2,-62.8l10.8,11.2v31.6l200,199.6L819.6,760l-199.6,-200zM380,560C280.4,560 200,479.6 200,380S280.4,200 380,200 560,280.4 560,380 479.6,560 380,560zM480,400h-80v80L360,480v-80L280,400L280,360h80L360,280h40v80h80v40z"/>
+</vector>

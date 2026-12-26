@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 """
-Writes the family packs on beating@1 and sevens@1 (docs/jcdx-format.md 13.12 and 13.13) into examples/packs/<name>/:
-Palace and Fan Tan. tools/make-example-packs.py runs this too; tools/build-packs.sh then builds the .jcdx into the
+Writes the family packs on beating@1, sevens@1 and sevens@2 (docs/jcdx-format.md 13.12 and 13.13) into
+examples/packs/<name>/: Palace, Fan Tan and Sevens. tools/make-example-packs.py runs this too; tools/build-packs.sh then builds the .jcdx into the
 gallery and tools/gallery.sh rebuilds its index. Raise a pack's version whenever its rules or parts change.
 
 With --thumbs, also draws examples/thumbs/<name>.webp (three cards on the felt, as the store covers are drawn).
@@ -70,6 +70,31 @@ Also known as Sevens or Card Dominoes. Be the first to play all your cards.
 - Deal again until someone runs out of chips. The most chips wins.
 """,
     },
+    "sevens": {
+        "version": 2, "name": "Sevens", "minutes": 20, "tags": ["family", "classic"], "template": "sevens@2", "format": "1.6",
+        "players": (3, 8), "cover": ["7C", "8C", "7D"],
+        "summary": "Fan Tan with clubs in charge: no other suit can get ahead of the clubs row. Cards left in your hand cost their value.",
+        "parts": {
+            "trump": "C",
+            "start": {"rank": "7", "first": {"suit": "C", "rank": "7"}},
+            "pass": {"when": "stuck", "chips": 0},
+            "score": {"kind": "cards-left", "goal": 100, "values": {"J": 10, "Q": 10, "K": 10}},
+        },
+        "rules": """# Sevens
+
+Be the first to play all your cards. Clubs are trumps, and they lead the way.
+
+- All the cards are dealt out. Whoever holds the 7 of clubs plays it first.
+- The sevens start four rows, one for each suit. Cards go next to them in order: up to the king on one side, down to
+  the ace on the other. A row only grows at its ends.
+- **No suit gets ahead of clubs.** A card of another suit has to wait until the club of the same rank is down: the
+  9 of diamonds waits for the 9 of clubs, and the 5 of hearts waits for the 5 of clubs.
+- On your turn, play one card that fits. If you can, you must. If you can't, pass.
+- When someone plays their last card, the round ends, and everyone else adds up the cards they still hold: an ace is 1,
+  number cards count their number, and the jack, queen and king are 10 each.
+- Deal again until someone reaches 100 points. The lowest score wins.
+""",
+    },
 }
 
 
@@ -77,7 +102,7 @@ def build(folder, p):
     tricks.shutil.rmtree(os.path.join(tricks.OUT, folder), ignore_errors=True)
     lo, hi = p["players"]
     m = {
-        "format": "1.5", "kind": "game", "id": f"justcards.{folder}", "version": p["version"], "versionName": f"1.{p['version'] - 1}",
+        "format": p.get("format", "1.5"), "kind": "game", "id": f"justcards.{folder}", "version": p["version"], "versionName": f"1.{p['version'] - 1}",
         "name": p["name"], "summary": p["summary"],
         "language": "en", "author": {"name": "Just Cards", "url": "https://github.com/amruthwo/JustCards"},
         "license": "CC0-1.0", "audience": "kids", "tags": p["tags"],

@@ -5,7 +5,8 @@ import io.github.amruthwo.justcards.core.GameRules.cardName
 import io.github.amruthwo.justcards.core.GameRules.name
 
 /**
- * Ladder Rummy, 2 to 6 players: a contract rummy with its own ladder of eight goals. Two decks and four jokers.
+ * Ladder Rummy, 2 to 10 players: a contract rummy with its own ladder of eight goals. Two decks and four jokers, or
+ * from seven players three decks and six jokers ([decksFor]).
  * Each round everyone is dealt ten cards and works on the goal of their own rung: draw (from the deck or the top of
  * the discard pile), lay the whole goal down once you hold it, add cards to any melds on the table once you're down,
  * then discard. When someone goes out, everyone who got down climbs a rung and the cards left in hands cost points.
@@ -15,15 +16,17 @@ import io.github.amruthwo.justcards.core.GameRules.name
  * Jokers stand in for anything, but every meld needs at least two real cards.
  *
  * Melds lie in the table zone, one after another; vars "melds" records them ("s:1,2,3;r:4,5,6,7") and "groups"
- * their sizes for the clients. Other vars: "phase" = "draw" | "play" | "scored", "round", "dealer" (a seat index),
+ * their sizes for the clients, with "labels" their short names ("7 ×4;4–9", [label]) for a crowded table, where the
+ * clients fold each meld to one or two cards. "layout" = "melds" lets them give the melds room by slimming the other
+ * seats. Other vars: "phase" = "draw" | "play" | "scored", "round", "dealer" (a seat index),
  * "down" = who has laid their goal this round, "rung:<id>" = each player's rung (1 to 8), "result" = the last round's
  * outcome line, "took" = the card taken from the discard pile this turn (it can't go straight back).
  */
 object LadderRummy : Game {
     override val id = "ladder-rummy"
     override val name = "Ladder Rummy"
-    override val players = 2..6
-    override val blurb = "Climb a ladder of eight rummy goals, sets and runs, one round at a time. Two decks and jokers."
+    override val players = 2..10
+    override val blurb = "Climb a ladder of eight rummy goals, sets and runs, one round at a time. Two decks and jokers, three for a big group."
     override val scoreLabel = "points"
     override val computers = true
     override val group = Games.FAMILY
@@ -56,6 +59,7 @@ object LadderRummy : Game {
 
     override val guide = listOf(
         GuideSection("Goal", "Climb all eight rungs of the ladder. Each rung is a goal made of sets and runs; finish the top one first to win."),
+        GuideSection("The cards", "Two decks with four jokers, 108 cards. From seven players, three decks with six jokers, 162 cards. Everyone gets ten cards."),
         GuideSection("The ladder", ladder.indices.joinToString("; ") { "${it + 1}: ${goalText(it + 1)}" } + "."),
         GuideSection("Sets and runs", "A set is three or more cards of the same rank, like 9 9 9. A run is cards in a row, in any suits, like 4 5 6 7; an ace can be low (A 2 3) or high (Q K A). Jokers stand in for any card, but each set or run needs at least two real cards."),
         GuideSection("Your turn", "Draw the top card of the deck, or take the top of the discard pile. If you hold your whole goal, select all of its cards and tap Lay down. A set or run may be longer than the goal asks, like a run of 5 for a run of 4. Once you're down you may add cards to any set or run on the table, one or several at a time. End your turn by discarding one card."),
@@ -69,20 +73,20 @@ object LadderRummy : Game {
     private const val DOWN = "down"
     private const val MELDS = "melds"
     private const val GROUPS = "groups"
+    private const val LABELS = "labels"
     private const val RESULT = "result"
     private const val TOOK = "took"
     private fun rungKey(p: String) = "rung:$p"
     const val TOP = 8
 
-    fun deck(): List<Card> {
-        val a = Decks.standard(2)
-        val b = Decks.standard(2).map { it.copy(id = it.id + a.size) }
-        return a + b
-    }
+    /** Decks for [players]: about as many cards left to draw from with ten people as with six. */
+    fun decksFor(players: Int) = if (players > 6) 3 else 2
+
+    fun deck(decks: Int = 2): List<Card> = (0 until decks).flatMap { d -> Decks.standard(2).let { one -> one.map { it.copy(id = it.id + d * one.size) } } }
 
     override fun setup(seed: Long, players: List<Player>): GameState {
-        var s = GameState.freestyle(seed, players, cards = deck()).copy(game = id)
-        s = s.copy(vars = players.associate { rungKey(it.id) to "1" } + mapOf(ROUND to "1", DEALER to "0"), scores = players.associate { it.id to 0 })
+        var s = GameState.freestyle(seed, players, cards = deck(decksFor(players.size))).copy(game = id)
+        s = s.copy(vars = players.associate { rungKey(it.id) to "1" } + mapOf("layout" to "melds", ROUND to "1", DEALER to "0"), scores = players.associate { it.id to 0 })
         return deal(s).copy(seq = 0)
     }
 
@@ -102,7 +106,7 @@ object LadderRummy : Game {
         s = s.withZone(s.zone(GameState.TABLE)!!.copy(cards = emptyList()))
         val dealer = (s.vars[DEALER]?.toIntOrNull() ?: 0).mod(s.players.size)
         return s.copy(rng = rng.state, turn = s.players[(dealer + 1) % s.players.size].id, over = false)
-            .withVar(PHASE, "draw").withVar(TOOK, null).withVar(DOWN, null).withVar(MELDS, null).withVar(GROUPS, null)
+            .withVar(PHASE, "draw").withVar(TOOK, null).withVar(DOWN, null).withVar(MELDS, null).withVar(GROUPS, null).withVar(LABELS, null)
     }
 
     // ---- melds -----------------------------------------------------------------------------------------------
@@ -119,6 +123,19 @@ object LadderRummy : Game {
         return s.withZone(table.copy(cards = order))
             .withVar(MELDS, melds.joinToString(";") { (if (it.run) "r:" else "s:") + it.cards.joinToString(",") }.ifEmpty { null })
             .withVar(GROUPS, melds.joinToString(",") { it.cards.size.toString() }.ifEmpty { null })
+            .withVar(LABELS, melds.joinToString(";") { label(s, it) }.ifEmpty { null })
+    }
+
+    /** A meld in a few characters: "7 ×4" for four sevens, "4–9" for a run, whose ends say what can go on it (jokers there count as the card they stand for). */
+    fun label(s: GameState, m: Meld): String {
+        val cards = m.cards.map { s.card(it) }
+        val i = cards.indexOfFirst { !joker(it) }
+        if (!m.run) return "${cards[i].rank.label} ×${cards.size}"
+        // An ace is low only at the start of a run, so the first real card that isn't an ace places the rest.
+        val k = cards.indexOfFirst { !joker(it) && it.rank != Rank.ACE }
+        val low = cards[k].rank.value - k
+        fun name(v: Int) = if (v == 14) "A" else Rank.standard.first { it.value == v }.label
+        return "${name(low)}–${name(low + cards.size - 1)}"
     }
 
     private fun joker(c: Card) = c.rank == Rank.JOKER

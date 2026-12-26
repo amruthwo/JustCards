@@ -61,7 +61,10 @@ header button { background: transparent; color: var(--on-table); padding: 6px 10
 .label { position: absolute; top: calc(100% + 6px); left: 0; font-size: 13px; opacity: .85; white-space: nowrap; }
 .seat { position: absolute; left: 0; top: 0; font-size: 13px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   display: flex; align-items: center; gap: 5px; padding: 1px 6px 1px 2px; border-radius: 999px; transition: background .15s; }
-.seat span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.seat span:last-child, .seat.tight span { overflow: hidden; text-overflow: ellipsis; }
+.seat.tight { font-size: 12px; gap: 3px; padding-right: 2px; }
+.seat.tight span { min-width: 0; }
+.seat.tight .avatar, .seat.tight b { flex: none; }
 .seat.away { opacity: .6; }
 .seat.dealer { font-weight: 800; }
 .seat.target { background: color-mix(in srgb, var(--on-table) 22%, transparent); }
@@ -112,6 +115,7 @@ dialog .check { display: flex; gap: 10px; align-items: center; }
 #reading b { display: block; font-size: 14px; }
 #reading p { margin: 0 0 6px; opacity: .92; }
 #reading .note { opacity: .75; font-size: 12px; margin: 0; }
+.card.target .front { filter: drop-shadow(0 0 3px var(--selected)) drop-shadow(0 0 5px var(--selected)); }
 .card.hinted .front { filter: drop-shadow(0 0 2px var(--selected)) drop-shadow(0 0 2px var(--selected)); }
 #bar button.off { opacity: .45; }
 #bar .waiting { color: rgba(255,255,255,.8); font-size: 14px; padding: 8px; }
@@ -444,3 +448,29 @@ table.sheet.pad button.box.blank { opacity: .5; }
 .player .counter .count { min-width: 2.2em; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums; }
 .player .counter .count.none { opacity: .6; }
 #scoreDialog input { width: 100%; font-size: 1.2rem; padding: 10px 12px; box-sizing: border-box; }
+
+/* Melds (Ladder Rummy): a button over each, with its short name when they are folded; hold it and #peek shows them all. */
+.meld { position: absolute; left: 0; top: 0; min-height: 0; padding: 0; background: none; border-radius: 8px; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.meld:active { transform: none; border-radius: 8px; }
+.meld span { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); white-space: nowrap; padding: 3px 7px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; line-height: 1; background: var(--on-surface); color: var(--surface); box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+#peek { position: absolute; left: 0; top: 0; z-index: 26000; pointer-events: none; border-radius: 20px;
+  background: var(--surface-high, var(--surface)); box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+#peek[hidden] { display: none; }
+
+/* The magnifying glass: held at the start of the toolbar and dragged; the lens floats above the finger (main.ts fillLens). */
+#lensBtn { touch-action: none; flex: none; width: 56px; height: 56px; min-height: 56px; border-radius: 50%; padding: 0; display: grid; place-items: center;
+  background: var(--secondary-container); color: var(--on-secondary-container); box-shadow: 0 6px 18px rgba(0,0,0,.28), 0 1px 3px rgba(0,0,0,.2); }
+#lensBtn[hidden] { display: none; }
+#lensBtn .icon { width: 26px; height: 26px; }
+/* In the rail of a phone on its side it stands on top of the menu button, so the moves keep their width. */
+@media (orientation: landscape) and (max-height: 480px) {
+  #dock { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: minmax(0, 1fr) auto; }
+  #dock #bar { grid-column: 1; grid-row: 1 / span 2; align-self: start; }
+  #lensBtn { grid-column: 2; grid-row: 1; align-self: end; width: 48px; height: 48px; min-height: 48px; }
+  #menuWrap { grid-column: 2; grid-row: 2; }
+}
+#lens { position: fixed; left: 0; top: 0; overflow: hidden; pointer-events: none; z-index: 28000; border-radius: 28px;
+  border: 3px solid var(--on-table); box-shadow: 0 10px 30px rgba(0,0,0,.5); background: radial-gradient(ellipse at center, var(--table-center), var(--table)); }
+#lens[hidden] { display: none; }
+#lens * { transition: none !important; animation: none !important; }

@@ -86,6 +86,11 @@ object Settings {
     private val _seatPlaces = MutableStateFlow<Map<String, Int>>(emptyMap())
     /** On this device as a table screen: where people moved seats round the edge (player id to place, Seats). */
     val seatPlaces: StateFlow<Map<String, Int>> = _seatPlaces.asStateFlow()
+    private val _autoUpdate = MutableStateFlow(true)
+    val autoUpdate: StateFlow<Boolean> = _autoUpdate.asStateFlow()
+    private val _lens = MutableStateFlow(true)
+    /** The magnifying glass on the table screen (ui/Lens.kt). */
+    val lens: StateFlow<Boolean> = _lens.asStateFlow()
     private val _largePrint = MutableStateFlow(false)
     /** Large-print cards: big corner index, one big rank and suit in the middle (CardPainter LARGE). */
     val largePrint: StateFlow<Boolean> = _largePrint.asStateFlow()
@@ -123,6 +128,8 @@ object Settings {
         _adultPacks.value = prefs.getBoolean("adultPacks", false)
         _rememberPlayers.value = prefs.getBoolean("rememberPlayers", false)
         _turnAlert.value = prefs.getString("turnAlert", "click") ?: "click"
+        _autoUpdate.value = prefs.getBoolean("autoUpdate", true)
+        _lens.value = prefs.getBoolean("lens", true)
         _largePrint.value = prefs.getBoolean("largePrint", false)
         _tableMode.value = prefs.getBoolean("tableMode", false)
         _playersSide.value = prefs.getBoolean("playersSide", true)
@@ -177,6 +184,18 @@ object Settings {
         _seatPlaces.value = v
         prefs.edit().putString("seatPlaces", v.entries.joinToString(",") { "${it.key}=${it.value}" }).apply()
     }
+    /** Look for a newer version on GitHub when the app opens (Updater.autoCheck). */
+    fun setAutoUpdate(v: Boolean) { _autoUpdate.value = v; prefs.edit().putBoolean("autoUpdate", v).apply() }
+    /** The last answer from GitHub: when, and the newer version it had (null = none). Kept so the home screen shows it at once. */
+    val updateCheckedAt: Long get() = prefs.getLong("updateCheckedAt", 0)
+    val updateFound: Triple<String, String, String>? get() = prefs.getString("updateVersion", null)?.let { Triple(it, prefs.getString("updateApk", "")!!, prefs.getString("updatePage", "")!!) }
+    fun setUpdateAnswer(at: Long, version: String?, apk: String?, page: String?) {
+        prefs.edit().putLong("updateCheckedAt", at).putString("updateVersion", version).putString("updateApk", apk).putString("updatePage", page).apply()
+    }
+    /** "Not now": which version was put off, and when. */
+    val updateSnoozed: Pair<String?, Long> get() = prefs.getString("updateSnoozed", null) to prefs.getLong("updateSnoozedAt", 0)
+    fun snoozeUpdate(version: String, at: Long) { prefs.edit().putString("updateSnoozed", version).putLong("updateSnoozedAt", at).apply() }
+    fun setLens(v: Boolean) { _lens.value = v; prefs.edit().putBoolean("lens", v).apply() }
     fun setLargePrint(v: Boolean) { _largePrint.value = v; prefs.edit().putBoolean("largePrint", v).apply() }
     fun setTurnAlert(v: String) { _turnAlert.value = v; prefs.edit().putString("turnAlert", v).apply() }
     fun setRememberPlayers(v: Boolean) { _rememberPlayers.value = v; prefs.edit().putBoolean("rememberPlayers", v).apply() }

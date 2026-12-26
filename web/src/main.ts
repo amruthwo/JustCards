@@ -5,7 +5,7 @@ import { fitDialogs } from "./dialogs";
 import { avatarColor, SuitCode, theme as themeById, tokens, Theme } from "./design";
 import { markdown } from "./markdown";
 import { Action, DECK, DISCARD, GameGuide, handId, Option, Player, PlayerView, Summary, TABLE, ZoneView } from "./protocol";
-import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, promptColors, RANK_VALUE, Rect, Renderer, Slot, spotId, swapPlaces } from "./table";
+import { areaOf, Areas, cellAt, cellOf, landsUp, layout, lookOf, onGrid, othersOf, promptColors, RANK_VALUE, Rect, Renderer, Slot, spotId, swapPlaces, meldAt, meldRects } from "./table";
 import { backSvg, faceName, faceSvg } from "./cards";
 import { icon } from "./icons";
 import { onPacksLoaded } from "./packs";
@@ -45,6 +45,9 @@ const prefs = {
   /** Large-print cards: big corner index, one big rank and suit in the middle. */
   get large() { return store.jcLarge === "1"; },
   set large(v: boolean) { store.jcLarge = v ? "1" : "0"; },
+  /** The magnifying glass in the header (on unless turned off). */
+  get lens() { return store.jcLens !== "0"; },
+  set lens(v: boolean) { store.jcLens = v ? "1" : "0"; },
   /** Beginner hints in games (on unless turned off). */
   get sound() { return store.jcSound !== "0"; },
   set sound(v: boolean) { store.jcSound = v ? "1" : "0"; },
@@ -62,7 +65,7 @@ const prefs = {
   if (!m) return;
   try {
     const p = JSON.parse(decodeURIComponent(m[1])) as Record<string, string>;
-    for (const k of ["jcClient", "jcName", "jcEmoji", "jcColor", "jcTheme", "jcFour", "jcHints"]) if (typeof p[k] === "string") store[k] = p[k];
+    for (const k of ["jcClient", "jcName", "jcEmoji", "jcColor", "jcTheme", "jcFour", "jcHints", "jcLens"]) if (typeof p[k] === "string") store[k] = p[k];
   } catch { /* ignore a damaged link */ }
   history.replaceState(null, "", location.pathname + location.search);
 })();
@@ -109,7 +112,7 @@ const conn: Conn = new (solo ?? Connection)(prefs.client, () => ({ name: prefs.n
   moved(host, port) {
     toast("The table moved to another phone. Following…");
     const carry: Record<string, string> = {};
-    for (const k of ["jcClient", "jcName", "jcEmoji", "jcColor", "jcTheme", "jcFour", "jcHints"]) if (store[k] !== undefined) carry[k] = store[k];
+    for (const k of ["jcClient", "jcName", "jcEmoji", "jcColor", "jcTheme", "jcFour", "jcHints", "jcLens"]) if (store[k] !== undefined) carry[k] = store[k];
     setTimeout(() => { location.href = `http://${host}:${port}/${location.search}#jc=${encodeURIComponent(JSON.stringify(carry))}`; }, 600);
   },
   view(v, you) {
@@ -214,8 +217,177 @@ function draw(last: PlayerView["last"] | null = null) {
   const hinted = new Set(prefs.hints ? (view.game?.hint?.cards ?? []).map((id) => `c${id}`) : []);
   renderer.render(slots, theme, { backRef: view.game?.vars.back, fourColor: prefs.fourColor, large: prefs.large, selected, hinted, dragging: dragKey, from, flipIn, describe });
   drawLabels();
+  drawMelds();
   drawGame();
   drawBar();
+  if (lensAt) requestAnimationFrame(fillLens); // the magnified copy follows the table
+}
+
+// ---------------------------------------------------------------- melds: hold one to see all of its cards
+/** The sizes of the melds on the table (Ladder Rummy), or none. */
+function meldSizes() { return blanksGame() ? [] : (view?.game?.vars.groups ?? "").split(",").map(Number).filter((n) => n > 0); }
+
+/** Where each meld lies: a folded one's box, else the box round its cards. */
+function meldBoxes(sizes: number[]): Rect[] { return areas?.melds?.length ? areas.melds : meldRects(slots, sizes); }
+
+/** An invisible button over each meld (with its short name when the melds are folded): hold it and the meld opens. */
+function drawMelds() {
+  const sizes = meldSizes();
+  if (!sizes.length || !areas) return;
+  const labels = (view!.game!.vars.labels ?? "").split(";");
+  meldBoxes(sizes).forEach((r, i) => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "meld";
+    b.style.cssText = `transform:translate(${r.x}px, ${r.y}px);width:${r.w}px;height:${r.h}px`;
+    b.setAttribute("aria-label", `${labels[i] ? `${labels[i]}: ` : ""}${sizes[i]} cards. Hold to see them all`);
+    if (areas!.melds?.[i] && labels[i]) b.append(Object.assign(document.createElement("span"), { textContent: labels[i] }));
+    b.onpointerdown = (e) => holdMeld(e, i);
+    b.oncontextmenu = (e) => e.preventDefault(); // a long press isn't a right click here
+    b.onclick = (e) => { if (e.detail === 0) { openMeld(i); peekTimer = window.setTimeout(closeMeld, 2500); } }; // from the keyboard
+    $("chips").append(b);
+  });
+}
+
+let peekTimer = 0;
+const peek = document.createElement("div");
+peek.id = "peek"; peek.hidden = true;
+$("table").append(peek);
+
+/** Held: open until let go, and sliding onto another meld opens that one. */
+function holdMeld(e: PointerEvent, first: number) {
+  e.preventDefault();
+  let now = first;
+  openMeld(first); tick();
+  const move = (m: PointerEvent) => {
+    if (m.pointerId !== e.pointerId || !areas) return;
+    const box = $("table").getBoundingClientRect(), x = m.clientX - box.left, y = m.clientY - box.top;
+    const i = meldBoxes(meldSizes()).findIndex((r) => near(x, y, r, 3));
+    if (i >= 0 && i !== now) { now = i; openMeld(i); tick(); }
+  };
+  const up = (m: PointerEvent) => {
+    if (m.pointerId !== e.pointerId) return;
+    removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up);
+    closeMeld();
+  };
+  addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
+}
+
+function closeMeld() { clearTimeout(peekTimer); peek.hidden = true; peek.replaceChildren(); }
+
+/** Meld [i] spread out large, above where it lies (or below or beside it near the top edge). As in the app (TableView.kt, MeldPeek). */
+function openMeld(i: number) {
+  clearTimeout(peekTimer);
+  const sizes = meldSizes();
+  if (!areas || !sizes[i]) { closeMeld(); return; }
+  const from = sizes.slice(0, i).reduce((a, b) => a + b, 0);
+  const cards = slots.filter((s) => s.zone === TABLE && s.index >= from && s.index < from + sizes[i]).sort((a, b) => a.index - b.index);
+  const r = meldBoxes(sizes)[i];
+  const W = $("table").clientWidth, pad = 12, room = W - 16 - pad * 2;
+  const cw = Math.min(Math.max(areas.handW, 72), 120, room / (1 + 0.3 * (cards.length - 1)));
+  const step = cards.length < 2 ? 0 : Math.min(cw * 0.55, (room - cw) / (cards.length - 1));
+  const w = cw + step * (cards.length - 1) + pad * 2, h = cw * 1.4 + pad * 2;
+  // Above the meld; with no room there, below it (clear of the finger); else beside it, on the roomier side.
+  const H = $("table").clientHeight, top = 8 - $("table").getBoundingClientRect().top;
+  let x = Math.min(Math.max(r.x + r.w / 2 - w / 2, 8), W - w - 8), y = r.y - h - 14;
+  if (y < top) {
+    if (r.y + r.h + 44 + h <= H) y = r.y + r.h + 44;
+    else { y = Math.max(top, 8); const mid = r.x + r.w / 2; x = mid > W / 2 ? Math.max(8, r.x - w - 20) : Math.min(W - w - 8, r.x + r.w + 20); }
+  }
+  peek.style.cssText = `transform:translate(${x}px, ${y}px);width:${w}px;height:${h}px`;
+  peek.replaceChildren(...cards.map((s, k) => {
+    const c = renderer.element(s.key)!.cloneNode(true) as HTMLElement;
+    c.className = "card"; c.style.transition = "none"; c.style.zIndex = String(k);
+    c.style.transform = `translate(${pad + k * step}px, ${pad}px) scale(${cw / renderer.maxW})`;
+    return c;
+  }));
+  peek.hidden = false;
+}
+
+// ---------------------------------------------------------------- the magnifying glass
+/**
+ * Press the magnifying glass at the bottom and drag it over the table: a lens above the finger shows what's under it,
+ * bigger. Letting go puts it away. The press belongs to the button from start to end, so no card can move. The lens
+ * holds a copy of the table drawn larger, so the cards stay sharp. As in the app (ui/Lens.kt).
+ */
+const LENS_ZOOM = 2.2;
+let lensAt: { x: number; y: number } | null = null;
+const lens = document.createElement("div");
+lens.id = "lens"; lens.hidden = true; lens.setAttribute("aria-hidden", "true"); lens.inert = true;
+document.body.append(lens); // after the table: ids in the copy are repeated, and the page finds the real ones first
+
+function fillLens() {
+  if (!lensAt) return;
+  const t = $("table");
+  const copy = t.cloneNode(true) as HTMLElement;
+  copy.style.cssText = `position:absolute;left:0;top:0;width:${t.clientWidth}px;height:${t.clientHeight}px;transform-origin:0 0`;
+  lens.replaceChildren(copy);
+  placeLens();
+}
+
+function placeLens() {
+  if (!lensAt) return;
+  const copy = lens.firstElementChild as HTMLElement | null;
+  if (!copy) return;
+  const t = $("table").getBoundingClientRect();
+  pickSide(lensAt.x, innerWidth);
+  const { x, y, w, h } = lensRect(lensAt.x, lensAt.y, innerWidth, innerHeight, lensSide);
+  // What is under the finger, kept on the table (the button itself is outside it).
+  const px = Math.min(Math.max(lensAt.x - t.left, 0), t.width), py = Math.min(Math.max(lensAt.y - t.top, 0), t.height);
+  copy.style.transform = `translate(${w / 2 - px * LENS_ZOOM}px, ${h / 2 - py * LENS_ZOOM}px) scale(${LENS_ZOOM})`;
+  lens.style.cssText = `width:${w}px;height:${h}px;transform:translate(${x}px, ${y}px)`;
+}
+
+/** Which side of the finger the lens slides to near the top edge: 1 right, -1 left. Kept while it's there, so it doesn't hop. */
+let lensSide = 1;
+
+/**
+ * Where the lens goes for a finger at (fx, fy) on a W x H screen. Above the finger wherever that fits. Toward the top
+ * edge it first gets lower, then slides over beside the finger, bit by bit as the finger goes up: it never jumps and
+ * the finger never covers it. [side]: the side it slides to. A port of LensState.place (ui/Lens.kt).
+ */
+function lensRect(fx: number, fy: number, W: number, H: number, side: number): Rect {
+  const edge = 8, gap = 32, w0 = Math.min(320, W * 0.78), h0 = Math.min(200, H * 0.36), low = Math.min(110, H * 0.26);
+  const room = fy - gap - edge;
+  const h = Math.min(h0, Math.max(low, room));
+  const t = Math.min(1, Math.max(0, (low + 48 - room) / (48 + gap * 0.75)));
+  const slid = t * t * (3 - 2 * t);
+  const beside = Math.min(w0, (side > 0 ? W - fx : fx) - gap - edge);
+  const w = w0 + (beside - w0) * slid;
+  const above = Math.min(Math.max(fx - w0 / 2, edge), W - w0 - edge);
+  const next = side > 0 ? fx + gap : fx - gap - beside;
+  return { x: above + (next - above) * slid, y: Math.max(edge, fy - gap - h), w, h };
+}
+
+/** The side with room for the lens: it stays put until the finger is so near that edge that it no longer fits there. */
+function pickSide(fx: number, W: number) {
+  const room = (lensSide > 0 ? W - fx : fx) - 40;
+  if (room < Math.min(120, W / 2 - 41)) lensSide = -lensSide;
+}
+
+function wireLens() {
+  const b = $("lensBtn");
+  b.append(icon("zoom_in"));
+  b.hidden = !prefs.lens;
+  let moved = false, x0 = 0, y0 = 0;
+  b.addEventListener("pointerdown", (e) => {
+    b.setPointerCapture(e.pointerId);
+    moved = false; x0 = e.clientX; y0 = e.clientY;
+    lensAt = { x: e.clientX, y: e.clientY };
+    lensSide = e.clientX > innerWidth / 2 ? -1 : 1;
+    lens.hidden = false;
+    fillLens();
+    tick();
+  });
+  b.addEventListener("pointermove", (e) => {
+    if (!lensAt) return;
+    if (Math.hypot(e.clientX - x0, e.clientY - y0) > 12) moved = true;
+    lensAt = { x: e.clientX, y: e.clientY };
+    placeLens();
+  });
+  const away = () => { lensAt = null; lens.hidden = true; lens.replaceChildren(); };
+  b.addEventListener("pointerup", () => { if (lensAt && !moved) toast("Hold the magnifying glass and drag it over the cards"); away(); });
+  b.addEventListener("pointercancel", away);
+  b.addEventListener("contextmenu", (e) => e.preventDefault()); // a long press isn't a right click here
 }
 
 /** The game's status line, hint and rules button; hidden at a free-play table. */
@@ -412,8 +584,11 @@ function drawLabels() {
     el.className = "seat" + (away ? " away" : "") + (passTo === p.id || turn ? " target" : "");
     el.append(avatar(p.emoji, p.color, i));
     const t = document.createElement("span");
-    t.textContent = passTo === p.id ? `Give to ${p.name}` : `${turn ? "▶ " : ""}${p.name}${word === undefined && (golfGame() || blanksGame()) ? "" : ` · ${word ?? n}`}${score}${away ? " · away" : ""}`;
+    // Slim seats on a phone held upright: the name gives way to the card count, and the rest is in the players panel.
+    const tight = !!areas!.slim && r.w < 130 && passTo !== p.id;
+    t.textContent = passTo === p.id ? `Give to ${p.name}` : tight ? p.name : `${turn ? "▶ " : ""}${p.name}${word === undefined && (golfGame() || blanksGame()) ? "" : ` · ${areas?.slim && word !== undefined ? `${n} · ${word}` : word ?? n}`}${score}${away ? " · away" : ""}`;
     el.append(t);
+    if (tight) { el.classList.add("tight"); el.append(Object.assign(document.createElement("b"), { textContent: String(n) })); }
     el.style.transform = `translate(${r.x + 6}px, ${r.y + 2}px)`;
     el.style.maxWidth = `${r.w - 12}px`;
     // Tapping a seat opens the players panel (scores, bids, Nudge).
@@ -773,6 +948,7 @@ $("cards").addEventListener("pointermove", (e) => {
   press.run.forEach((r, i) => renderer.drag(r.key, x, y + (r.y - press!.slot.y), r.w, i));
   if (solitaire()) return;
   const w = press.slot.w;
+  lightMeld(meldDrop(press.slot, x + w / 2, y + w * 0.7)?.index);
   const next = seatAt(press.slot, x + w / 2, y + w * 0.7);
   if (next !== passTo) { passTo = next; if (next) tick(); drawLabels(); }
 });
@@ -791,13 +967,17 @@ function endPress(e: PointerEvent, cancelled: boolean) {
   press = null;
   dragKey = undefined;
   passTo = undefined;
+  lightMeld();
   if (cancelled) { draw(); return; }
   if (!p.moved) { tap(p.slot); return; }
   const box = $("table").getBoundingClientRect();
   const w = p.slot.w, h = w * 1.4;
   const cx = e.clientX - box.left - p.dx + w / 2, cy = e.clientY - box.top - p.dy + h / 2;
   const a = dropAction(p.slot, cx, cy);
-  if (a) { tick(); act(a); }
+  if (a) {
+    if (meldDrop(p.slot, cx, cy)) selected.clear(); // they went along with the card
+    tick(); act(a);
+  }
   draw();
 }
 $("cards").addEventListener("pointerup", (e) => endPress(e, false));
@@ -837,6 +1017,8 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (blanksGame()) return blanksDrop(s, cx, cy);
   if (palaceGame()) { const a = palaceDrop(s, cx, cy); if (a !== undefined) return a; }
   if (areas.grid) return freeDrop(s, cx, cy);
+  const meld = meldDrop(s, cx, cy);
+  if (meld) return meld;
   const hand = handId(me);
   const m = areas.cardW * 0.35;
   // A pack's zones first (not another player's private one), then another player's seat.
@@ -855,6 +1037,32 @@ function dropAction(s: Slot, cx: number, cy: number): Action | null {
   if (to === s.zone && (index === undefined || index === s.index)) return null;
   if (s.zone === DECK && s.card.id === undefined) return to === DECK ? null : { type: "draw", by: me, from: DECK, to };
   return { type: "move", by: me, ...ref([s.key]), to, index };
+}
+
+/**
+ * Games with melds (Ladder Rummy): a card from your hand dropped anywhere on a meld is added to it, wherever in a run
+ * it belongs; dropped on the open table it lays your goal down. The cards selected with it go along. Undefined when
+ * the drop is meant for something else (the hand, the discard pile, a game without melds). Mirrors meldDrop in TableView.kt.
+ */
+function meldDrop(s: Slot, cx: number, cy: number): Extract<Action, { type: "move" }> | undefined {
+  const g = view?.game;
+  if (!g || !areas || s.zone !== handId(me) || s.card.id === undefined || blanksGame()) return undefined;
+  const adds = g.options.filter((o) => o.selection && o.action.type === "move" && o.action.to === TABLE);
+  const sizes = (g.vars.groups ?? "").split(",").map(Number).filter((n) => n > 0);
+  if (!sizes.length && !adds.length) return undefined;
+  if (cy > areas.hand.y + areas.handW * 0.25 || near(cx, cy, areas.discard, 0)) return undefined;
+  const cards = selected.has(s.key) ? slots.filter((x) => x.zone === s.zone && selected.has(x.key)).map((x) => x.card.id!) : [s.card.id];
+  const fits = (i: number) => adds.some((o) => o.action.type === "move" && o.action.index === i && cards.every((id) => o.cards?.includes(id)));
+  const index = meldAt(meldBoxes(sizes), cx, cy, areas.cardW * 0.5, fits);
+  if (index === undefined && (near(cx, cy, areas.discard, areas.cardW * 0.35) || near(cx, cy, areas.deck, areas.cardW * 0.35) || seatAt(s, cx, cy))) return undefined;
+  return { type: "move", by: me, cards, to: TABLE, ...(index === undefined ? {} : { index }) };
+}
+
+/** While a card is held over a meld, that meld lights up. */
+function lightMeld(index?: number) {
+  const sizes = (view?.game?.vars.groups ?? "").split(",").map(Number);
+  const start = index === undefined ? 0 : sizes.slice(0, index).reduce((a, b) => a + b, 0);
+  for (const x of slots) if (x.zone === TABLE) renderer.element(x.key)?.classList.toggle("target", index !== undefined && x.index >= start && x.index < start + sizes[index]);
 }
 
 /**
@@ -1336,6 +1544,7 @@ function openSettings() {
   $<HTMLInputElement>("largeBox").checked = prefs.large;
   $<HTMLInputElement>("tableBox").checked = screenMode;
   $("tableLabel").hidden = !!solo;
+  $<HTMLInputElement>("lensBox").checked = prefs.lens;
   $<HTMLInputElement>("hintsBox").checked = prefs.hints;
   $<HTMLInputElement>("soundBox").checked = prefs.sound;
   const alerts = $("turnAlert");
@@ -1688,6 +1897,8 @@ function askTable() {
 }
 
 $("largeBox").onchange = () => { prefs.large = $<HTMLInputElement>("largeBox").checked; renderer.clear(); draw(); };
+$("lensBox").onchange = () => { prefs.lens = $<HTMLInputElement>("lensBox").checked; $("lensBtn").hidden = !prefs.lens; };
+wireLens();
 $("soundBox").onchange = () => { prefs.sound = $<HTMLInputElement>("soundBox").checked; };
 $("hintsBox").onchange = () => { prefs.hints = $<HTMLInputElement>("hintsBox").checked; draw(); };
 $("guideBtn").onclick = () => { tick(); openGuide(); };

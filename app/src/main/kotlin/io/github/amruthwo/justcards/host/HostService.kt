@@ -85,11 +85,11 @@ class HostService : Service() {
         Mdns.start()
         // Tell the network about the game; the join list on other phones shows who is playing.
         advertiser = scope.launch {
-            combine(HostTable.table, Hosting.server(this@HostService).guests) { t, _ -> t.state.players.map { it.name } }
+            combine(HostTable.table, HostTable.choosing) { t, choosing -> (if (choosing) "Picking a game" else HostTable.game.name) to t.state.players.map { it.name } }
                 .distinctUntilChanged()
-                .collect { names ->
+                .collect { (game, names) ->
                     val code = Net.addresses().firstNotNullOfOrNull { JoinCode.encode(it.ip) }.orEmpty()
-                    Discovery.advertise(GameInfo(HostTable.hostPlayer().name, "Free play", names, code))
+                    Discovery.advertise(GameInfo(HostTable.hostPlayer().name, game, names, code))
                 }
         }
         return START_STICKY

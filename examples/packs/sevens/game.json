@@ -1,0 +1,32 @@
+{
+ "mode": "rules",
+ "template": "sevens@2",
+ "decks": [
+  {
+   "deck": "builtin:standard"
+  }
+ ],
+ "parts": {
+  "trump": "C",
+  "start": {
+   "rank": "7",
+   "first": {
+    "suit": "C",
+    "rank": "7"
+   }
+  },
+  "pass": {
+   "when": "stuck",
+   "chips": 0
+  },
+  "score": {
+   "kind": "cards-left",
+   "goal": 100,
+   "values": {
+    "J": 10,
+    "Q": 10,
+    "K": 10
+   }
+  }
+ }
+}

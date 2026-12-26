@@ -9,9 +9,19 @@ import androidx.core.content.FileProvider
 import io.github.amruthwo.justcards.BuildConfig
 import io.github.amruthwo.justcards.core.AppBuild
 import io.github.amruthwo.justcards.core.HOST_PORT
+import io.github.amruthwo.justcards.core.UpdateCheck
 import io.github.amruthwo.justcards.core.Versions
 import io.github.amruthwo.justcards.core.Wire
+import io.github.amruthwo.justcards.Settings as Prefs
+import io.github.amruthwo.justcards.host.FoundGame
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -20,8 +30,9 @@ import java.net.URL
 
 /**
  * Updates from GitHub releases, or from a nearby phone's own APK (no internet needed). Only an APK signed with the
- * same key as the installed app can update it; Android enforces that. Nothing is checked unless the person asks,
- * except a host's version when this phone joins it (local, no internet).
+ * same key as the installed app can update it; Android enforces that. The app looks for a new release when it opens, at
+ * most twice a day (Settings can turn that off), and at a host's version when this phone joins it (local, no internet).
+ * Nothing is downloaded until the person taps Update.
  */
 object Updater {
     const val REPO = BuildConfig.GITHUB_REPO
@@ -57,6 +68,33 @@ object Updater {
         }
     }
 
+    private val _available = MutableStateFlow<Release?>(null)
+    /** A newer version to offer on the home screen, or null. */
+    val available: StateFlow<Release?> = _available.asStateFlow()
+
+    /** Shows what the last check found, then asks GitHub again if that was over twelve hours ago. No internet: tries next time. */
+    suspend fun autoCheck() {
+        if (!Prefs.autoUpdate.value) { _available.value = null; return }
+        offer()
+        if (!UpdateCheck.due(System.currentTimeMillis(), Prefs.updateCheckedAt)) return
+        val r = try { checkGitHub() } catch (e: CancellationException) { throw e } catch (e: Exception) { return }
+        Prefs.setUpdateAnswer(System.currentTimeMillis(), r?.version, r?.apkUrl, r?.pageUrl)
+        offer()
+    }
+
+    private fun offer() {
+        val (snoozed, at) = Prefs.updateSnoozed
+        _available.value = Prefs.updateFound
+            ?.takeIf { (v) -> UpdateCheck.show(v, BuildConfig.VERSION_NAME, snoozed, at, System.currentTimeMillis()) }
+            ?.let { (v, apk, page) -> Release(v, "", apk, page) }
+    }
+
+    /** "Not now": this version isn't offered again for three days. */
+    fun snooze(version: String) {
+        Prefs.snoozeUpdate(version, System.currentTimeMillis())
+        _available.value = null
+    }
+
     /** Asks a host phone what it runs; returns it if it can update this phone. */
     suspend fun checkPeer(c: Context, host: String, port: Int = HOST_PORT): AppBuild? = withContext(Dispatchers.IO) {
         runCatching {
@@ -67,6 +105,15 @@ object Updater {
                     .takeIf { it.canUpdate(c.packageName, BuildConfig.VERSION_NAME) }
             } finally { conn.disconnect() }
         }.getOrNull()
+    }
+
+    /** A phone nearby with a newer version than this one, and the version. */
+    data class Nearby(val game: FoundGame, val build: AppBuild)
+
+    /** The newest version among the hosts found on this network, if newer than this one. No internet needed. */
+    suspend fun checkNearby(c: Context, games: List<FoundGame>): Nearby? = coroutineScope {
+        games.distinctBy { it.address }.map { g -> async { checkPeer(c, g.address, g.port)?.let { Nearby(g, it) } } }.awaitAll()
+            .filterNotNull().maxWithOrNull { a, b -> if (Versions.isNewer(a.build.versionName, b.build.versionName)) 1 else if (Versions.isNewer(b.build.versionName, a.build.versionName)) -1 else 0 }
     }
 
     fun peerApkUrl(host: String, port: Int = HOST_PORT) = "http://$host:$port/apk"

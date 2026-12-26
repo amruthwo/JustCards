@@ -140,6 +140,9 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
             Column(Modifier.widthIn(max = 560.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (!wide) Hero(name, emoji, color, onProfile = { editProfile = true }, onTour = { Nav.welcome.value = true })
 
+                // A newer version, found when the app opened.
+                io.github.amruthwo.justcards.update.UpdateCard(hosting = running, nearby = found.values.toList())
+
                 if (Settings.wasHosting && !running) Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Your game stopped unexpectedly", style = MaterialTheme.typography.titleMedium)
@@ -157,7 +160,7 @@ fun HomeScreen(play: () -> Unit, join: (host: String, port: Int) -> Unit) {
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(if (running) "Back to your table" else "Open your table", style = MaterialTheme.typography.titleLarge)
-                        Text("Free play, or pick a game once you're there", style = MaterialTheme.typography.labelMedium)
+                        Text("Pick a game, then invite your friends", style = MaterialTheme.typography.labelMedium)
                     }
                 }
 

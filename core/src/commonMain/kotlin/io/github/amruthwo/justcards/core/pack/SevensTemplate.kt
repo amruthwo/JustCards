@@ -32,9 +32,11 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
 /*
- * The sevens template, `sevens@1` (docs/jcdx-format.md section 13.13): the sevens start four rows, one per suit, and
+ * The sevens template, `sevens@1` and `sevens@2` (docs/jcdx-format.md section 13.13): the sevens start four rows, one per suit, and
  * cards are added next to them in order, up to the king and down to the ace. Fan Tan, Sevens, Card Dominoes. Clients
- * draw the rows from layout "sevens" (TableLayout.sevens, table.ts sevens).
+ * draw the rows from layout "sevens" (TableLayout.sevens, table.ts sevens). Version 2 adds `trump`: a suit that leads
+ * the way, so a card of another suit waits until the trump card of its rank is down, and `score.values`, points by rank for the
+ * cards left in hand.
  */
 
 /** `first`: the card that must be played first (whoever holds it leads), or "any". */
@@ -52,24 +54,46 @@ data class SevensStart(val rank: String = "7", val first: JsonElement? = null) {
 data class SevensPass(@SerialName("when") val time: String = "stuck", val chips: Int = 1)
 
 @Serializable
-data class SevensScore(val kind: String = "chips", val chips: Int = 20, val perCard: Int = 1, val goal: Int? = null, val rounds: Int? = null) {
+data class SevensScore(val kind: String = "chips", val chips: Int = 20, val perCard: Int = 1, val goal: Int? = null, val rounds: Int? = null,
+    /** sevens@2, cards-left: what a card left in hand costs, by rank id; a rank not listed costs its number (ace 1, jack 11). Null: a point a card. */
+    val values: Map<String, Int>? = null) {
     val multi get() = kind == "chips" || goal != null || rounds != null
 }
 
 @Serializable
-data class SevensParts(val start: SevensStart = SevensStart(), val pass: SevensPass = SevensPass(), val score: SevensScore = SevensScore())
+data class SevensParts(
+    val start: SevensStart = SevensStart(),
+    val pass: SevensPass = SevensPass(),
+    val score: SevensScore = SevensScore(),
+    /** sevens@2: the suit ("S", "H", "D" or "C") whose row the other rows can't get ahead of. */
+    val trump: String? = null,
+) {
+    /** The card that must be played first: the one named, else the trump suit's, else the diamond. Null for "any". */
+    val firstCard: Selector? get() = if (trump != null && start.first == null) Selector(suit = listOf(trump), rank = listOf(start.rank)) else start.firstCard
+}
 
 object Sevens {
     const val TEMPLATE = "sevens@1"
     const val FEATURE = "rules:sevens@1"
+    /** Format 1.6: version 1, a trump suit, and points by rank. */
+    const val TEMPLATE2 = "sevens@2"
+    const val FEATURE2 = "rules:sevens@2"
+    val templates = setOf(TEMPLATE, TEMPLATE2)
     /** The rows, top to bottom: the suits alternate in color. */
     val rowSuits = listOf(Suit.SPADES, Suit.HEARTS, Suit.CLUBS, Suit.DIAMONDS)
     fun rowId(s: Suit) = "row:${s.name.first()}"
 
     fun parts(o: JsonObject?): SevensParts = PackReader.json.decodeFromJsonElement(SevensParts.serializer(), o ?: JsonObject(emptyMap()))
 
-    fun problems(p: SevensParts, players: IntRange): List<String> = buildList {
-        if (players.first < 2 || players.last > 8) add("players: a $TEMPLATE game is for 2 to 8 players.")
+    fun problems(p: SevensParts, players: IntRange, template: String = TEMPLATE): List<String> = buildList {
+        if (players.first < 2 || players.last > 8) add("players: a $template game is for 2 to 8 players.")
+        if (p.trump != null) {
+            if (template == TEMPLATE) add("parts.trump needs the template $TEMPLATE2.")
+            if (p.trump !in Tricks.suits) add("parts.trump: \"${p.trump}\" isn't a suit (S, H, D or C).")
+            // Another suit's card couldn't be played first, and the dealer's left may not hold the trump card.
+            val first = try { p.firstCard } catch (e: Exception) { null }
+            if (p.start.any || first?.suit != listOf(p.trump)) add("parts.start.first must be the trump suit's card (or left out) when there is a trump.")
+        }
         if (p.start.rank !in Tricks.ranks) add("parts.start.rank must be a rank (A, 2 to 10, J, Q, K).")
         val f = p.start.first
         if (f != null && !p.start.any) {
@@ -83,6 +107,14 @@ object Sevens {
         if (p.pass.time !in listOf("stuck", "any")) add("parts.pass.when must be \"stuck\" or \"any\".")
         if (p.pass.chips !in 0..10) add("parts.pass.chips must be 0 to 10.")
         val s = p.score
+        s.values?.let { v ->
+            if (template == TEMPLATE) add("parts.score.values needs the template $TEMPLATE2.")
+            if (s.kind != "cards-left") add("parts.score.values is for \"cards-left\" scoring.")
+            for ((r, n) in v) {
+                if (r !in Tricks.ranks) add("parts.score.values: \"$r\" isn't a rank (A, 2 to 10, J, Q, K).")
+                if (n !in 0..1000) add("parts.score.values: $r must be 0 to 1000 points.")
+            }
+        }
         when (s.kind) {
             "chips" -> {
                 if (s.chips !in 1..1000) add("parts.score.chips must be 1 to 1000.")
@@ -98,6 +130,20 @@ object Sevens {
         }
     }
 
+    /** What [c] costs when it's left in someone's hand. */
+    fun cost(s: SevensScore, c: Card): Int = s.values?.let { it[c.rank.label] ?: c.rank.value } ?: 1
+
+    /** The costs in words: "an ace is 1, number cards count their number, and J, Q and K are 10". */
+    private fun costs(s: SevensScore): String {
+        val v = s.values ?: return "a point for every card"
+        fun of(id: String) = v[id] ?: Rank.standard.first { it.label == id }.value
+        val pips = (2..10).map { it.toString() }
+        val faces = listOf("J", "Q", "K")
+        val odd = pips.filter { of(it) != it.toInt() }
+        return "an ace is ${of("A")}, number cards count their number" + (if (odd.isEmpty()) "" else " (" + odd.joinToString { "$it is ${of(it)}" } + ")") +
+            if (faces.map(::of).distinct().size == 1) ", and J, Q and K are ${of("K")} each" else ", " + faces.joinToString { "$it is ${of(it)}" }
+    }
+
     private fun rankName(id: String) = when (id) { "A" -> "ace"; "J" -> "jack"; "Q" -> "queen"; "K" -> "king"; else -> id }
 
     fun guide(p: SevensParts): List<GuideSection> = buildList {
@@ -107,7 +153,11 @@ object Sevens {
         add(GuideSection("The deal", "All the cards are dealt out; some players may get one more than others."))
         add(GuideSection("The rows", "The $rs start four rows, one for each suit. Cards go next to them in order: up to the king on one side, down to the ace on the other. A row can only grow at its ends."))
         add(GuideSection("Who starts", if (p.start.any) "The player left of the dealer starts a row with any $r."
-            else "Whoever holds ${p.start.firstCard?.let { Beating.selName(it) } ?: "the first card"} plays it first."))
+            else "Whoever holds ${p.firstCard?.let { Beating.selName(it) } ?: "the first card"} plays it first."))
+        p.trump?.let { t ->
+            val clubs = GameRules.suitName(Suit.entries.first { it.name.first().toString() == t })
+            add(GuideSection("Trumps", "The $clubs row leads the way. A card of any other suit has to wait until the card of its rank is down in $clubs: no 9 of another suit before the 9 of $clubs, and no 5 before the 5 of $clubs."))
+        }
         val chips = p.score.kind == "chips" && p.pass.chips > 0
         add(GuideSection("Your turn", "Play one card: a $r to start a new row, or a card next to the end of a row of its suit. " +
             (if (p.pass.time == "stuck") "If you can, you must; " else "You may pass instead; ") +
@@ -117,6 +167,11 @@ object Sevens {
             s.kind == "chips" -> "Everyone starts with ${s.chips} chips. The first out takes the pot" +
                 (if (s.perCard > 0) ", plus ${if (s.perCard == 1) "a chip" else "${s.perCard} chips"} from each player for every card they still hold." else ".") +
                 " The game ends when someone runs out of chips, and the most chips wins."
+            s.values != null -> "When someone goes out, everyone else adds up the cards they hold: ${costs(s)}. " + when {
+                s.goal != null -> "When someone reaches ${s.goal}, the game is over and the lowest total wins."
+                s.rounds != null -> "After ${s.rounds} rounds, the lowest total wins."
+                else -> "One round; the first out wins."
+            }
             s.goal != null -> "When someone goes out, everyone else counts the cards they hold. When someone reaches ${s.goal}, the lowest total wins."
             s.rounds != null -> "When someone goes out, everyone else counts the cards they hold. After ${s.rounds} rounds, the lowest total wins."
             else -> "The first out wins."
@@ -125,7 +180,7 @@ object Sevens {
 }
 
 /**
- * A pack game on `sevens@1`.
+ * A pack game on `sevens@1` or `sevens@2`.
  *
  * Zones: a hand each and "row:S", "row:H", "row:C", "row:D" (each row's cards in rank order, ace first). vars:
  * "layout" = "sevens", "start" (the starting rank's number), "phase" = "play" | "scored", "lead" = the card that must
@@ -153,9 +208,10 @@ class PackSevensGame(
     override val group = Games.FAMILY
     override val computers = true
     override val fillTo = 4.coerceIn(players.first, players.last)
-    override val scoreLabel = when { score.kind == "chips" -> "chips"; score.multi -> "points"; else -> "cards" }
+    override val scoreLabel = when { score.kind == "chips" -> "chips"; score.multi || score.values != null -> "points"; else -> "cards" }
     override val guide: List<GuideSection> = extraGuide + Sevens.guide(parts) + listOfNotNull(madeBy)
     private val startRank: Int = Rank.standard.first { it.label == parts.start.rank }.value
+    private val trump: Suit? = parts.trump?.let { t -> Suit.entries.first { it.name.first().toString() == t } }
 
     companion object {
         const val PHASE = "phase"
@@ -175,6 +231,14 @@ class PackSevensGame(
     fun fits(s: GameState, c: Card): Boolean {
         val suit = c.suit ?: return false
         s.vars[LEAD]?.toIntOrNull()?.let { return it == c.id }
+        return !waits(s, c) && next(s, c, suit)
+    }
+
+    /** With a trump suit: whether the trump card of [c]'s rank is still to come, which holds [c] back. */
+    private fun waits(s: GameState, c: Card) = trump != null && c.suit != trump && c.rank.value !in row(s, trump)
+
+    /** Whether [c] starts its row or goes on one of its ends. */
+    private fun next(s: GameState, c: Card, suit: Suit): Boolean {
         val r = row(s, suit)
         if (r.isEmpty()) return c.rank.value == startRank
         return c.rank.value == r.min() - 1 || c.rank.value == r.max() + 1
@@ -203,7 +267,7 @@ class PackSevensGame(
         val zones = ps.map { Zone(GameState.handId(it.id), ZoneKind.HAND, Visibility.OWNER, ZoneLayout.FAN, owner = it.id, cards = hands.getValue(it.id)) } +
             Sevens.rowSuits.map { Zone(Sevens.rowId(it), ZoneKind.TABLE, Visibility.PUBLIC, ZoneLayout.SPREAD) }
         var s = s0.copy(zones = zones, rng = rng.state, over = false, winners = emptyList()).withVar(PHASE, "play").withVar(POT, "0").withVar("passed", null)
-        val leadCard = parts.start.firstCard?.takeIf { !parts.start.any }?.let { sel -> deck.firstOrNull { Tricks.matches(sel, it) } }
+        val leadCard = parts.firstCard?.takeIf { !parts.start.any }?.let { sel -> deck.firstOrNull { Tricks.matches(sel, it) } }
         val starter = leadCard?.let { c -> s.zoneOf(c.id)?.owner } ?: ps.getOrNull(from)?.id
         s = s.copy(turn = starter).withVar(LEAD, leadCard?.id?.toString())
         return s.withVar(LAST, leadCard?.let { "${name(s, starter)} has ${cardName(it)} and starts." })
@@ -251,6 +315,7 @@ class PackSevensGame(
     private fun why(s: GameState, c: Card): String {
         val r = row(s, c.suit!!)
         val suit = GameRules.suitName(c.suit)
+        if (next(s, c, c.suit) && waits(s, c)) return "${cardName(c)} waits for the ${label(c.rank.value)} of ${GameRules.suitName(trump!!)}."
         return if (r.isEmpty()) "The ${suit} row hasn't started: it needs its ${parts.start.rank} first."
             else "That doesn't fit: the $suit row runs ${label(r.min())} to ${label(r.max())}, so it takes ${listOfNotNull(if (r.min() > 1) label(r.min() - 1) else null, if (r.max() < 13) label(r.max() + 1) else null).joinToString(" or ").ifEmpty { "nothing more" }}."
     }
@@ -305,8 +370,9 @@ class PackSevensGame(
             }
             return s.withVar(PHASE, "scored")
         }
-        if (!score.multi) return s.copy(over = true, turn = null, winners = listOf(winner), scores = left).withVar(LAST, "${name(s, winner)} went out.")
-        val totals = s.players.associate { it.id to (s.scores[it.id] ?: 0) + (left[it.id] ?: 0) }
+        val cost = s.players.associate { it.id to hand(s, it.id).sumOf { c -> Sevens.cost(score, c) } }
+        if (!score.multi) return s.copy(over = true, turn = null, winners = listOf(winner), scores = cost).withVar(LAST, "${name(s, winner)} went out.")
+        val totals = s.players.associate { it.id to (s.scores[it.id] ?: 0) + cost.getValue(it.id) }
         val round = s.vars[ROUND]?.toIntOrNull() ?: 1
         s = s.copy(scores = totals, turn = null).withVar(LAST, "${name(s, winner)} went out. Cards left count against you.")
         val done = score.goal?.let { g -> totals.values.any { it >= g } } ?: (round >= (score.rounds ?: 1))
@@ -356,9 +422,12 @@ class PackSevensGame(
             val up = same.count { it > v && v >= startRank }
             val down = same.count { it < v && v <= startRank }
             // What this card unlocks for you, and how far toward the end of its row it is (ends are worth shedding).
-            val gain = if (v == startRank) same.size else up + down
+            // A trump also lets your own cards of its rank go.
+            val gain = (if (v == startRank) same.size else up + down) + if (suit == trump) mine.count { it.suit != trump && it.rank == c.rank } else 0
             val far = kotlin.math.abs(v - startRank)
-            return gain * 10 + far + if (gain == 0 && (v == startRank || far == 1)) -15 else 0
+            // Points by rank: the dear cards first, when the choice is otherwise even.
+            val dear = if (score.values != null) Sevens.cost(score, c) / 3 else 0
+            return gain * 10 + far + dear + if (gain == 0 && (v == startRank || far == 1)) -15 else 0
         }
         return ok.maxBy { worth(it) }
     }
@@ -388,7 +457,7 @@ class PackSevensGame(
         val turn = state.turn
         if (turn != viewer) return "$last${name(state, turn)}'s turn.$pot"
         state.vars[LEAD]?.toIntOrNull()?.let { return "${last}Your turn: play ${cardName(state.card(it))}." }
-        return if (viewer != null && playable(state, viewer).isEmpty()) "${last}Nothing fits: pass.$pot" else "${last}Your turn: play a card next to a row, or a ${parts.start.rank} to start one.$pot"
+        return if (viewer != null && playable(state, viewer).isEmpty()) "${last}Nothing fits: pass.$pot" else "${last}Your turn: play a card next to a row, or a ${parts.start.rank} to start one.${trump?.let { " ${GameRules.suitName(it).replaceFirstChar { c -> c.uppercase() }} lead the way." }.orEmpty()}$pot"
     }
 
     /** Who passed last, beside their card count (a badge takes the count's place on the seat's label). */

@@ -1,12 +1,13 @@
 # The `.jcdx` format
 
-Status: **version 1.5, approved 2026-12-20** (the beating and sevens templates, docs/next-games-draft.md). Version 1.0 was
+Status: **version 1.6, approved 2026-12-26** (a trump suit and points by rank in the sevens template, section 13.13);
+version 1.5 was approved 2026-12-20 (the beating and sevens templates, docs/next-games-draft.md). Version 1.0 was
 approved 2026-12-12; 1.1 (2026-12-13) adds rule templates (section 13, starting with `shedding@1`), deal counts by
 players (section 6), and American spellings for the three words 1.0 spelled the British way (section 10); 1.2 adds text
 cards and the fill-in-the-blank template `blanks@1` (sections 13.7 and 13.8), approved 2026-12-19; 1.3 adds the
 trick-taking template `tricks@1` (section 13.9); 1.4 adds the solitaire templates `patience@1` and `pairs@1`
-(sections 13.10 and 13.11); 1.5 adds `beating@1` and `sevens@1` (sections 13.12 and 13.13). None of them changes what an older file
-means. Later versions may add to it in the same way.
+(sections 13.10 and 13.11); 1.5 adds `beating@1` and `sevens@1` (sections 13.12 and 13.13); 1.6 adds `sevens@2` (section 13.13). None of them
+changes what an older file means. Later versions may add to it in the same way.
 
 A `.jcdx` file ("Just Cards Decks") holds a custom game, a custom deck, or both: the table setup, the cards and their
 pictures, the rule sheet, and the credits. People make them in the deck builder on the website or in the app, share
@@ -413,7 +414,7 @@ Other checks:
 
 ## 10. Versioning and features
 
-- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.5 file, ignoring
+- `format` is `major.minor`. A **minor** version only adds optional things, so a 1.0 reader can read a 1.6 file, ignoring
   what it doesn't know. A **major** version changes meaning; a reader refuses a major version it doesn't know and says to
   update the app.
 - Anything a game cannot be played correctly without goes in `requires`, even inside a minor version. A reader refuses a pack
@@ -439,6 +440,7 @@ Feature names defined so far:
 | `rules:pairs@1` | 1.4. The pairs solitaire template, version 1 (section 13.11). |
 | `rules:beating@1` | 1.5. The beating template (Palace), version 1 (section 13.12). |
 | `rules:sevens@1` | 1.5. The sevens template (Fan Tan), version 1 (section 13.13). |
+| `rules:sevens@2` | 1.6. The sevens template, version 2: version 1, a trump suit and points by rank (section 13.13). |
 | `rules:<template>@<n>` | Reserved for later templates and template versions. A template's new parts or effects make a new version (`shedding@2`); packs don't list parts one by one. |
 | `image:avif@1` | Reserved. AVIF pictures, if we add a decoder (Android decodes AVIF only from version 12; our minimum is 10). |
 | `image:jxl@1` | Reserved. JPEG XL pictures. |
@@ -575,6 +577,7 @@ Jokers in the standard deck have the rank `joker` and no suit.
 | `pairs@1` | 1.4 | Pyramid (13.11). |
 | `beating@1` | 1.5 | Palace and other beat-the-pile games with table cards (13.12). |
 | `sevens@1` | 1.5 | Fan Tan, Sevens, Card Dominoes (13.13). |
+| `sevens@2` | 1.6 | Sevens with a trump suit that leads the way, and points by rank (13.13). |
 | collecting, rummy | planned | Go Fish; Gin Rummy. Each gets its own review first. |
 
 Games that don't fit a template stay freestyle, with the turn and score helpers.
@@ -890,7 +893,7 @@ web table.ts palaceRows), with a third pile for the burned cards.
 1st, loses), How to play sections written from the parts, and sounds. Not in version 1: jokers, two decks, playing
 out of turn, and special cards that skip or reverse.
 
-### 13.13 The sevens template (`sevens@1`) (1.5)
+### 13.13 The sevens template (`sevens@1`, 1.5; `sevens@2`, 1.6)
 
 Layout games where the cards are built out from a middle rank in four suit rows: Fan Tan (Sevens, Card Dominoes). A
 pack says `"format": "1.5"`, lists `rules:sevens@1` in `requires`, gives `players` (2 to 8; the app's default is 3 to
@@ -911,6 +914,16 @@ That is Fan Tan, and also what a pack gets with no parts at all.
 | `start` | `rank`: the rank each row starts from. `first`: the card whose holder plays first, one card of that rank (`{"suit": "D", "rank": "7"}`), or `"any"`: the player left of the dealer starts a row with any card of the rank. | `"7"`, the 7 of diamonds |
 | `pass` | `when`: `"stuck"` (you may pass only when nothing fits) or `"any"`. `chips`, 0 to 10: what a pass pays into the pot (chips scoring only). | `"stuck"`, 1 |
 | `score` | `kind` `"chips"`: everyone starts with `chips` (1 to 1000); the first one out takes the pot and `perCard` (0 to 10) chips from each player for every card they still hold; deal again until someone has none, then the most chips wins. `"cards-left"`: everyone else scores the cards they hold, to a `goal` (1 to 10000) or for a number of `rounds` (1 to 50), not both, lowest total winning; with neither, one round. | `"chips"`, 20, 1 |
+
+**Version 2** (`sevens@2`, `"format": "1.6"`, `rules:sevens@2` in `requires`) takes the same parts and two more settings:
+
+| Part | Settings | Default |
+|---|---|---|
+| `trump` | A suit (`"S"`, `"H"`, `"D"` or `"C"`) whose row leads the way: a card of another suit can be played only once the trump card of the same rank is down, going up and going down. The trump card of the starting rank is played first, so `start.first` must be that card or left out. | none |
+| `score.values` | With `"cards-left"`: what a card left in hand costs, by rank id (0 to 1000), as in shedding. A rank not listed costs its number: ace 1, jack 11, queen 12, king 13. Without it, every card costs 1. | none |
+
+Sevens in the gallery is `{"trump": "C", "pass": {"when": "stuck", "chips": 0}, "score": {"kind": "cards-left",
+"goal": 100, "values": {"J": 10, "Q": 10, "K": 10}}}`.
 
 Playing: a card goes on its suit's row next to the card at either end, one rank lower or higher; a row is started by
 its card of the starting rank. If nobody at all can play, the round ends and the player with the fewest cards goes out

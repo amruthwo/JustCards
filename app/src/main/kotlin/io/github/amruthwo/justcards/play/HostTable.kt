@@ -81,9 +81,28 @@ object HostTable {
             restored.snapshot.players.filter { it.id != HOST && !Bots.isBot(it.id) }.forEach { roster[it.id] = it; since[it.id] = 0L }
             nudgeBots()
         } else newTable()
+        _choosing.value = game === Freestyle && actions.all(::seating)
     }
 
+    /** People coming, going and changing names: not a game being played. */
+    private fun seating(a: Action) = a is Action.Join || a is Action.Leave || a is Action.Rename
+
     fun hostPlayer() = Player(HOST, Settings.name.value.ifBlank { "Host" }, Settings.emoji.value, Settings.color.value)
+
+    private val _choosing = MutableStateFlow(false)
+    /**
+     * No game has been picked for this table yet: the screen opens the games list. Underneath lies an untouched
+     * free-play table, so guests can already sit down; it becomes a free-play game once someone plays on it.
+     */
+    val choosing: StateFlow<Boolean> = _choosing.asStateFlow()
+
+    /** Clears the table for the next game to be picked (End game, stopping hosting, a new table). */
+    @Synchronized
+    fun clearTable() { newTable(Freestyle); _choosing.value = true }
+
+    /** The host picked [game] in the list. */
+    @Synchronized
+    fun pick(game: Game) { _choosing.value = false; newTable(game) }
 
     /** The game being played now. */
     val game: Game get() = Games.byId(_table.value.state.game)
@@ -282,6 +301,7 @@ object HostTable {
                 else -> {}
             }
             actions += action
+            if (!seating(action)) _choosing.value = false
             _table.value = Table(o.state, o.summary)
             save()
             nudgeBots()
@@ -326,7 +346,7 @@ object HostTable {
         roster.clear(); since.clear(); sitOut.clear()
         _waiting.value = emptyList()
         seatOrder = emptyList()
-        newTable(Freestyle)
+        clearTable()
     }
 
     private val nudgeLimit = Nudges.Limiter()

@@ -8,8 +8,8 @@ package io.github.amruthwo.justcards.core
  */
 object Bots {
     const val PREFIX = "cpu-"
-    private val names = listOf("Chip", "Dot", "Pip", "Bit", "Echo", "Nova", "Mo", "Ziggy")
-    private val emoji = listOf("🤖", "👾", "🦾", "🛸", "🎲", "🧩", "🪐", "🦉")
+    private val names = listOf("Chip", "Dot", "Pip", "Bit", "Echo", "Nova", "Mo", "Ziggy", "Fern", "Tux")
+    private val emoji = listOf("🤖", "👾", "🦾", "🛸", "🎲", "🧩", "🪐", "🦉", "🌵", "🐧")
 
     fun isBot(id: String?) = id?.startsWith(PREFIX) == true
 

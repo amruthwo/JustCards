@@ -549,6 +549,40 @@
    "thumbnail": "thumbs/justcards.say-what.webp"
   },
   {
+   "id": "justcards.sevens",
+   "version": 2,
+   "versionName": "1.1",
+   "kind": "game",
+   "name": "Sevens",
+   "summary": "Fan Tan with clubs in charge: no other suit can get ahead of the clubs row. Cards left in your hand cost their value.",
+   "group": "Family games",
+   "solo": true,
+   "added": "2026-12-26T18:58:23Z",
+   "updated": "2026-12-26T19:48:45Z",
+   "language": "en",
+   "author": "Just Cards",
+   "players": {
+    "min": 3,
+    "max": 8
+   },
+   "audience": "kids",
+   "tags": [
+    "family",
+    "classic"
+   ],
+   "minutes": 20,
+   "requires": [
+    "rules:sevens@2"
+   ],
+   "uses": [],
+   "format": "1.6",
+   "license": "CC0-1.0",
+   "file": "packs/justcards.sevens-2.jcdx",
+   "size": 12168,
+   "sha256": "3affe89a08007d51ac18fc1daf8d1949eeb66eebf14a34cffb34d08bee0fdd2e",
+   "thumbnail": "thumbs/justcards.sevens.webp"
+  },
+  {
    "id": "justcards.switcheroo-rules",
    "version": 1,
    "versionName": "1.0",

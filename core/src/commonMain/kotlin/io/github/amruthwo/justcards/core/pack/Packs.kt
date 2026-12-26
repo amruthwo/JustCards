@@ -49,7 +49,7 @@ object Packs {
             p.game?.mode == "rules" && p.game.template == Patience.TEMPLATE -> PackPatienceGame(p)
             p.game?.mode == "rules" && p.game.template == Pairs.TEMPLATE -> PackPairsGame(p)
             p.game?.mode == "rules" && p.game.template == Beating.TEMPLATE -> PackBeatingGame(p)
-            p.game?.mode == "rules" && p.game.template == Sevens.TEMPLATE -> PackSevensGame(p)
+            p.game?.mode == "rules" && p.game.template in Sevens.templates -> PackSevensGame(p)
             p.game?.mode == "rules" -> SheddingGame(p)
             else -> CustomGame(p)
         }

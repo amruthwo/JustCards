@@ -174,6 +174,11 @@ fun TableView(
         val slots = if (handGap != null) baseSlots + layout.handWithGap(state, handGap.first, handGap.second, selected) else previewSlots
         // While a card is held over another player's seat, their label says it will be given to them.
         val passTarget = (pending as? Action.Move)?.to?.takeIf { it.startsWith("hand:") && it != GameState.handId(me) }?.removePrefix("hand:")
+        // A card held over a meld (Ladder Rummy) lights that meld up: it goes on it, wherever it belongs.
+        val meldTarget = (pending as? Action.Move)?.takeIf { it.to == GameState.TABLE }?.index?.let { i ->
+            val sizes = meldSizes(game) ?: return@let null
+            state.zone(GameState.TABLE)?.cards?.drop(sizes.take(i).sum())?.take(sizes.getOrElse(i) { 0 })?.map { it.id }?.toSet()
+        }.orEmpty()
         val latestSlots by rememberUpdatedState(baseSlots)
         val latestAreas by rememberUpdatedState(areas)
         val latestState by rememberUpdatedState(state)
@@ -303,7 +308,9 @@ fun TableView(
             val turn = game?.turn == pid
             // A game's own word for the seat (a blackjack total and result) takes the place of the card count.
             val badge = game?.badges?.get(pid)
-            val text = "${if (turn) "▶ " else ""}${p.name}${if (badge == null && (golf || blanks)) "" else " · ${badge ?: n}"}$score${if (!online) " · away" else ""}"
+            val text = "${if (turn) "▶ " else ""}${p.name}${if (badge == null && (golf || blanks)) "" else " · ${if (areas.slim && badge != null) "$n · $badge" else badge ?: n}"}$score${if (!online) " · away" else ""}"
+            // Slim seats on a phone held upright: the name gives way to the card count, and the rest is in the players panel.
+            val tight = areas.slim && r.width < 130 * density.density && passTarget != pid
             val target = passTarget == pid || turn
             val ring = areas.ringText > 0f
             val dragged = seatDrag?.takeIf { it.first == pid }?.second ?: Offset.Zero
@@ -340,10 +347,11 @@ fun TableView(
                 Avatar(p.emoji, p.color, if (ring) with(density) { (areas.ringText * 1.4f).toDp() } else 20.dp, Modifier.graphicsLayer { alpha = if (online) 1f else 0.6f }, fallback = state.players.indexOf(p))
                 Spacer(Modifier.width(5.dp))
                 Text(
-                    if (passTarget == pid) "Give to ${p.name}" else text, color = onTable.copy(alpha = if (online) 1f else 0.6f),
-                    fontSize = if (ring) with(density) { areas.ringText.toSp() } else 13.sp,
-                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    if (passTarget == pid) "Give to ${p.name}" else if (tight) p.name else text, color = onTable.copy(alpha = if (online) 1f else 0.6f),
+                    fontSize = if (ring) with(density) { areas.ringText.toSp() } else if (tight) 12.sp else 13.sp,
+                    fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
                 )
+                if (tight) Text(" $n", color = onTable, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
             }
         }
 
@@ -650,7 +658,8 @@ fun TableView(
                                             else -> Action.Move(me, listOf(id), hand, at)
                                         }
                                     } else if (latestGame?.vars?.get("layout") == "palace") palaceDrop(id, s, centre, latestState, latestSlots, latestAreas, me, latestSelected, latestGame?.vars?.get("blind")).also { preview = it }
-                                    else drop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = it }
+                                    else meldDrop(id, s, centre, latestState, latestSlots, latestAreas, me, latestSelected, latestGame)?.also { preview = null }
+                                        ?: drop(id, s, centre, latestState, latestSlots, latestAreas, me).also { preview = it }
                                     if (next != pending) {
                                         if (next != null) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                         pending = next
@@ -663,6 +672,8 @@ fun TableView(
                                     // Commit first, then drop the preview: both land in the same frame, so nothing jumps.
                                     if (a != null) {
                                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        // Selected cards that go along onto a meld are no longer picked out.
+                                        if (latestGame != null && a is Action.Move && a.to == GameState.TABLE && id in latestSelected) latestSelected.forEach { latestActions.toggle(it) }
                                         latestActions.act(a)
                                     }
                                     preview = null
@@ -676,11 +687,64 @@ fun TableView(
                         val at = edgeRect?.topLeft ?: Offset.Zero
                         val sz = edgeRect?.size ?: size
                         if (isSelected) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
+                        else if (id in meldTarget) drawRoundRect(selColor, at, sz, CornerRadius(edgeRadius), style = Stroke(3.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
                         else if (id in hinted) drawRoundRect(selColor.copy(alpha = 0.7f), at, sz, CornerRadius(edgeRadius), style = Stroke(2.dp.toPx() / scale.value.coerceAtLeast(0.3f)))
                     },
             ) {
                 PlayingCard(shownFace, painter, Modifier.fillMaxSize())
             }
+            }
+        }
+
+        // Melds (Ladder Rummy): hold one to see all of its cards large, slide onto another to open that one; letting
+        // go closes it (a screen reader's click, which can't hold, opens it for a moment). On a crowded table they lie folded, each with its short name ("7 ×4", "4–9").
+        meldSizes(game)?.let { sizes ->
+            val labels = game?.vars?.get("labels")?.split(";").orEmpty()
+            val ids = state.zone(GameState.TABLE)?.cards.orEmpty().map { it.id }
+            val rects = areas.melds.ifEmpty { TableLayout.meldRects(ids, baseSlots, sizes, Design.tokens.layout.cardAspect) }
+            val latestRects by rememberUpdatedState(rects)
+            var open by remember { mutableStateOf<Int?>(null) }
+            var closing by remember { mutableStateOf(false) }
+            LaunchedEffect(open, closing) { if (closing) { kotlinx.coroutines.delay(1800); open = null; closing = false } }
+            rects.forEachIndexed { i, r ->
+                val origin by rememberUpdatedState(r.topLeft)
+                Box(
+                    Modifier.zIndex(4_000f).offset { IntOffset(r.left.roundToInt(), r.top.roundToInt()) }
+                        .size(with(density) { r.width.coerceAtLeast(0f).toDp() }, with(density) { r.height.coerceAtLeast(0f).toDp() })
+                        .semantics {
+                            contentDescription = "${labels.getOrNull(i)?.let { "$it: " }.orEmpty()}${sizes[i]} cards. Hold to see them all"
+                            role = Role.Button
+                            onClick("Show the cards") { open = i; closing = true; true }
+                        }
+                        .pointerInput(i) {
+                            awaitEachGesture {
+                                val down = awaitFirstDown()
+                                down.consume()
+                                closing = false; open = i
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                try {
+                                    while (true) {
+                                        val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                        c.consume()
+                                        if (!c.pressed) break
+                                        val at = origin + c.position
+                                        val on = latestRects.indexOfFirst { it.inflate(3.dp.toPx()).contains(at) }
+                                        if (on >= 0 && on != open) { open = on; haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                                    }
+                                } finally { open = null }
+                            }
+                        },
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    if (areas.melds.isNotEmpty()) labels.getOrNull(i)?.let {
+                        Text(it, Modifier.background(MaterialTheme.colorScheme.inverseSurface, RoundedCornerShape(50)).padding(horizontal = 7.dp, vertical = 1.dp),
+                            color = MaterialTheme.colorScheme.inverseOnSurface, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                    }
+                }
+            }
+            open?.takeIf { it < sizes.size }?.let { i ->
+                val from = sizes.take(i).sum()
+                MeldPeek(ids.drop(from).take(sizes[i]).map { state.cards.getValue(it) }, rects[i], w, h, areas.handWidth, painter)
             }
         }
 
@@ -690,6 +754,40 @@ fun TableView(
             val piles = patience!!.foundations.mapNotNull { areas.piles[it] }
             val faces = patience.foundations.map { f -> state.zone(f)?.cards.orEmpty().map { c -> state.cards.getValue(c.id).let { Face(it.rank, it.suit, it.red) } } }
             WinCascade(w, h, areas.cardWidth, areas.cardWidth * Design.tokens.layout.cardAspect, piles, faces, painter) { celebrated = state.seq }
+        }
+    }
+}
+
+/** A meld's [cards] spread out large, above where it lies ([at]), or below or beside it near the top edge. As in the web client (openMeld). */
+@Composable
+private fun MeldPeek(cards: List<io.github.amruthwo.justcards.core.Card>, at: Rect, w: Float, h: Float, handWidth: Float, painter: CardPainter) {
+    val density = LocalDensity.current
+    with(density) {
+        val pad = 12.dp.toPx()
+        val edge = 8.dp.toPx()
+        val room = w - edge * 2 - pad * 2
+        val cw = minOf(handWidth.coerceIn(72.dp.toPx(), 120.dp.toPx()), room / (1 + 0.3f * (cards.size - 1)))
+        val step = if (cards.size < 2) 0f else min(cw * 0.55f, (room - cw) / (cards.size - 1))
+        val aspect = Design.tokens.layout.cardAspect
+        val boxW = cw + step * (cards.size - 1) + pad * 2
+        val boxH = cw * aspect + pad * 2
+        // Above the meld; with no room there, below it (clear of the finger); else beside it, on the roomier side.
+        var x = (at.center.x - boxW / 2).coerceIn(edge, maxOf(edge, w - boxW - edge))
+        var y = at.top - boxH - 14.dp.toPx()
+        if (y < edge) {
+            if (at.bottom + 44.dp.toPx() + boxH <= h) y = at.bottom + 44.dp.toPx()
+            else { y = edge; x = if (at.center.x > w / 2) maxOf(edge, at.left - boxW - 20.dp.toPx()) else minOf(w - boxW - edge, at.right + 20.dp.toPx()) }
+        }
+        androidx.compose.material3.Surface(
+            Modifier.zIndex(20_000f).offset { IntOffset(x.roundToInt(), y.roundToInt()) }.size(boxW.toDp(), boxH.toDp()),
+            shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 12.dp,
+        ) {
+            Box {
+                cards.forEachIndexed { k, c ->
+                    PlayingCard(Face(c.rank, c.suit, c.red, c.face, text = c.text, kind = c.kind, pick = c.pick), painter,
+                        Modifier.offset { IntOffset((pad + k * step).roundToInt(), pad.roundToInt()) }.size(cw.toDp(), (cw * aspect).toDp()))
+                }
+            }
         }
     }
 }
@@ -745,6 +843,31 @@ private fun blanksDrop(id: Int, from: Slot, centre: Offset, a: TableAreas, me: S
     if (from.zone == hand && mid != null && !inHand && mid.contains(centre)) return Action.Move(me, listOf(id), "played:$me")
     if (from.zone == "played:$me" && inHand) return Action.Move(me, listOf(id), hand)
     return null
+}
+
+/** The sizes of the melds on the table (Ladder Rummy), or null in a game without melds there. */
+private fun meldSizes(g: GameView?): List<Int>? =
+    g?.takeIf { it.vars["layout"] != "blanks" }?.vars?.get("groups")?.split(",")?.mapNotNull { it.toIntOrNull() }?.takeIf { it.isNotEmpty() }
+
+/**
+ * Games with melds (Ladder Rummy): a card from your hand dropped anywhere on a meld is added to it, wherever in a run
+ * it belongs; dropped on the open table it lays your goal down. The cards selected with it go along. Null when the
+ * drop is meant for something else (the discard pile, a game without melds). Mirrors meldDrop in main.ts.
+ */
+private fun meldDrop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String, selected: Set<Int>, g: GameView?): Action? {
+    val hand = GameState.handId(me)
+    if (g == null || from.zone != hand || g.vars["layout"] == "blanks") return null
+    val adds = g.options.filter { it.selection && (it.action as? Action.Move)?.to == GameState.TABLE }
+    val sizes = meldSizes(g).orEmpty()
+    if (sizes.isEmpty() && adds.isEmpty()) return null
+    if (a.discard.contains(centre)) return null
+    val cards = if (id in selected) selected.filter { s.zoneOf(it)?.id == hand } else listOf(id)
+    val rects = a.melds.ifEmpty { TableLayout.meldRects(s.zone(GameState.TABLE)?.cards.orEmpty().map { it.id }, slots, sizes, Design.tokens.layout.cardAspect) }
+    val index = TableLayout.meldAt(rects, centre, a.cardWidth * 0.5f) { i -> adds.any { (it.action as Action.Move).index == i && it.cards.containsAll(cards) } }
+    val margin = a.cardWidth * 0.35f
+    if (index == null && (TableLayout.near(centre, a.discard, margin) || TableLayout.near(centre, a.deck, margin) ||
+            a.seats.any { (pid, r) -> pid != me && r.inflate(margin * 0.5f).contains(centre) })) return null
+    return Action.Move(me, cards, GameState.TABLE, index)
 }
 
 private fun drop(id: Int, from: Slot, centre: Offset, s: GameState, slots: Map<Int, Slot>, a: TableAreas, me: String): Action? {

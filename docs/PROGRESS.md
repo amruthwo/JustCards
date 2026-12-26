@@ -1387,3 +1387,52 @@ iPhone after a reload; docs/sw.js now checks pages with the server on every visi
 party games (a Love Letter-style deduction game with its own name and cards, Mafia-style hidden roles, Mao; real-time
 games after a fairness design), each with a spec for approval first (format and protocol changes). After them, the
 rest of Coming soon: rummy@1 (Gin Rummy, Canasta), Spite and Malice, Cribbage.
+
+## Player requests, 2026-12-26: released in v0.6.5
+- **Order (user):** Sevens and the five-suit rummy come before the party games and the rest of Coming soon.
+- **Sevens:** gallery pack `justcards.sevens` on `sevens@2` (format 1.6, approved 2026-12-26): `trump` "C", 7 of
+  clubs first, other suits wait for the club of their rank both up and down, cards left score, to 25 points (the goal
+  is our choice). A new template version because section 10 says new parts make one; 0.6.4 and older ask for an update.
+- **Drag onto melds (Ladder Rummy):** a card, or the selected cards, dropped anywhere on a meld joins it (meldDrop in
+  main.ts and TableView.kt, meldAt in table.ts and TableLayout.kt); the meld lights up; the selected goal dropped on
+  the open table is laid down. The buttons stay. Any game with vars.groups melds gets it.
+- **Magnifying glass:** button in the header (web and Android; beside the game name on a phone on its side), held and
+  dragged; lens at 2.2x, drawn again rather than enlarged, setting "Magnifying glass" (on). Web fillLens in main.ts,
+  Android ui/Lens.kt.
+- **Join page:** Play solo, House of Cards and Deck builder are icon tiles above the help.
+- **Updates on the first screen:** the app asks GitHub when it opens (at most every 12 hours, core UpdateCheck; silent
+  without internet) and HomeScreen shows UpdateCard: Update, Not now (three days), What's new. Not while hosting. Setting
+  "Look for updates when the app opens" (on). Replaces the old default of checking only when tapped; README's privacy
+  section says so. People on 0.6.4 or older only get this once they have the version that brings it.
+- **Five-suit rummy:** docs/five-suits-draft.md, three questions. Art prototype tools/make-star-courts.py.
+- **Decks by number of players:** only Golf adds a deck (from 5). Ladder Rummy is always two decks and four jokers, 2 to 6
+  players. Offered: up to 10 players, with a third deck from 7. Waiting for the user.
+- Tests: core BeatingSevensTest, app MeldsAndLensTest, tools/webtest/melds.py (devhost 8091, about 20 seconds).
+- Checklist: (1) Android host: Ladder Rummy, drag a card onto each kind of meld, and two selected cards; (2) the same as a
+  web guest and an Android guest; (3) hold and drag the glass upright, on its side and on the tablet: sharp, clear of the
+  hand, no card moves; (4) turn it off in Settings; (5) import Sevens and play a round; (6) join page on the iPhone;
+  (7) the update card can only be seen in full once there is a release newer than the installed app.
+
+### Second round, 2026-12-26 (after the user played Sevens on the S24): released in v0.6.5
+- **Sevens** (pack version 2): cards left cost their value (ace 1, number cards their number, J Q K 10), game over at
+  100, lowest wins. New `score.values` in `sevens@2`. Format 1.6 approved by the user.
+- **Magnifying glass:** at the start of the bottom toolbar (in the rail of a phone on its side, above the menu button).
+  Above the finger wherever that fits; near the top it gets lower and glides beside the finger instead of hopping
+  (LensState.place / main.ts lensRect, checked for jumps by MeldsAndLensTest and melds.py).
+- **Ladder Rummy, 2 to 10 players:** a third deck and two more jokers from seven. When melds get narrower than 48 dp
+  they fold: a set to one card with "7 ×4", a run to its ends with "4–9" (vars `labels`, MELD_FOLD, MELD_SHOW). Holding any
+  meld opens it large, sliding opens the next, letting go closes it (MeldPeek / openMeld). With a big group on a
+  small screen the other seats are only name and card count (vars `layout` = "melds", TableAreas.slim).
+- **New table = the games list** on Android (HostTable.choosing, pick, clearTable). Closed, it leaves a Choose a game
+  button. Free play is last in the list. Nearby phones now see the real game name (it always said Free play).
+- **Update from a phone nearby** on the first screen, no internet needed (Updater.checkNearby, UpdateCard): offered when a
+  host found on the network has a newer version, also when the table can't be joined because of it. The other way round
+  is planned after 5-Star Rummy: when a phone at the table or nearby is newer, the host's Settings (only there, nothing
+  pops up) offers "Update from Sam's phone", and waits until the game is over. The newer phone serves its APK while the
+  app is open; the table is saved and reopens after the update.
+- **Five-suit deck:** five colors by default there, name 5-Star Rummy (approved 2026-12-26). The plan is
+  approved and ready to build (docs/five-suits-draft.md): one real card per meld, people make their own melds.
+- **Known, older:** Palace, five players, 360 x 640, before play: my table cards are 29.6 px, the check wants 30.
+- **To test:** (1) Sevens scores over a few rounds; (2) the glass, upright and on its side, up to the top edge; (3) Ladder
+  Rummy with 8 to 10 (computer players): folded melds, hold, slide, drop a card on one; (4) End game and a new table open
+  the list, Free play from it still works; (5) Stop hosting goes home without the list flashing up.

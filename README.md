@@ -88,7 +88,8 @@ Just Cards is on GitHub only (not the Play Store, for now).
    Install.
 3. Open Just Cards, pick a name, an emoji and a color, and open your table.
 
-Updates: Settings, Check for updates. Or join a friend whose phone has a newer version: the app offers to update
+Updates: when a new version is out, the app says so on its first screen; tap Update. You can also look yourself in
+Settings, Check for updates. Or join a friend whose phone has a newer version: the app offers to update
 from their phone, no internet needed.
 
 iPhone, iPad and computers don't install anything: they join a game in the browser. Adding the page to the home
@@ -101,7 +102,7 @@ screen makes it feel like an app.
    shown. Android friends with the app see your game under "Join a game nearby".
 3. No shared Wi-Fi? Tap **Make a Wi-Fi for the game**: friends scan the first QR code to join it, then the second
    to open the game. Your phone's regular hotspot works too.
-4. Tap **Games** to pick a game, or keep playing free.
+4. Pick a game from the list. Free play, a deck with no rules, is at the end of it.
 
 A few things that help: keep the host's phone plugged in for long games, and allow Just Cards to run in the
 background when the Invite page suggests it, so guests stay connected with the screen off.
@@ -109,8 +110,9 @@ background when the Invite page suggests it, so guests stay connected with the s
 ## Privacy
 
 Just Cards has no accounts, ads, analytics, tracking or real money. Games run on your local network between your
-own devices. The app goes online only when you tap Check for updates (it asks GitHub for the latest release), and
-the join page at amruthwo.github.io/JustCards is a plain page from GitHub Pages that works out, in your browser,
+own devices. The app goes online for three things: when it opens, at most twice a day, it asks GitHub for the latest
+release (Settings can turn that off); when you download an update; and when you open House of Cards for more games.
+Nothing about you is sent. The join page at amruthwo.github.io/JustCards is a plain page from GitHub Pages that works out, in your browser,
 which local address your code stands for. The game itself never touches the internet.
 
 ## Building
