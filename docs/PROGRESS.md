@@ -1437,7 +1437,7 @@ rest of Coming soon: rummy@1 (Gin Rummy, Canasta), Spite and Malice, Cribbage.
   Rummy with 8 to 10 (computer players): folded melds, hold, slide, drop a card on one; (4) End game and a new table open
   the list, Free play from it still works; (5) Stop hosting goes home without the list flashing up.
 
-## 5-Star Rummy: built 2026-12-26, played on the S24, committed but not pushed (goes out with 0.6.6)
+## 5-Star Rummy: built 2026-12-26, released in v0.6.6
 Spec: [five-suits-draft.md](five-suits-draft.md); format 1.7, [jcdx-format.md](jcdx-format.md) section 13.14.
 - **Fifth suit:** `Suit.STARS` ("T"), protocol 6 (older Android guests are asked to update). `Suit.standard` is the four
   suits every older game means; `Suit.code` is a suit's letter (the name's first letter is S for both spades and stars).
@@ -1468,6 +1468,6 @@ Spec: [five-suits-draft.md](five-suits-draft.md); format 1.7, [jcdx-format.md](j
 - **Four and five colors everywhere:** courts JD4 ... KC4 (blue diamonds, green clubs) from tools/make-star-courts.py, and
   suit symbols in the hint, buttons, status line and app messages (`ui/SuitText.kt`, `web/src/suits.ts`), in a shade with
   a contrast of 3 or more. Only with a five-suit deck or the four-color setting; other games are unchanged.
-- **To test:** (1) import the pack and start it with computer players; (2) Meld, Split, adding a card, dropping selected
-  cards on the table; (3) going out, last turns, the scoresheet in the players panel; (4) a late round with 12 or 13
-  cards on a phone; (5) an iPhone guest; (6) are people happier making their own melds, or should the app do it?
+- **Tested on the S24 2026-12-26:** plays smoothly, gold wild cards easy to spot, cards no longer jump in front. Making
+  your own melds is fun with the hints to guide you: it stays that way for now.
+- **Still to test:** an iPhone guest (planned).
